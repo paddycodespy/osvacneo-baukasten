@@ -74,7 +74,7 @@ async function test(name: string, pg: Page, run: () => Promise<void>) {
 }
 
 await withPreview(4180, async (url, browser) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
   const pg = await ctx.newPage();
   // THROTTLE=4: Rechner künstlich langsamer machen (Fehler, die nur auf GitHub auftreten, nachstellen)
   if (process.env.THROTTLE) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) });

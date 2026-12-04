@@ -17,6 +17,7 @@
     "test:freeform:2": "tsx scripts/freeform.ts --teil=2/2",
     "test:sketches": "tsx scripts/sketch-overlap.ts",
     "test:ui": "tsx scripts/ui-flows.ts",
+    "test:sprache": "tsx scripts/sprache.ts",
     "test:islands": "tsx scripts/islands.ts",
     "test:swivel": "tsx scripts/swivel-print.ts",
     "test:bleed": "tsx scripts/bleed-print.ts",

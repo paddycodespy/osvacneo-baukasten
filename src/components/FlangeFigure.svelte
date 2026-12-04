@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '../lib/i18n';
+  import { t, getLang } from '../lib/i18n';
   /** Schnittskizze Flansch: Platte liegt auf der Gerätewand, Öffnung innen messen; Rand, Dicke, Schrauben, ggf. Dichtband */
   let { seal = false }: { seal?: boolean } = $props();
 </script>
@@ -31,7 +31,8 @@
   <line x1="230" y1="88" x2="290" y2="88" class="dim thin" />
   <text x="272" y="80" class="lbl" text-anchor="middle">{t('Rand', 'Rim')}</text>
   <line x1="300" y1="96" x2="300" y2="110" class="dim" />
-  <text x="307" y="105" class="lbl">{t('Dicke', 'Thickness')}</text>
+  <!-- englisch länger: über das Maß statt daneben -->
+  {#if getLang() === 'en'}<text x="352" y="91" class="lbl" text-anchor="end">Thickness</text>{:else}<text x="307" y="105" class="lbl">Dicke</text>{/if}
 </svg>
 
 <style>
