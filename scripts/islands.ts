@@ -22,6 +22,7 @@ import { kindById } from '../src/lib/osvac/catalog';
 import { DEFAULT_PIPE, type PipeSpec } from '../src/lib/osvac/machine';
 import { DEFAULT_GATE, type GateSpec } from '../src/lib/osvac/gate';
 import { DEFAULT_MAGNET, type MagnetSpec } from '../src/lib/osvac/magnet';
+import { DEFAULT_HOLDER } from '../src/lib/osvac/holder';
 
 const root = path.resolve(import.meta.dirname, '..');
 setOC(await opencascade({ locateFile: (f: string) => path.join(root, 'node_modules/replicad-opencascadejs/dist/', f) }));
@@ -94,6 +95,15 @@ const others: [string, string, object, RegExp, object?][] = [
   ['magnet-osvac-F32-kappe', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-F32-M25-kappen', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 25, cap: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-M36-M36', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'M', d: 36, cap: true }, { t: 'M', d: 36, cap: false }] } as MagnetSpec }, /^$/],
+  // Halter und Parkplätze
+  ['halter-park-F32x2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'female', count: 2 } }, /^$/],
+  ['halter-park-M25x3-W9', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'male', count: 3 } }, /^$/, { maleDiameterInner: 25, generalMaterialWidth: 9 }],
+  ['halter-koecher-2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'quiver', count: 2 } }, /^$/],
+  ['halter-haken', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'hook' } }, /^$/],
+  // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Muffe am Stutzen
+  ['probe-F32-M32-drehring', 'PROBE', { probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36, housed: false }, { t: 'S', d: 27, housed: true }] } }, /^$/, { slipRingGapSize: 0.35 }],
+  ['probe-F15-M50-W9', 'PROBE', { probe: { items: [{ t: 'F', d: 15 }, { t: 'M', d: 15 }, { t: 'F', d: 50 }, { t: 'M', d: 50 }, { t: 'S', d: 50, housed: false }] } }, /^$/, { generalMaterialWidth: 9, maleFemaleGapSize: 0.4, slipRingGapSize: 0.5 }],
+  ['probe-muffe', 'PROBE', { probe: { items: [{ t: 'P', pipe: { ...DEFAULT_PIPE, d1Inner: 32.2, d2Inner: 33.2, mode: 'over', ribs: true, slots: true } }] } }, /^$/],
   ['magnet-osvac-M50-15x3', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, adapter: false, magnet: '15x3', ports: [{ t: 'M', d: 50, cap: true }] } as MagnetSpec }, /^$/],
 ];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -147,7 +157,21 @@ for (const [id, kind, o, counted, input] of others) {
     meshes.push({ name: q.name, helper, positions: m.vertices, normals: m.normals, indices: m.triangles });
   }
   claim.set(id, overhangArea(meshes, counted, 25));
-  fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, allow: kind === 'BLEED' ? ['Drehring'] : kind === 'MAGNET' ? ['Drehring oben', 'Drehring oben 1', 'Drehring oben 2'] : [], bodies }));
+  fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, allow: allowFor(kind), bodies }));
+}
+/**
+ * Körper, deren unterste Schicht frei beginnen darf (Namensende): mitgedruckte Ringe, die mit dem eingestellten Spiel über
+ * dem Teil darunter liegen (gewollt, siehe Druckhinweis „Slicer-Meldung“), und beim Stecker mit Schlauch (MxxHyy) die
+ * Unterkante des Gehäuses über der Schulter des Schlauchteils (wie im Original, siehe maleHousing).
+ */
+function allowFor(kind: string): string[] {
+  const rings = ['Drehring außen', 'Drehring oben', 'Drehring oben 1', 'Drehring oben 2'];
+  if (kind === 'BLEED') return ['Drehring', ...rings];
+  if (kind === 'FH') return rings;
+  if (kind === 'MH') return [...rings, 'Gehäuse'];
+  if (kind === 'MAGNET') return rings;
+  if (kind === 'PROBE') return [' oben'];
+  return [];
 }
 const py = spawnSync('python3', [path.join(root, 'tools/druck/islands.py'), dir], { encoding: 'utf8', maxBuffer: 1 << 26 });
 if (py.status !== 0) {

@@ -5,7 +5,9 @@
  */
 import { exportFile, exportPlate, makeBuild, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
-import { kindById, kindSelectable, SEAL_RING_KIND, type DiameterKey } from './osvac/catalog';
+import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
+import { probeKey, type ProbeRef } from './osvac/probe';
+import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, parkLayout, type HolderSpec, type HolderType } from './osvac/holder';
 import { DEFAULT_INPUT, deriveParams, type OsvacInput } from './osvac/params';
 import type { ExportFormat } from './worker/protocol';
 import { SEAL_RING, type SealGroove } from './osvac/seal';
@@ -159,6 +161,34 @@ class AppState {
     if (this.helper[k] && !this.helper[o]) return;
     this.helper[k] = !this.helper[k];
   }
+  /** Halter und Parkplätze */
+  holder = $state<HolderSpec>({ ...DEFAULT_HOLDER });
+  /** Parkplatz (Kupplung oder Stecker auf Wandplatte): Größe und Passung zählen */
+  holderPark = $derived(this.holder.type === 'female' || this.holder.type === 'male');
+  setHolderType(t: HolderType) {
+    this.holder.type = t;
+    const lim = HOLDER_LIMITS.count[t];
+    if (lim) this.holder.count = Math.min(lim[1], Math.max(lim[0], this.holder.count));
+  }
+  holderIsDefault = $derived((Object.keys(DEFAULT_HOLDER) as (keyof HolderSpec)[]).every((k) => k === 'type' || this.holder[k] === DEFAULT_HOLDER[k]));
+  resetHolder() {
+    this.holder = { ...DEFAULT_HOLDER, type: this.holder.type };
+  }
+  /** Maße über alles (für die Oberfläche): Breite × Höhe bzw. Tiefe */
+  holderSize = $derived.by(() => {
+    const s = this.holder, W = this.input.generalMaterialWidth;
+    if (s.type === 'quiver') {
+      const q = quiverLayout(s);
+      return `Wandplatte ${fmt(q.width, 0)} × ${fmt(q.H, 0)} mm, ${fmt(q.depth, 0)} mm tief`;
+    }
+    if (s.type === 'hook') {
+      const h = hookLayout(s);
+      return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Platte ${fmt(h.plateH, 0)} mm hoch`;
+    }
+    const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
+    const L = parkLayout(s.count, d / 2 + W + 1.5);
+    return `Wandplatte ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} Schrauben`;
+  });
   /** Magnet-Schnellkupplung Ø100 */
   magnet = $state<MagnetSpec>(freshMagnet());
   /** Magnetkupplung: Adapter oder Kupplung an- oder abwählen (eines bleibt immer) */
@@ -201,6 +231,8 @@ class AppState {
   buildNotes = $state<string[]>([]);
   /** Dichtnuten der Kupplungen im aktuellen Adapter (Maße im Download-Schritt) */
   seals = $state<SealGroove[]>([]);
+  /** Probestücke zu den Teilen des aktuellen Adapters (Kasten im Download-Schritt) */
+  probes = $state<ProbeRef[]>([]);
   /** Freiform: Teil liegt tiefer als das Ende auf dem Druckbett (so nicht druckbar) */
   layoutError = $state('');
 
@@ -217,10 +249,19 @@ class AppState {
   sealBusy = $state<ExportFormat | null>(null);
   /** Kasten „Dichtung in der Kupplung“ aufgeklappt (bleibt beim Wechsel der Schritte so) */
   sealOpen = $state(false);
+  /** Probestücke: abgewählte (Schlüssel aus probeKey; neue Stücke sind gewählt), Format, das gerade erzeugt wird, Kasten offen */
+  probeOff = $state<string[]>([]);
+  probeBusy = $state<ExportFormat | null>(null);
+  probeOpen = $state(false);
+  probeSel = $derived(this.probes.filter((r) => !this.probeOff.includes(probeKey(r))));
+  toggleProbe(r: ProbeRef) {
+    const k = probeKey(r);
+    this.probeOff = this.probeOff.includes(k) ? this.probeOff.filter((x) => x !== k) : [...this.probeOff, k];
+  }
 
   // ---------------------------------------------------------------- abgeleitet
   kind = $derived(kindById(this.kindId));
-  steps = $derived(this.kind.magnet ? (['Verbindung', 'Teile', 'Passung', 'Download'] as const) : this.kind.bleed ? (['Verbindung', 'Größen', 'Passung', 'Download'] as const) : this.kind.nozzle ? (['Verbindung', 'Düse', 'Passung', 'Download'] as const) : this.kind.freeform ? (['Verbindung', 'Aufbau', 'Passung', 'Download'] as const) : (['Verbindung', 'Größen', 'Passung', 'Download'] as const));
+  steps = $derived(this.kind.magnet ? (['Verbindung', 'Teile', 'Passung', 'Download'] as const) : this.kind.bleed ? (['Verbindung', 'Größen', 'Passung', 'Download'] as const) : this.kind.nozzle ? (['Verbindung', 'Düse', 'Passung', 'Download'] as const) : this.kind.freeform ? (['Verbindung', 'Aufbau', 'Passung', 'Download'] as const) : this.kind.holder ? (['Verbindung', 'Halter', 'Passung', 'Download'] as const) : (['Verbindung', 'Größen', 'Passung', 'Download'] as const));
   lastStep = $derived(this.steps.length - 1);
   /** Prüfung des Freiform-Aufbaus (reine Rechnung, ohne CAD-Kern) */
   /** Clipper für eigene Konturen geladen (siehe contour.ts); bis dahin gilt die Planung nur vorläufig */
@@ -279,7 +320,7 @@ class AppState {
     { label: 'außen', a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasSwivel && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
   });
@@ -296,6 +337,7 @@ class AppState {
       if (this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`Platte ${fmt(this.gate.plateGap, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
+    if (this.kind.holder && !this.holderPark) return this.baseName;
     if (this.kind.magnet) {
       if (this.magnet.pipeGap !== DEFAULT_MAGNET.pipeGap && this.magnet.adapter) extra.push(`Stutzen ${fmt(this.magnet.pipeGap, 2)}`);
       if (this.magnet.fitGap !== DEFAULT_MAGNET.fitGap && this.magnet.coupling) extra.push(`Bund ${fmt(this.magnet.fitGap, 2)}`);
@@ -323,6 +365,7 @@ class AppState {
     if (k.magnet) return magnetName(this.magnet, !!k.magnetOsvac).code;
     // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
     if (k.bleed) return this.baseName.replace('osVAC neo Nebenluft ', '');
+    if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
     return this.baseName.replace('osVAC neo ', '');
@@ -383,6 +426,7 @@ class AppState {
   sizeKeys = $derived.by((): DiameterKey[] => {
     if (this.kind.bleed) return [this.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner', 'hoseDiameterInner'];
     if (this.kind.helper) return [...(this.helper.forF ? (['femaleDiameterInner'] as const) : []), ...(this.helper.forM ? (['maleDiameterInner'] as const) : [])];
+    if (this.kind.holder) return this.holder.type === 'female' ? ['femaleDiameterInner'] : this.holder.type === 'male' ? ['maleDiameterInner'] : [];
     return this.kind.diameters;
   });
   /** Größen außerhalb des Bereichs oder ohne Standardmaß */
@@ -413,6 +457,7 @@ class AppState {
       if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`);
       return w;
     }
+    if (this.kind.holder && !this.holderPark) return w;
     if (this.kind.magnet) {
       if (this.magnet.adapter && this.magnet.coupling && this.dims && this.dims.width > 220)
         sizes('Beide Teile zusammen brauchen ein großes Druckbett. Passt es nicht, in „Teile“ nur eines wählen und nacheinander drucken.');
@@ -564,6 +609,27 @@ class AppState {
   );
 
   /** Druckhinweise je Adaptertyp (die Dateien sind schon so ausgerichtet wie in der Vorschau) */
+  /** Druckhinweise für Halter und Parkplätze */
+  holderTips = $derived.by(() => {
+    const s = this.holder;
+    if (s.type === 'quiver')
+      return [
+        'Der Köcher steht auf dem Boden, die Wandplatte hinten senkrecht. Die Laschen haben je zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
+        'Das Loch im Boden lässt Staub und Späne durchfallen. 2 Wände reichen, Füllung 15 %.',
+      ];
+    if (s.type === 'hook')
+      return [
+        'Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms und er bricht nicht an der Wand ab. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
+        'Für einen festen Haken mindestens 4 Wände und 30 % Füllung einstellen. Mit Dübeln in die Wand schrauben, die obere Schraube trägt das meiste.',
+      ];
+    const park = s.type === 'female' ? 'Die Kupplungen stehen' : 'Die Stecker stehen mit der Spitze nach oben';
+    return [
+      `${park} auf der Wandplatte, die Platte liegt auf dem Druckbett. Löcher für Senkkopfschrauben (Ø4 mm), die Senkung auf der Seite der Anschlüsse.`,
+      s.type === 'female'
+        ? 'Schlauchenden und Düsen mit Stecker einstecken und drehen wie an einem Gerät, dann hängen sie fest. Der Parkplatz ist hinten geschlossen.'
+        : 'Teile mit Kupplung aufstecken und drehen, dann hängen sie fest. Der Stecker ist hinten geschlossen.',
+    ];
+  });
   printTips = $derived.by(() => {
     const t: string[] = ['Die Dateien liegen schon richtig herum, genau wie in der Vorschau. Im Slicer nicht drehen.'];
     if (this.hasSupport)
@@ -582,6 +648,7 @@ class AppState {
       );
     if (this.kind.machine && this.machine.holes) t.push('Die drei kleinen Löcher sind für Senkkopfschrauben (Ø4 mm), falls der Adapter zusätzlich halten soll.');
     if (this.kind.gate) t.push(...this.gateTips);
+    if (this.kind.holder) t.push(...this.holderTips);
     if (this.kind.magnet) t.push(...this.magnetTips);
     if (this.kind.helper)
       t.push(
@@ -708,7 +775,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasSwivel ? this.hoseHand : null]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasSwivel ? this.hoseHand : null, this.kind.holder ? this.holder : null]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -735,7 +802,7 @@ class AppState {
     this.files = [];
   }
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -786,6 +853,26 @@ class AppState {
       this.sealBusy = null;
     }
   }
+  /** Probestücke zum Einstellen der Passung als eigene Datei (Schritt Download) */
+  async downloadProbe(f: ExportFormat) {
+    const items = $state.snapshot(this.probeSel) as ProbeRef[];
+    if (!items.length) return;
+    this.probeBusy = f;
+    try {
+      await saveTarget.prepare();
+      const input = $state.snapshot(this.input);
+      const opts = { text: true, probe: { items } };
+      const name = PROBE_KIND.fileName(deriveParams(input), opts);
+      const { blob, ...r } = await exportFile(makeBuild(PROBE_KIND.id, input, opts), f, name, false);
+      const where = await saveTarget.save(blob, r.fileName, r.url);
+      for (const old of this.files.filter((x) => x.fileName === r.fileName)) URL.revokeObjectURL(old.url);
+      this.files = [{ ...r, key: 'probe' + f, where }, ...this.files.filter((x) => x.fileName !== r.fileName)];
+    } catch (e) {
+      this.errorMsg = userMessage(e);
+    } finally {
+      this.probeBusy = null;
+    }
+  }
   async downloadPlate(f: ExportFormat) {
     this.plateBusy = f;
     try {
@@ -822,6 +909,7 @@ class AppState {
       gate: this.gate,
       helper: this.helper,
       magnet: this.magnet,
+      holder: this.holder,
     }),
   );
   /** Stand beim ersten Start (zum Vergleich für „Neu anfangen“; ohne Schritt, Freiform ohne IDs) */
@@ -850,6 +938,7 @@ class AppState {
     this.fromKind = '';
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
+    this.holder = { ...DEFAULT_HOLDER };
     this.magnet = freshMagnet();
     this.freeOpen = null;
     this.helpOpen = {};
@@ -924,6 +1013,13 @@ class AppState {
       }
       if (s.helper && typeof s.helper === 'object' && typeof s.helper.forF === 'boolean' && typeof s.helper.forM === 'boolean' && (s.helper.forF || s.helper.forM))
         this.helper = { forF: s.helper.forF, forM: s.helper.forM };
+      if (s.holder && typeof s.holder === 'object') {
+        const z = s.holder, h = this.holder;
+        if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;
+        for (const k of ['quiverD', 'quiverH', 'hoseOD', 'coils', 'hookW'] as const) if (num(z[k])) h[k] = Math.min(HOLDER_LIMITS[k][1], Math.max(HOLDER_LIMITS[k][0], z[k]));
+        if (num(z.count)) h.count = Math.round(z.count);
+        this.setHolderType(h.type);
+      }
       if (s.magnet && typeof s.magnet === 'object') {
         const z = s.magnet, mg = this.magnet;
         for (const k of ['adapter', 'coupling'] as const) if (typeof z[k] === 'boolean') mg[k] = z[k];

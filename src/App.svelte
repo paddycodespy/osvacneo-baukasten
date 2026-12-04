@@ -6,7 +6,7 @@
    */
   import { onMount } from 'svelte';
   import { PartViewer } from './lib/viewer';
-  import { build, partNames, measureBodies, sealGroovesOf } from './lib/cad';
+  import { build, partNames, measureBodies, sealGroovesOf, probesOf } from './lib/cad';
   import type { MeshBody } from './lib/worker/protocol';
   import { userMessage } from './lib/errors';
   import { theme } from './lib/theme.svelte';
@@ -63,6 +63,7 @@
     // es fehlt noch eine Eingabe (z. B. Kontur): nicht rechnen, kein Fehler zeigen
     if (app.waiting) {
       app.seals = [];
+      app.probes = [];
       app.status = 'todo';
       v.setDimmed(true);
       return;
@@ -73,6 +74,7 @@
       // sonst kurz die Werte des vorigen); die Teileliste rechnet cad.ts dafür nur einmal
       const req = app.spec();
       app.seals = sealGroovesOf(req);
+      app.probes = probesOf(req);
       if (shownKind && shownKind !== kindId) {
         v.setDimmed(true);
         app.dims = null; // Maße gehören zum alten Typ

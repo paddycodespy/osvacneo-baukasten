@@ -4,6 +4,9 @@
 
 ## Unveröffentlicht
 
+- **Probestück zum Testen der Passung:** Neuer Kasten im Schritt Download. Er bietet zum gewählten Adapter kleine Stücke an, mit denen sich die Passung prüfen lässt, bevor der ganze Adapter gedruckt wird: den unteren Teil der Kupplung mit Bajonett und Dichtnut (18 mm hoch), den vorderen Teil des Steckers mit den Nasen (16 mm hoch, Spitze oben, ohne Druckhilfe), beim druckoptimierten Drehring beide Ringe mit Sockel und Bund und beim Stutzen-Adapter das Rohrteil ohne Anschluss. Kupplung und Stecker gibt es immer beide in derselben Größe. Auf jedem Stück steht das Spiel. Alle gewählten Stücke kommen nebeneinander in eine Datei, jedes als eigenes Objekt.
+- **Halter und Parkplätze:** Neue Karte unter Zubehör mit vier Haltern für die Wand, alle für Senkkopfschrauben Ø4 mm und ohne Stützen druckbar: Parkplatz für Stecker (1–4 Kupplungen auf einer Wandplatte, hinten geschlossen), Parkplatz für Kupplungen (1–4 Stecker), Düsenköcher (1–3 Röhren mit Ablaufloch, Innen-Ø und Höhe einstellbar) und Schlauchhaken (Ablage nach Schlauch-Außen-Ø und Zahl der Windungen, liegt beim Druck auf der Seite).
+- **Prüfung der Druckbarkeit (`npm run test:islands`):** Teile, die im Modell unter z = 0 liegen (Stutzen-, Schlauch- und Magnet-Adapter, Nebenluft-Regler), wurden bisher gar nicht in Schichten geschnitten. Jetzt liegt jedes Teil mit seiner Unterkante auf dem Druckbett (eine Druckhilfe darunter zählt nicht mit). Dabei zeigten sich nur die gewollten Stellen: Der mitgedruckte Drehring beginnt mit dem Spiel über dem Teil darunter, beim Stecker mit Schlauch auch die Unterkante des Gehäuses über der Schulter (wie im Original); sie sind ausdrücklich erlaubt.
 - **Anleitung und Hinweis zum Schutzring genauer:** „druckt ohne Stützen“ gilt nur an geraden Düsen und nach Bögen bis etwa 30°; bei stärkeren Bögen meldet die App weiter Stützen (ob ein Slicer dort ohne auskommt, ist nicht getestet).
 
 ## 0.7.2

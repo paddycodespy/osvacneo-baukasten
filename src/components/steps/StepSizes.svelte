@@ -11,12 +11,21 @@
   import { setContext } from 'svelte';
   import ThreadInfo from '../ThreadInfo.svelte';
   import { MOUNT_LABELS, ORIENT_LABELS, type GateMount, type GateOrient } from '../../lib/osvac/gate';
+  import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
+
+  /** Erklärung je Halter */
+  const HOLDER_HINTS: Record<HolderType, string> = {
+    female: 'Kupplungen auf einer Wandplatte, hinten geschlossen. Ein Schlauchende oder eine Düse mit Stecker wird eingesteckt und verriegelt wie an einem Gerät.',
+    male: 'Stecker auf einer Wandplatte, Spitze vorne, hinten geschlossen. Für Schlauchenden und Teile mit Kupplung.',
+    quiver: 'Oben offene Röhren für Düsen und Rohre, hinten eine Wandplatte. Im Boden ein Loch, damit Staub durchfällt.',
+    hook: 'Haken für den aufgerollten Schlauch. Die Ablage ist so lang wie die gewählte Zahl Windungen, vorne hält ein Rand den Schlauch.',
+  };
 
   // Felder markieren, die ein Hinweis zum Stutzen betrifft
   setContext('fieldFlag', (label: string) => (app.machineWarnings.some((w) => w.fixes?.some((fx) => fx.fields.includes(label))) ? 'warn' : null));
 </script>
 
-<h2>Größen</h2>
+<h2>{app.kind.holder ? 'Halter' : 'Größen'}</h2>
 {#if app.kind.gate}
   {@const g = app.gate}
   <p class="lead">Das Rohr wird auf beiden Seiten in eine Muffe gesteckt. Die Zahl ist der Außendurchmesser des Rohrs in Millimetern.</p>
@@ -73,6 +82,51 @@
     <p class="hint">Die Rohrmitte liegt {fmt(app.gateLay.A)} mm vor der Wand{g.wallDist ? '' : `, ${g.mount === 'clip' ? 'der Wandhalter sitzt' : 'der Schieber sitzt'} direkt an der Wand`}. {app.gatePitch}.</p>
   {/if}
   <ResetLink show={!app.gateIsDefault} label="Schieber auf Standard zurücksetzen" onclick={() => app.resetGate()} />
+{:else if app.kind.holder}
+  {@const h = app.holder}
+  <p class="lead">Halter für die Wand, zum Anschrauben mit Senkkopfschrauben (Ø4 mm).</p>
+  <div class="seg wide holder-type" role="radiogroup" aria-label="Art des Halters">
+    {#each Object.entries(HOLDER_LABELS) as [t, label]}
+      <button role="radio" aria-checked={h.type === t} class:sel={h.type === t} onclick={() => app.setHolderType(t as HolderType)}>{label}</button>
+    {/each}
+  </div>
+  <p class="hint">{HOLDER_HINTS[h.type]}</p>
+  {#if h.type === 'quiver'}
+    <div class="grid2">
+      <Field label="Innen-Ø" help="Weite einer Röhre. So weit wie das breiteste Teil, das hinein soll, plus ein paar Millimeter.">
+        <NumberField bind:value={app.holder.quiverD} min={HOLDER_LIMITS.quiverD[0]} max={HOLDER_LIMITS.quiverD[1]} step={1} label="Innen-Ø der Röhre" />
+      </Field>
+      <Field label="Höhe" help="Etwa halb so hoch wie die längste Düse, dann kippt sie nicht heraus.">
+        <NumberField bind:value={app.holder.quiverH} min={HOLDER_LIMITS.quiverH[0]} max={HOLDER_LIMITS.quiverH[1]} step={5} label="Höhe der Röhre" />
+      </Field>
+    </div>
+  {:else if h.type === 'hook'}
+    <div class="grid2">
+      <Field label="Schlauch außen" help="Außendurchmesser des Saugschlauchs, mit dem Messschieber an der dicksten Stelle gemessen.">
+        <NumberField bind:value={app.holder.hoseOD} min={HOLDER_LIMITS.hoseOD[0]} max={HOLDER_LIMITS.hoseOD[1]} step={1} label="Außendurchmesser des Schlauchs" />
+      </Field>
+      <Field label="Windungen" help="So viele Lagen Schlauch passen nebeneinander auf die Ablage.">
+        <NumberField bind:value={app.holder.coils} min={HOLDER_LIMITS.coils[0]} max={HOLDER_LIMITS.coils[1]} step={1} unit="" label="Windungen" />
+      </Field>
+      <Field label="Breite" help="Breiter verteilt das Gewicht und knickt den Schlauch weniger. 30 mm reichen für die meisten Schläuche.">
+        <NumberField bind:value={app.holder.hookW} min={HOLDER_LIMITS.hookW[0]} max={HOLDER_LIMITS.hookW[1]} step={1} label="Breite des Hakens" />
+      </Field>
+    </div>
+  {/if}
+  {#if h.type !== 'hook'}
+    {@const lim = HOLDER_LIMITS.count[h.type]}
+    <Field label={h.type === 'quiver' ? 'Röhren nebeneinander' : 'Plätze nebeneinander'}>
+      <div class="seg" role="radiogroup" aria-label="Anzahl">
+        {#each Array.from({ length: lim[1] - lim[0] + 1 }, (_, i) => lim[0] + i) as c}
+          <button role="radio" aria-checked={h.count === c} class:sel={h.count === c} onclick={() => (app.holder.count = c)}>{c}</button>
+        {/each}
+      </div>
+    </Field>
+  {/if}
+  <p class="hint">{app.holderSize}.</p>
+  {#if !app.holderPark}
+    <ResetLink show={!app.holderIsDefault} label="Maße auf Standard zurücksetzen" onclick={() => app.resetHolder()} />
+  {/if}
 {:else if app.kind.helper}
   <p class="lead">Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern. <HelpToggle id="helperLabel" /></p>
   <HelpText id="helperLabel" />
@@ -180,3 +234,11 @@
   </details>
   <ResetLink show={!app.machineIsDefault} label="Stutzen-Maße auf Standard zurücksetzen" onclick={() => app.resetMachine()} />
 {/if}
+
+<style>
+  /* vier Arten in zwei Reihen, sonst passt „Schlauchhaken“ nicht */
+  .holder-type { flex-wrap: wrap; }
+  .holder-type button { flex: 1 1 50%; }
+  .holder-type button:nth-child(3) { border-left: 0; }
+  .holder-type button:nth-child(n + 3) { border-top: 1px solid var(--line); }
+</style>

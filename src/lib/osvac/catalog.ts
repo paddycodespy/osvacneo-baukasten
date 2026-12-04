@@ -7,6 +7,9 @@ import * as asm from './assemblies';
 import { DEFAULT_FREE, freeSummary } from './freeform';
 import { DEFAULT_GATE, gateName } from './gate';
 import { DEFAULT_MAGNET, magnetName } from './magnet';
+import { probeCode } from './probe';
+import { DEFAULT_HOLDER, holderName } from './holder';
+import { SWIVEL_PRINT } from './hose';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -41,6 +44,8 @@ export interface AdapterKind {
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
   magnetOsvac?: boolean;
+  /** Halter und Parkplätze für die Wand (eigenes Formular in „Größen“) */
+  holder?: boolean;
   fileName: (p: OsvacParams, o?: asm.BuildOptions) => string;
 }
 
@@ -55,7 +60,7 @@ export const KIND_GROUPS: { id: KindGroup; title: string }[] = [
   { id: 'magnet', title: 'Magnet-Schnellkupplung Ø100' },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate';
+export type EndType = 'female' | 'male' | 'hose' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -255,6 +260,23 @@ export const KINDS: AdapterKind[] = [
     },
   },
   {
+    id: 'HOLDER',
+    group: 'accessory',
+    code: 'Halter',
+    title: 'Halter und Parkplätze',
+    description: 'Für die Wand: Parkplätze für Schlauchenden und Düsen (Kupplung oder Stecker auf einer Platte), Düsenköcher und Schlauchhaken.',
+    ends: { top: 'holder', bottom: null },
+    diameters: [],
+    holder: true,
+    available: true,
+    build: asm.buildHolder,
+    parts: asm.partsHolder,
+    fileName: (p, o) => {
+      const s = { ...DEFAULT_HOLDER, ...o?.holder };
+      return `osVAC neo ${holderName(s, s.type === 'male' ? p.maleDiameterInner : p.femaleDiameterInner).file}`;
+    },
+  },
+  {
     id: 'FREE',
     group: 'custom',
     code: 'Freiform',
@@ -287,7 +309,35 @@ export const SEAL_RING_KIND: AdapterKind = {
   fileName: (p, o) => `osVAC neo Lippendichtung ${(o?.sealRing?.rings ?? [{ d: p.femaleDiameterInner }]).map((q) => `F${n(q.d)}`).join(' ')} Vorspannung ${n(o?.sealRing?.squeeze ?? 0.5)}`,
 };
 
-export const kindById = (id: string) => (id === SEAL_RING_KIND.id ? SEAL_RING_KIND : KINDS.find((k) => k.id === id)!);
+/**
+ * Nicht in Schritt 1: Probestücke zum Einstellen der Passung für die Teile des gewählten Adapters (Bajonett-Ringe,
+ * Drehring, Muffe am Stutzen), als eigener Download im Schritt Download.
+ */
+export const PROBE_KIND: AdapterKind = {
+  id: 'PROBE',
+  group: 'accessory',
+  code: 'Probestück',
+  title: 'Probestück',
+  description: 'Probestücke zum Einstellen der Passung.',
+  ends: { top: 'female', bottom: null },
+  diameters: [],
+  available: true,
+  parts: asm.partsProbe,
+  fileName: (p, o) => {
+    const items = o?.probe?.items ?? [];
+    const bay = items.some((q) => q.t === 'F' || q.t === 'M');
+    const sw = items.some((q) => q.t === 'S');
+    return [
+      'osVAC neo Probestueck',
+      ...items.map((q) => probeCode(q)),
+      ...(bay ? [`Spiel ${n(p.maleFemaleGapSize)}`] : []),
+      ...(sw ? [`Drehring ${n(Math.min(p.slipRingGapSize, SWIVEL_PRINT.gapMax))}`] : []),
+    ].join(' ');
+  },
+};
+
+const SPECIAL = [SEAL_RING_KIND, PROBE_KIND];
+export const kindById = (id: string) => SPECIAL.find((k) => k.id === id) ?? KINDS.find((k) => k.id === id)!;
 
 /** Verbindungen, die die Oberfläche anbietet */
 /** Karten in Schritt 1: nach der Reihenfolge der Gruppen (KIND_GROUPS), innerhalb einer Gruppe wie in KINDS */

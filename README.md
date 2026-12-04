@@ -19,6 +19,8 @@ Die Anleitung ist in der App unter **Anleitung** zu finden. Änderungen stehen i
 - **Freiform** für Geräte ohne runden Stutzen, mit Winkeln, Versätzen, Abzweig, Schieber, Flansch und eigener Kontur (SVG, DXF oder gezeichnet)
 - **Saugdüse**, **Absperrschieber**, **Nebenluft-Regler**
 - **Magnet-Schnellkupplung Ø100**, **Drehring-Lösehilfe** und eine **Lippendichtung** aus TPU für die Kupplung
+- **Halter für die Wand:** Parkplätze für Stecker oder Kupplungen, Düsenköcher, Schlauchhaken
+- **Probestücke** zum Einstellen der Passung, bevor der ganze Adapter gedruckt wird
 
 ## Entwickeln
 

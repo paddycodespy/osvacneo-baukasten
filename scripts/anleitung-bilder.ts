@@ -265,6 +265,28 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'halter',
+    run: async (pg) => {
+      await kind(pg, /Halter und Parkplätze/);
+      await step(pg, 'Halter');
+      await pg.getByRole('radio', { name: '2', exact: true }).click();
+      await ready(pg);
+      await shotPanel(pg, 'halter');
+      await shotApp(pg, 'halter-vorschau');
+    },
+  },
+  {
+    name: 'probestueck',
+    run: async (pg) => {
+      await kind(pg, /Kupplung ↔ Schlauch/);
+      await step(pg, 'Download');
+      await ready(pg);
+      const box = pg.locator('details.box', { hasText: 'Probestück zum Testen' });
+      await box.locator('summary').click();
+      await shotPanel(pg, 'probestueck', box, box);
+    },
+  },
+  {
     name: 'magnet',
     run: async (pg) => {
       await kind(pg, /Gerät ↔ Schlauch/);

@@ -14,6 +14,7 @@ import type { OsvacInput } from './osvac/params';
 import { deriveParams } from './osvac/params';
 import type { BuildOptions, Part } from './osvac/assemblies';
 import type { SealGroove } from './osvac/seal';
+import { probeKey, sortProbes, type ProbeRef } from './osvac/probe';
 import { kindById } from './osvac/catalog';
 import { build3MF } from './worker/threemf';
 import { UserError } from './errors';
@@ -180,6 +181,20 @@ export function sealGroovesOf(req: BuildRequest): SealGroove[] {
   return [...out.values()].sort((a, b) => Number(!!a.cap) - Number(!!b.cap) || a.d - b.d);
 }
 
+/** Probestücke zu den Teilen einer Berechnung (Kupplungen und Stecker je Größe beide, als Gegenstück), ohne etwas zu bauen */
+export function probesOf(req: BuildRequest): ProbeRef[] {
+  const out = new Map<string, ProbeRef>();
+  const add = (r: ProbeRef) => out.set(probeKey(r), r);
+  for (const q of partsOf(req)) {
+    const r = q.probe;
+    if (!r) continue;
+    if (r.t === 'F' || r.t === 'M') {
+      add({ t: 'F', d: r.d });
+      add({ t: 'M', d: r.d });
+    } else add(r);
+  }
+  return sortProbes([...out.values()]);
+}
 
 export function makeBuild(kind: string, input: OsvacInput, options: BuildOptions): BuildRequest {
   return { type: 'build', id: nextId++, kind, input: { ...input }, options: { ...options } };

@@ -50,7 +50,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber) und [Drehring-Lösehilfe](#loesehilfe).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Halter und Parkplätze](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -375,6 +375,21 @@ Sitzt der Drehring eines [Schlauchadapters](#schlauch) nach dem Druck fest, hilf
 
 So geht's: Adapter aufstecken, den Block festhalten (z. B. im Schraubstock) und den Schlauchteil drehen, bis der Ring frei läuft.
 
+## Halter und Parkplätze {#halter}
+
+Halter für die Wand, alle zum Anschrauben mit Senkkopfschrauben (Ø4 mm). Unter *Halter* wählst du die Art:
+
+![Halter in der Vorschau: Parkplatz mit zwei Kupplungen](anleitung/halter-vorschau.webp)
+
+![Einstellungen der Halter](anleitung/halter.webp){klein}
+
+- **Parkplatz für Stecker:** eine bis vier Kupplungen auf einer Wandplatte, hinten geschlossen. Schlauchenden und Düsen mit Stecker steckst du ein und drehst sie wie an einem Gerät, dann hängen sie fest. Darunter wählst du die Größe; Spiel und Materialstärke stellst du wie gewohnt in [Passung](#passung) ein.
+- **Parkplatz für Kupplungen:** dasselbe mit Steckern, Spitze vorne. Für Schlauchenden und Teile mit Kupplung.
+- **Düsenköcher:** eine bis drei oben offene Röhren mit Wandplatte und seitlichen Laschen zum Anschrauben. Innen-Ø und Höhe stellst du ein; etwa halb so hoch wie die längste Düse reicht. Im Boden ist ein Loch, damit Staub durchfällt.
+- **Schlauchhaken:** für den aufgerollten Schlauch. Du gibst den Außendurchmesser des Schlauchs und die Zahl der Windungen an, daraus ergibt sich die Länge der Ablage. Vorne hält ein Rand den Schlauch.
+
+Gedruckt wird ohne Stützen: Die Parkplätze liegen mit der Wandplatte auf dem Druckbett, der Köcher steht auf dem Boden, der Haken liegt auf der Seite. So verlaufen die Schichten beim Haken entlang des Arms, und er bricht nicht an der Wand ab. Für den Haken mindestens 4 Wände und 30 % Füllung einstellen.
+
 ## Magnet-Schnellkupplung Ø100 {#magnet}
 
 Für große Geräte mit 100-mm-Absaugung. Am Gerät sitzt ein **Maschinenadapter**, darauf die Kupplung für den Schlauch. Beide halten über je acht Neodym-Magnete zusammen; ein Bund in der Mitte zentriert sie. Zum Umstecken ziehst du die Kupplung ab und setzt sie am nächsten Gerät an. Das ist ein eigenes System; über die Karte *Gerät ↔ Kupplung/Stecker* schließt du daran aber auch Teile von osVAC neo an.
@@ -460,6 +475,21 @@ Die Standardwerte passen meistens. Ändern lohnt sich erst, wenn ein Testdruck n
 - **Druckhinweise:** was du beim Drucken und Zusammenbauen beachten musst. Lies sie vor dem ersten Druck.
 - **Dichtung in der Kupplung:** Maße der Nut unten in der Kupplung (Bohrung, größter Durchmesser, Rundung außen, Höhe, Abstand der Steckerspitze vom Boden), mit Skizze. Damit kannst du eine passende Dichtung kaufen, ohne eine Kupplung aufzuschneiden. Der Kasten schlägt dazu O-Ringe mit 3,5 mm Schnur vor, die außen so groß sind wie der größte Durchmesser der Nut oder etwas größer (Händler geben mal den Innen-, mal den Außen-Ø an, am besten außen nachmessen). Oder du lädst dort eine **Lippendichtung aus TPU** herunter, die genau in die Nut passt: Ihre dünne Lippe legt sich von unten an die Steckerspitze. Der Stecker biegt sie beim Eindrehen etwas nach unten, so liegt sie rundum an und dichtet. Mit *Vorspannung der Lippe* stellst du ein, wie weit der Stecker sie nach unten biegt (Standard 0,5 mm). Neues TPU ist leicht klebrig, die ersten Male geht die Verriegelung deshalb schwerer. Sie wird flach ohne Stützen gedruckt, aus TPU 85A–95A; bewährt haben sich 0,16 mm Schichthöhe, 0,4-mm-Düse, Füllung 100 % und Nahtposition „Zufällig“. Zum Einsetzen die Lippendichtung etwas oval drücken, schräg durch die Bohrung schieben und rundum in die Nut drücken, Lippe nach oben. Der Kasten erscheint bei jedem Adapter mit Kupplung.
 
+### Probestück zum Testen der Passung {#probestueck}
+
+![Kasten „Probestück zum Testen der Passung“](anleitung/probestueck.webp){klein}
+
+Bevor du einen ganzen Adapter druckst, kannst du nur die Stellen drucken, auf die es bei der Passung ankommt. Der Kasten bietet an, was der gewählte Adapter hat:
+
+- **Kupplung:** der untere Teil der Kupplung mit Bajonett und Dichtnut, 18 mm hoch.
+- **Stecker:** der vordere Teil des Steckers mit den Nasen, 16 mm hoch, Spitze oben. Kupplung und Stecker gibt es immer beide in derselben Größe, damit du sie ineinanderdrehen kannst.
+- **Drehring** (nur beim druckoptimierten Drehring): beide Ringe wie im Adapter, unten ein Sockel, oben ein Bund zum Anfassen.
+- **Rohrteil am Stutzen:** das Rohrteil eines [Stutzen-Adapters](#stutzen) ohne Anschluss, zum Ausprobieren am Gerät.
+
+Häkchen setzen, dann *Probestück herunterladen*. Alle gewählten Stücke kommen nebeneinander in eine Datei. Auf jedem Stück steht das Spiel (beim Rohrteil die Maße), so lassen sich mehrere Versuche auseinanderhalten. Passt etwas nicht, in [Passung](#passung) das Spiel ändern und noch einmal probieren.
+
+> Hinweis: Beim Probestück steht der Stecker mit der Spitze oben. Bei *Stecker einzeln* und *Stecker ↔ Kupplung* wird er mit der Spitze nach unten auf einer Druckhilfe gedruckt; dort kann die Passung leicht anders ausfallen.
+
 ### Mehrere Adapter auf ein Druckbett {#druckbett}
 
 ![Zwei Adapter auf einem Druckbett](anleitung/druckbett.webp){klein}
@@ -481,7 +511,7 @@ Praktisch zum Testen: Klicke auf **Aktuellen Adapter hinzufügen**, ändere etwa
 
 ### Der Stecker passt nicht oder wackelt.
 
-In [Passung](#passung) das Spiel ändern: zu stramm → größer, wackelt → kleiner. Dann neu drucken. Mit dem [Druckbett](#druckbett) kannst du mehrere Werte auf einmal ausprobieren.
+In [Passung](#passung) das Spiel ändern: zu stramm → größer, wackelt → kleiner. Dann neu drucken. Schneller geht es mit einem [Probestück](#probestueck); mit dem [Druckbett](#druckbett) kannst du mehrere Werte auf einmal ausprobieren.
 
 ### Der Drehring dreht sich nicht.
 

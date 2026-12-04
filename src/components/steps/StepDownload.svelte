@@ -11,6 +11,9 @@
   import HelpText from '../HelpText.svelte';
   import SealFigure from '../SealFigure.svelte';
   import { SEAL_RING, sealRing, type SealGroove } from '../../lib/osvac/seal';
+  import { PROBE, probeKey, type ProbeRef } from '../../lib/osvac/probe';
+  import { HOLDER_LABELS, holderName } from '../../lib/osvac/holder';
+  import { SWIVEL_PRINT } from '../../lib/osvac/hose';
 
   const canPick = isDesktop || canPickWeb;
   /** Datei noch einmal speichern (in den jetzt gewählten Ordner; im Browser ohne Ordner: normaler Download) */
@@ -46,6 +49,16 @@
     for (let n = Math.ceil(s.outer - 0.5 - 2 * ORING_CORD); n + 2 * ORING_CORD <= s.outer + 1 + 1e-9; n++) ids.push(n);
     return ids.map((n) => `${n} × ${fmt(ORING_CORD, 1)}`).join(' oder ');
   };
+  /** Probestück in der Liste: was es ist und wie hoch */
+  const probeText = (r: ProbeRef) => {
+    if (r.t === 'F') return `Kupplung F${fmt(r.d)}: unterer Teil mit Bajonett und Dichtnut, ${PROBE.femaleH}\u00a0mm hoch`;
+    if (r.t === 'M') return `Stecker M${fmt(r.d)}: vorderer Teil mit den Nasen, ${PROBE.maleH}\u00a0mm hoch, Spitze oben`;
+    if (r.t === 'S') return `Drehring für Schlauch H${fmt(r.d)}${r.housed ? ' (im Gehäuse des Steckers)' : ''}: beide Ringe, unten Sockel, oben Bund zum Anfassen`;
+    return `Rohrteil am Stutzen: innen Ø${fmt(r.pipe.d1Inner, 2)}–${fmt(r.pipe.d2Inner, 2)} mm, ${fmt(r.pipe.length)} mm tief, ohne Anschluss`;
+  };
+  const probeBay = $derived(app.probes.some((r) => r.t === 'F' || r.t === 'M'));
+  const probeSwivel = $derived(app.probes.some((r) => r.t === 'S'));
+  const probePipe = $derived(app.probes.some((r) => r.t === 'P'));
   const range = (a: number, b: number) => (Math.abs(a - b) < 0.05 ? mm(a, 1) : `${mm(a, 1)}–${mm(b, 1)}`);
 
   const lead = $derived.by(() => {
@@ -56,6 +69,7 @@
     }
     if (k.gate) return `Schieber einzeln: ${gateName(app.gate).long}.`;
     if (k.magnet) return `Magnet-Schnellkupplung Ø100: ${magnetName(app.magnet, !!k.magnetOsvac).long}.`;
+    if (k.holder) return `${HOLDER_LABELS[app.holder.type]}: ${holderName(app.holder, app.holder.type === 'male' ? app.input.maleDiameterInner : app.input.femaleDiameterInner).long}.`;
     if (k.helper) return `Drehring-Lösehilfe ${[app.helper.forF ? `für Kupplungen F${fmt(app.input.femaleDiameterInner)}` : '', app.helper.forM ? `für Stecker M${fmt(app.input.maleDiameterInner)}` : ''].filter(Boolean).join(' und ')}.`;
     if (k.bleed) return `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${fmt(app.input[app.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'])}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}, mit Drehring für den Schlauch.`;
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
@@ -84,7 +98,7 @@
       <li>
         {w.text}
         {#if w.step !== undefined}
-          <span class="fixes"><button type="button" class="fix" onclick={() => (app.step = w.step!)}>{w.step === 2 ? 'Zur Passung' : app.kind.freeform ? 'Zum Aufbau' : app.kind.magnet ? 'Zu den Teilen' : 'Zu den Größen'}</button></span>
+          <span class="fixes"><button type="button" class="fix" onclick={() => (app.step = w.step!)}>{w.step === 2 ? 'Zur Passung' : app.kind.freeform ? 'Zum Aufbau' : app.kind.magnet ? 'Zu den Teilen' : app.kind.holder ? 'Zum Halter' : 'Zu den Größen'}</button></span>
         {/if}
       </li>
     {/each}
@@ -120,6 +134,43 @@
     {#each app.printTips as t}<li>{t}</li>{/each}
   </ul>
 </details>
+
+{#if app.probes.length && app.status !== 'error'}
+  <details class="box probe" bind:open={app.probeOpen}>
+    <summary>Probestück zum Testen der Passung</summary>
+    <p class="hint">
+      Bevor der ganze Adapter gedruckt wird: nur die Stellen, auf die es bei der Passung ankommt, mit wenig Material. Passt etwas nicht, in „Passung“ das Spiel ändern
+      und noch einmal probieren. Das Spiel steht auf jedem Stück, so lassen sich mehrere Versuche auseinanderhalten.
+    </p>
+    <div class="checks probe-list">
+      {#each app.probes as r (probeKey(r))}
+        <label><input type="checkbox" checked={!app.probeOff.includes(probeKey(r))} onchange={() => app.toggleProbe(r)} /> {probeText(r)}</label>
+      {/each}
+    </div>
+    <div class="plate-dl">
+      <span>Probestück herunterladen:</span>
+      {#each FORMATS as f (f.id)}
+        <button class="ghost sm" disabled={!app.probeSel.length || !!app.probeBusy || !!app.exporting} onclick={() => app.downloadProbe(f.id)}>{app.probeBusy === f.id ? 'Wird erzeugt\u00a0…' : f.label}</button>
+      {/each}
+    </div>
+    {#if probeBay}
+      <p class="hint">
+        Bajonett: Kupplung und Stecker mit {fmt(app.input.maleFemaleGapSize, 2)} mm Spiel ineinanderdrehen. Sie sollen ohne Gewalt bis zum Anschlag gehen und dort einrasten.
+        Klemmt es: Spiel größer. Wackelt es deutlich: kleiner. Das Probestück passt auch zu fertigen Teilen von osVAC neo derselben Größe. Der Stecker steht hier mit der
+        Spitze oben; bei „Stecker einzeln“ und „Stecker ↔ Kupplung“ wird er mit der Spitze nach unten auf einer Druckhilfe gedruckt, dort kann die Passung leicht anders ausfallen.
+      </p>
+    {/if}
+    {#if probeSwivel}
+      <p class="hint">
+        Drehring: gedruckt wie im Adapter, mit {fmt(Math.min(app.input.slipRingGapSize, SWIVEL_PRINT.gapMax), 2)} mm Spiel. Nach dem Druck Sockel festhalten und den Bund drehen:
+        Löst er sich mit einem leichten Ruck und läuft dann frei, passt das Spiel. Klebt er fest: Spiel größer. Auch hier meldet der Slicer schwebende Bereiche; das ist gewollt.
+      </p>
+    {/if}
+    {#if probePipe}
+      <p class="hint">Rohrteil: auf den Stutzen stecken bzw. in die Öffnung. Sitzt es zu stramm oder zu locker, in „Größen“ unter „Feineinstellungen“ die Luft ändern.</p>
+    {/if}
+  </details>
+{/if}
 
 {#if app.seals.length && app.status !== 'error'}
   <details class="box seal" bind:open={app.sealOpen}>
