@@ -53,7 +53,7 @@ export const HOLDER_LABELS: Record<HolderType, string> = {
 };
 
 /** Maße der Wandplatten und Schrauben (Senkkopf Ø4, wie beim Schieber) */
-export const HOLD = { edge: 2.5, plate: 5, margin: 3, hole: 2.3, sink: 4.3, gap: 6, quiverWall: 2.4, quiverFloor: 2.4, quiverPlate: 4, tab: 14, hookPlate: 6, arm: 12, lip: 6 };
+export const HOLD = { armMax: 40, armRef: 132, edge: 2.5, plate: 5, margin: 3, hole: 2.3, sink: 4.3, gap: 6, quiverWall: 2.4, quiverFloor: 2.4, quiverPlate: 4, tab: 14, hookPlate: 6, arm: 12, lip: 6 };
 
 const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
   makeBox([Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)]) as unknown as Shape3D;
@@ -127,9 +127,12 @@ export function quiver(s: HolderSpec): Shape3D {
 // ---------------------------------------------------------------- Schlauchhaken
 
 export function hookLayout(s: HolderSpec) {
-  const T = HOLD.hookPlate, A = HOLD.arm, lip = HOLD.lip;
+  const T = HOLD.hookPlate, lip = HOLD.lip;
   const reach = s.coils * s.hoseOD + 6; // Ablage zwischen Platte (bzw. Keil) und Rand
-  const gusset = 10;
+  // Armhöhe: Biegespannung σ = 6·F·L / (b·h²) wie beim Standard (Ablage 132 mm, 30 mm breit, 12 mm hoch):
+  // h = 12 · √((L / 132) · (30 / b)), mindestens 12, höchstens 40 mm
+  const A = Math.min(HOLD.armMax, Math.max(HOLD.arm, HOLD.arm * Math.sqrt((reach / HOLD.armRef) * (30 / s.hookW))));
+  const gusset = Math.max(10, Math.round(A * 0.8));
   const armEnd = T + gusset + reach;
   const lipH = A + Math.max(15, 0.5 * s.hoseOD);
   const plateH = A + gusset + 36;

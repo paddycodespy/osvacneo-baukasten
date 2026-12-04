@@ -154,7 +154,7 @@
     <summary>Probestück zum Testen der Passung</summary>
     <p class="hint">
       Bevor der ganze Adapter gedruckt wird: nur die Stellen, auf die es bei der Passung ankommt, mit wenig Material. Passt etwas nicht, in „Passung“ das Spiel ändern
-      und noch einmal probieren. Das Spiel steht auf jedem Stück, so lassen sich mehrere Versuche auseinanderhalten.
+      und noch einmal probieren. Auf Kupplung, Stecker und Drehring steht das Spiel, auf dem Rohrteil die Maße; so lassen sich mehrere Versuche auseinanderhalten.
     </p>
     <div class="checks probe-list">
       {#each app.probes as r (probeKey(r))}

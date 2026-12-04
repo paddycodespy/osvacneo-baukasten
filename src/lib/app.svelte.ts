@@ -184,7 +184,7 @@ class AppState {
     }
     if (s.type === 'hook') {
       const h = hookLayout(s);
-      return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Platte ${fmt(h.plateH, 0)} mm hoch`;
+      return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Arm ${fmt(h.A, 0)} mm stark, Platte ${fmt(h.plateH, 0)} mm hoch`;
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
     const L = dockLayout(s.count, d / 2 + W + 1.5, s.space);
@@ -474,7 +474,7 @@ class AppState {
     }
     // übliche Druckbetten: 220–256 mm Kantenlänge, Bauhöhe ab 250 mm
     if (this.dims && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
-      sizes(`Der Adapter ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`);
+      sizes(`${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`);
     if (this.kind.gate) {
       if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`);
       return w;
