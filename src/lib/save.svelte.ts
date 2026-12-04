@@ -66,7 +66,7 @@ class SaveTarget {
   }
   /** kurzer Name des Ordners */
   get name() {
-    if (!isDesktop) return this.handle?.name ?? 'Download-Ordner';
+    if (!isDesktop) return this.handle?.name ?? t('Download-Ordner', 'Downloads folder');
     const p = this.path.replace(/[\\/]+$/, '');
     return p.split(/[\\/]/).pop() || p || 'Downloads';
   }

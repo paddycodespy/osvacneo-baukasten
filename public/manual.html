@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual – osVAC neo Kit</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<!-- erzeugt aus docs/manual.md mit „npm run docs“, nicht von Hand ändern -->
+<script>try{if(localStorage.getItem('osvacneo-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>
+@font-face{font-family:Poppins;font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/poppins-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/poppins-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Poppins;font-style:normal;font-weight:500;font-display:swap;src:url(./fonts/poppins-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-style:normal;font-weight:500;font-display:swap;src:url(./fonts/poppins-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Poppins;font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/poppins-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/poppins-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/poppins-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/poppins-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Poppins;font-style:italic;font-weight:700;font-display:swap;src:url(./fonts/poppins-latin-700-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-style:italic;font-weight:700;font-display:swap;src:url(./fonts/poppins-latin-ext-700-italic.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--fg:#333;--bg:#f5f7f8;--card:#fff;--line:#e1e5e8;--grey:#6b7378;--link:#1d86c2;--red:#ff4136;--tip:#e9f5fc;--tip-l:#28a3e5;--warn:#fdf6dc;--warn-l:#e8b400}
+html[data-theme=dark]{color-scheme:dark;--fg:#e3e7ea;--bg:#14181b;--card:#1d2226;--line:#323a40;--grey:#9aa5ad;--link:#62c1f4;--red:#ff5a4f;--tip:#14354d;--tip-l:#3bb0ef;--warn:#3a3320;--warn-l:#c9a227}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font-family:Poppins,system-ui,sans-serif;color:var(--fg);background:var(--bg);line-height:1.6;font-size:16px}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:#333}
+.other-lang{color:#fff;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:6px 14px;text-decoration:none}
+.other-lang:hover{border-color:#fff}
+html[data-theme=dark] header{background:#0c0f11;border-bottom:1px solid var(--line)}
+.wordmark{margin:0;display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap}
+.wm-logo{display:block;width:34px;height:34px} .wm-text{display:flex;flex-direction:column;line-height:1}
+.wm-os{font-weight:700;font-size:13px;letter-spacing:-0.01em}
+.wordmark .os,.wordmark .neo{color:#ef453b} .wordmark .vac{color:#28a3e5}
+.wm-sub{font-weight:600;font-size:19px;letter-spacing:0.09em;margin-top:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 28px 80px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;align-items:start}
+.toc{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.toc-title{margin:0 0 6px;font-weight:700}
+.toc ol{list-style:none;margin:0;padding:0} .toc ol ol{padding-left:14px;margin:2px 0 6px}
+.toc li{margin:3px 0} .toc a{font-weight:500;color:var(--fg)} .toc ol ol a{color:var(--grey);font-weight:400}
+.toc a:hover{color:var(--red)}
+.toc a.on{color:var(--link);font-weight:600}
+.toc li.on>a{color:var(--link)}
+main{min-width:0}
+h1{font-style:italic;font-size:32px;margin:0 0 8px;line-height:1.2}
+h2{font-style:italic;font-size:25px;margin:0 0 10px;line-height:1.25}
+h3{font-size:18px;margin:28px 0 6px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 28px 10px;margin:0 0 22px}
+a{color:var(--link);text-decoration:none;font-weight:600} a:hover{color:var(--red)}
+p{margin:0 0 12px} ul,ol{margin:0 0 14px;padding-left:24px} li{margin:4px 0}
+em{font-style:normal;font-weight:600}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--bg);border-radius:4px;padding:1px 5px}
+figure{margin:16px 0 20px} figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+figure.small img{max-width:min(100%,480px)}
+figcaption{font-size:13.5px;color:var(--grey);margin-top:6px}
+.box{border-left:4px solid var(--tip-l);background:var(--tip);border-radius:6px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.box.warn{border-left-color:var(--warn-l);background:var(--warn)}
+.up{text-align:right;font-size:13px;margin:4px 0 10px}
+figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(10,14,17,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:calc(100vh - 90px);border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5);background:#fff}
+.lightbox p{color:#e3e7ea;font-size:14px;margin:12px 0 0;text-align:center}
+.lightbox button{position:absolute;top:14px;right:18px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.lead{font-size:17px;color:var(--grey)}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;gap:18px;padding:16px 14px 60px}.toc{position:static;max-height:none}section{padding:18px 16px 8px}header{padding:0 16px}}
+</style></head><body>
+<header id="oben"><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">KIT</span></span></p><a class="other-lang" href="./anleitung.html" hreflang="de" lang="de">Deutsch</a></header>
+<div class="wrap"><nav class="toc" id="inhalt" aria-label="Contents"><p class="toc-title">Contents</p><ol><li><a href="#layout">How the app is laid out</a><ol><li><a href="#terms">What the letters mean</a></ol></li><li><a href="#connection">Step 1: Choose the connection</a></li><li><a href="#plug-coupling">Plug ↔ coupling</a><ol><li><a href="#sizes">Sizes</a></li><li><a href="#fit">Fit</a></ol></li><li><a href="#hose">Hose adapters</a><ol><li><a href="#sizes-2">Sizes</a></li><li><a href="#fit-2">Fit</a></ol></li><li><a href="#port">Adapter onto a port</a><ol><li><a href="#sizes-and-measuring-the-port">Sizes and measuring the port</a></li><li><a href="#fine-settings">Fine settings</a></ol></li><li><a href="#freeform">Freeform</a><ol><li><a href="#templates">Templates</a></li><li><a href="#the-layout-as-a-chain">The layout as a chain</a></li><li><a href="#the-blocks">The blocks</a></li><li><a href="#end-b-device">End B at a device</a></li><li><a href="#flange">Flange for screwing on</a></li><li><a href="#branch-and-blast-gate">Branch and blast gate</a></li><li><a href="#what-lies-at-the-bottom-when-printing">What lies at the bottom when printing?</a></li><li><a href="#notes-and-suggestions">Notes and suggestions</a></ol></li><li><a href="#contour">Custom contour</a><ol><li><a href="#trace-on-a-photo">Trace on a photo</a></li><li><a href="#drawing-and-editing-yourself">Drawing and editing yourself</a></li><li><a href="#after-applying">After applying</a></ol></li><li><a href="#nozzle">Nozzle</a><ol><li><a href="#nozzle-type">Nozzle type</a></li><li><a href="#connection-2">Connection</a></li><li><a href="#sizes-3">Sizes</a></li><li><a href="#tip">Tip</a></ol></li><li><a href="#air-bleed">Air bleed valve</a></li><li><a href="#blast-gate">Blast gate</a></li><li><a href="#release-tool">Swivel release tool</a></li><li><a href="#holders">Docks and holders</a></li><li><a href="#magnet">Magnetic quick coupling Ø100</a><ol><li><a href="#magnet-hose">Smaller hoses with swivel ring</a></li><li><a href="#magnet-osvac">Machine ↔ coupling/plug</a></li><li><a href="#magnets">Printing in the magnets</a></ol></li><li><a href="#fit-3">The Fit step</a></li><li><a href="#download">Download</a><ol><li><a href="#test-piece">Test piece for checking the fit</a></li><li><a href="#print-bed">Several adapters on one print bed</a></ol></li><li><a href="#printing">Printing</a></li><li><a href="#faq">Frequently asked questions</a><ol><li><a href="#the-plug-doesn-t-fit-or-wobbles">The plug doesn't fit or wobbles.</a></li><li><a href="#the-swivel-ring-doesn-t-turn">The swivel ring doesn't turn.</a></li><li><a href="#the-download-is-blocked">The download is blocked.</a></li><li><a href="#the-preview-is-pale">The preview is pale.</a></li><li><a href="#where-are-my-files">Where are my files?</a></li><li><a href="#how-do-i-start-over">How do I start over?</a></ol></li><li><a href="#appearance">Appearance and language</a></li></ol></nav><main>
+<h1>Manual</h1>
+<p>With the osVAC neo Kit you put together adapters for the osVAC neo dust extraction system yourself and download them as a file for your 3D printer. You don't need a CAD program: you make your choices, enter a few sizes and see the result straight away in the 3D preview.</p>
+<p>This manual shows step by step how it works and explains every setting. Use the table of contents to jump straight to the adapter you want to build.</p>
+
+<section><h2 id="layout">How the app is laid out</h2>
+<figure><a href="anleitung/en/uebersicht.webp" class="zoom"><img src="anleitung/en/uebersicht.webp" width="1440" height="900" alt="The app at a glance" loading="lazy"></a><figcaption>The app at a glance</figcaption></figure>
+<ol>
+<li><strong>The four steps.</strong> Every adapter is made in four steps: <em>Connection</em> (what kind of adapter), <em>Sizes</em> or <em>Layout</em> (the dimensions), <em>Fit</em> (how tightly everything sits) and <em>Download</em>. You can click on a step at any time to jump back.</li>
+<li><strong>Settings.</strong> The settings of the current step are on the right.</li>
+<li><strong>Adapter name.</strong> At the top left is the name the file is saved under, e.g. <em>M32F32</em> for plug 32 to coupling 32. Below it is the type of adapter.</li>
+<li><strong>View.</strong> <em>Section</em> cuts the model open in the middle so you can see inside. <em>Print aid</em> shows or hides the small helper parts. <em>Reset view</em> turns the model back to its starting position. With the mouse you rotate the model (left button), move it (right button) and zoom (mouse wheel).</li>
+<li><strong>Calculation status.</strong> Shows whether the app is calculating, whether the adapter is finished (<em>Ready to download</em>) or whether something is still missing.</li>
+<li><strong>Sizes and material.</strong> Height, largest diameter and roughly how much filament (PETG) the print needs.</li>
+<li><strong>Next.</strong> Takes you to the next step.</li>
+<li><strong>Manual.</strong> Opens this manual in its own window.</li>
+<li><strong>Light or dark.</strong> The moon button switches to <a href="#appearance">dark mode</a>, the sun back to light. The app remembers your choice.</li>
+<li><strong>Language.</strong> The flag shows the current language. One click switches between English and German (see <a href="#appearance">Appearance and language</a>).</li>
+</ol>
+<div class="box tip"><strong>Tip:</strong> The app saves your inputs automatically in the browser or the program. When you close it and open it again, everything is still there. <strong>Start over</strong> (at the bottom of the <em>Connection</em> step, once you have changed something) resets everything. The print bed and finished files are kept.</div>
+<h3 id="terms">What the letters mean</h3>
+<ul>
+<li><strong>Plug (M)</strong> – the part that is pushed <em>into</em> something (M for <em>male</em>). It has small lugs on the outside for the bayonet lock.</li>
+<li><strong>Coupling (F)</strong> – the part a plug is pushed <em>into</em> (F for <em>female</em>). A short twist and the plug is locked.</li>
+<li><strong>Hose (H)</strong> – a thread that the suction hose is screwed onto (H for <em>hose</em>).</li>
+<li><strong>The number</strong> after it is the inner diameter in millimetres. So <em>M32F36</em> is a plug with 32 mm to a coupling with 36 mm. Most devices and hoses use 32 mm.</li>
+<li><strong>Port</strong> – the round pipe stub on a machine (saw, sander, vacuum) that the hose goes onto.</li>
+<li><strong>Clearance</strong> – the small gap between two parts that should fit into each other. More clearance: goes together more easily, sits more loosely. Less clearance: sits tighter.</li>
+<li><strong>Print aid</strong> – a small helper part (white in the preview) that the plug stands on while printing. It is broken off after printing.</li>
+<li><strong>Swivel ring</strong> – a ring that is printed in place and then turns freely, e.g. so that the hose doesn't twist.</li>
+</ul>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="connection">Step 1: Choose the connection</h2>
+<p>In the first step you choose what kind of adapter you need. The types are sorted by purpose.</p>
+<figure class="small"><a href="anleitung/en/verbindung.webp" class="zoom"><img src="anleitung/en/verbindung.webp" width="547" height="1690" alt="The “Connection” step with all adapter types" loading="lazy"></a><figcaption>The “Connection” step with all adapter types</figcaption></figure>
+<ul>
+<li><strong>osVAC neo to osVAC neo:</strong> <a href="#plug-coupling">Plug ↔ coupling</a> connects two sizes. <em>Coupling only</em> and <em>Plug only</em> are just the lock, e.g. for building into your own designs.</li>
+<li><strong>To the hose:</strong> <a href="#hose">Coupling ↔ hose and Plug ↔ hose</a> – to screw onto the suction hose.</li>
+<li><strong>To a machine:</strong> <a href="#port">Coupling → port and Plug → port</a> – for a machine with a round port that you measure yourself.</li>
+<li><strong>Custom layout:</strong> <a href="#freeform">Freeform</a> – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.</li>
+<li><strong>Accessories:</strong> <a href="#nozzle">Nozzle</a>, <a href="#air-bleed">Air bleed valve</a>, <a href="#blast-gate">Blast gate</a>, <a href="#release-tool">Swivel release tool</a> and <a href="#holders">Docks and holders</a>.</li>
+<li><strong>Magnetic quick coupling Ø100:</strong> <a href="#magnet">adapter and coupling for 100 mm hoses</a> held together by printed-in magnets, also with <a href="#magnet-hose">smaller hoses</a> or <a href="#magnet-osvac">coupling/plug</a>. A system of its own for machines with 100 mm ports.</li>
+</ul>
+<p>Many cards show a short name on the right, e.g. <em>MxxFyy</em> for <em>Plug ↔ coupling</em>. The letters say what is at the ends (see <a href="#terms">What the letters mean</a>); <em>xx</em> and <em>yy</em> stand for the diameters you choose in the next step. The file is later named after this short name, e.g. <em>osVAC neo Kit M32F36</em>.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="plug-coupling">Plug ↔ coupling</h2>
+<p>The simplest adapter: it connects two osVAC neo parts, e.g. a hose with coupling 36 and a machine with plug 32.</p>
+<h3 id="sizes">Sizes</h3>
+<figure class="small"><a href="anleitung/en/groessen-stecker-kupplung.webp" class="zoom"><img src="anleitung/en/groessen-stecker-kupplung.webp" width="547" height="304" alt="Sizes for plug and coupling" loading="lazy"></a><figcaption>Sizes for plug and coupling</figcaption></figure>
+<p>Choose a diameter each for the <strong>Coupling (F)</strong> and the <strong>Plug (M)</strong>. The buttons 25 to 50 are the usual sizes. Type other values into the field on the right (from 15 to 60 mm, also with decimals, e.g. 34.5).</p>
+<p><em>Coupling only</em> and <em>Plug only</em> have just the one field.</p>
+<h3 id="fit">Fit</h3>
+<figure class="small"><a href="anleitung/en/passung-stecker-kupplung.webp" class="zoom"><img src="anleitung/en/passung-stecker-kupplung.webp" width="547" height="462" alt="Fit: clearance between plug and coupling" loading="lazy"></a><figcaption>Fit: clearance between plug and coupling</figcaption></figure>
+<p><strong>Clearance between plug and coupling:</strong> the default is 0.2 mm. If the plug is too tight after printing, set more clearance. If it wobbles, less. The question mark next to the name shows a short explanation.</p>
+<div class="box tip"><strong>Tip:</strong> The first time, print an adapter with the default value and try it out. Only if it doesn't fit well is it worth changing the fit. With the <a href="#print-bed">print bed</a> you can print several variants at once.</div>
+<p>What happens next is described under <a href="#download">Download</a>.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="hose">Hose adapters</h2>
+<p><em>Coupling ↔ hose</em> (FxxHyy) and <em>Plug ↔ hose</em> (MxxHyy) are screwed onto the suction hose. The hose part sits in a <strong>swivel ring</strong>: it turns freely so the hose doesn't twist while you work.</p>
+<figure><a href="anleitung/en/schlauch-vorschau.webp" class="zoom"><img src="anleitung/en/schlauch-vorschau.webp" width="1440" height="900" alt="Coupling ↔ hose in the preview" loading="lazy"></a><figcaption>Coupling ↔ hose in the preview</figcaption></figure>
+<h3 id="sizes-2">Sizes</h3>
+<figure class="small"><a href="anleitung/en/groessen-schlauch.webp" class="zoom"><img src="anleitung/en/groessen-schlauch.webp" width="547" height="609" alt="Sizes for the hose adapter" loading="lazy"></a><figcaption>Sizes for the hose adapter</figcaption></figure>
+<ul>
+<li><strong>Coupling (F)</strong> or <strong>Plug (M):</strong> the osVAC neo side.</li>
+<li><strong>Hose (H):</strong> the inner diameter of the hose. Measure it inside or check your vacuum's specifications. Many hoses have 32 or 36 mm.</li>
+<li><strong>Left-hand or right-hand thread:</strong> the default is <em>Left-hand thread</em> as in the original. Depending on the manufacturer, the wire spiral in the hose may also be wound the other way. Hold the hose upright and look at the spiral from outside: if it rises to the left, it is a left-hand thread; to the right, a right-hand thread. The choice also applies to the <a href="#air-bleed">air bleed valve</a>; with a right-hand thread, “Right-hand thread” appears in the file name.</li>
+<li><strong>Thread:</strong> below the hose field are the diameters of the thread. The thread is slightly conical, wider at the entry than at the back. The hose fits if its <strong>outer diameter</strong> is no larger than the <em>thread root at the entry</em>. Hoses with the same inner diameter often differ in thickness on the outside: if yours is too thick, set a slightly larger value for <em>Hose (H)</em>.</li>
+</ul>
+<h3 id="fit-2">Fit</h3>
+<figure class="small"><a href="anleitung/en/passung-schlauch.webp" class="zoom"><img src="anleitung/en/passung-schlauch.webp" width="547" height="631" alt="Fit for the hose adapter" loading="lazy"></a><figcaption>Fit for the hose adapter</figcaption></figure>
+<ul>
+<li><strong>Clearance between plug and coupling:</strong> as for <a href="#plug-coupling">Plug ↔ coupling</a>.</li>
+<li><strong>Swivel ring:</strong> the default is <em>Print-optimised</em>, a shape of its own: all surfaces that face down during printing are at least 45° steep, and nothing hangs flat over a gap. Only the narrow tip of one ring starts in mid-air, 0.65 mm above the other. That way the ring turns right after printing, even with PETG. The ring on the coupling or housing sits inside, the ring on the hose part lies over it on the outside like a sleeve. The hose adapter with coupling becomes 0.5 mm longer. It does not fit together with spare parts of the original. <em>As original</em> has the osVAC neo shape; choose it if you want to swap parts with the original.</li>
+<li><strong>Clearance at the swivel ring:</strong> the ring is printed in place. If the clearance is too small, it sticks. The default is 0.3 mm as in the original. With the print-optimised swivel ring the value applies to the two vertical sealing faces; at the slopes the gap is 0.15 mm wider, at least 0.45 mm (clearance at most 0.5 mm). If the ring is stuck after printing, the <a href="#release-tool">swivel release tool</a> helps.</li>
+<li><strong>Wall thickness:</strong> 9 mm instead of 7 mm makes the coupling sturdier; it then becomes 4 mm thicker on the outside.</li>
+</ul>
+<div class="box tip"><strong>Note:</strong> After printing, turn the hose part once against the coupling or housing. The print-optimised swivel ring comes loose with a slight jerk. The ring in the original shape often needs force; if it is really stuck, the <a href="#release-tool">swivel release tool</a> helps.</div>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="port">Adapter onto a port</h2>
+<p><em>Coupling → port</em> and <em>Plug → port</em> connect osVAC neo to a machine that has a round extraction port. You measure the port with calipers and the app builds the matching adapter.</p>
+<figure><a href="anleitung/en/stutzen-vorschau.webp" class="zoom"><img src="anleitung/en/stutzen-vorschau.webp" width="1440" height="900" alt="Adapter onto a port in the preview" loading="lazy"></a><figcaption>Adapter onto a port in the preview</figcaption></figure>
+<h3 id="sizes-and-measuring-the-port">Sizes and measuring the port</h3>
+<figure class="small"><a href="anleitung/en/groessen-stutzen.webp" class="zoom"><img src="anleitung/en/groessen-stutzen.webp" width="547" height="798" alt="Measuring the port on the machine" loading="lazy"></a><figcaption>Measuring the port on the machine</figcaption></figure>
+<ol>
+<li>At the top, choose the size of the <strong>coupling</strong> or <strong>plug</strong>.</li>
+<li>Choose how the adapter sits on the machine:<ul><li><strong>Adapter goes over the port:</strong> the adapter is pushed over the outside of the port. Measure the port on the <em>outside</em>.</li><li><strong>Adapter goes into the opening:</strong> the adapter is pushed into an opening. Measure the opening on the <em>inside</em>.</li></ul></li>
+<li>Enter the sizes. The drawing shows where to measure:<ul><li><strong>Ø at front:</strong> diameter at the front edge.</li><li><strong>Ø at depth:</strong> diameter where the adapter should end. Many ports are slightly conical. If it is the same thickness all along, enter the same value twice.</li><li><strong>Depth:</strong> how far the adapter goes over the port or reaches into the opening. 20 to 30 mm hold well.</li></ul></li>
+</ol>
+<p>If something doesn't match (e.g. the port is smaller than the connection), a yellow note appears with buttons that fix the problem with one click.</p>
+<h3 id="fine-settings">Fine settings</h3>
+<p>Under <strong>Fine settings</strong> (rarely needed) you will find:</p>
+<figure class="small"><a href="anleitung/en/stutzen-fein.webp" class="zoom"><img src="anleitung/en/stutzen-fein.webp" width="547" height="676" alt="Fine settings for the port" loading="lazy"></a><figcaption>Fine settings for the port</figcaption></figure>
+<ul>
+<li><strong>Play (allowance):</strong> a little clearance so the adapter fits. If it won't go on or in: increase the value. If it is too loose: decrease it, down to 0.</li>
+<li><strong>Wall thickness:</strong> thickness of the wall on the pipe section. 3 mm is sturdy.</li>
+<li><strong>Transition length:</strong> length of the sloped section between the connection and the pipe section. Longer is flatter and prints better.</li>
+<li><strong>3 holes for screws:</strong> with small countersunk screws (Ø4 mm) the adapter is additionally held on the port.</li>
+<li><strong>Crush ribs:</strong> narrow ribs that compress slightly when pushed on. Helps if the port isn't perfectly round.</li>
+<li><strong>Slots for a hose clamp:</strong> a clamp on the outside presses the adapter firmly onto the port (only for “over the port”).</li>
+</ul>
+<p>The small table below shows how wide the pipe section ends up inside and outside.</p>
+<div class="box tip"><strong>Tip:</strong> For machines with a rectangular or unusual outlet, use the <a href="#freeform">Freeform</a>. It also offers a <a href="#flange">flange for screwing on</a> and <a href="#contour">custom contours</a>.</div>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="freeform">Freeform</h2>
+<p>With the freeform you build adapters that don't exist ready-made: rectangular hoods, bends, offset connections, branches, flanges for screwing on or a connection in the exact shape of your machine. The adapter is put together from <strong>blocks</strong>, from <strong>connection A</strong> to <strong>end B</strong>.</p>
+<figure><a href="anleitung/en/freiform-vorschau.webp" class="zoom"><img src="anleitung/en/freiform-vorschau.webp" width="1440" height="900" alt="Freeform: elbow 90° in the preview" loading="lazy"></a><figcaption>Freeform: elbow 90° in the preview</figcaption></figure>
+<h3 id="templates">Templates</h3>
+<figure class="small"><a href="anleitung/en/freiform-vorlagen.webp" class="zoom"><img src="anleitung/en/freiform-vorlagen.webp" width="547" height="479" alt="Templates as a starting point" loading="lazy"></a><figcaption>Templates as a starting point</figcaption></figure>
+<p>The easiest way is to start with a template and adapt it:</p>
+<ul>
+<li><strong>Elbow 90°:</strong> coupling, bend, plug.</li>
+<li><strong>Rectangular hood:</strong> for rectangular outlets.</li>
+<li><strong>Offset with kink:</strong> curved, with a stop.</li>
+<li><strong>Straight onto a port:</strong> a simple start for a machine.</li>
+<li><strong>Flange on a housing:</strong> for screwing onto a machine wall.</li>
+<li><strong>Y branch 45°:</strong> two outlets on one connection.</li>
+<li><strong>Blast gate:</strong> a gate between two plugs, printed in two parts.</li>
+</ul>
+<p>If you have already changed something, the app asks before a template replaces your layout.</p>
+<h3 id="the-layout-as-a-chain">The layout as a chain</h3>
+<figure class="small"><a href="anleitung/en/freiform-aufbau.webp" class="zoom"><img src="anleitung/en/freiform-aufbau.webp" width="547" height="375" alt="The layout: connection A, blocks, end B" loading="lazy"></a><figcaption>The layout: connection A, blocks, end B</figcaption></figure>
+<p>Below the templates, your adapter is shown as a chain of cards. Click a card to open it:</p>
+<ul>
+<li><strong>A – Connection A:</strong> the osVAC neo connection, coupling (F) or plug (M) with its size.</li>
+<li><strong>1, 2, 3 … – blocks:</strong> the fittings in between. Use the arrows to move a block closer to A or B, and × to remove it.</li>
+<li><strong>B – End B:</strong> the other end, either another osVAC neo connection or the <a href="#end-b-device">device</a>.</li>
+<li><strong>Add block:</strong> buttons for new blocks.</li>
+</ul>
+<p>An <strong>exclamation mark</strong> on a card shows a note: red means it won't work like this (the download is blocked), yellow is a warning, blue means an input is still missing.</p>
+<h3 id="the-blocks">The blocks</h3>
+<figure class="small"><a href="anleitung/en/freiform-bogen.webp" class="zoom"><img src="anleitung/en/freiform-bogen.webp" width="547" height="499" alt="A bend, opened" loading="lazy"></a><figcaption>A bend, opened</figcaption></figure>
+<ul>
+<li><strong>Straight:</strong> a straight section, makes the adapter longer.</li>
+<li><strong>Bend:</strong> changes direction, e.g. by 90°. Angle, radius and direction can be set.</li>
+<li><strong>Transition:</strong> changes the shape smoothly, e.g. from round to rectangular. It can also offset, kink and rotate (<em>Offset, kink, rotate</em>).</li>
+<li><strong>Step:</strong> changes the shape over a short distance, e.g. as a stop.</li>
+<li><strong>Branch:</strong> a second outlet (Y or T) with its own <strong>end C</strong>. Angle, direction and diameter can be set.</li>
+<li><strong>Blast gate:</strong> a plate for opening and closing. With a blast gate the adapter is printed in two parts and screwed together.</li>
+</ul>
+<p>Blocks that change shape have a <strong>Shape at the end</strong>: <em>Circle</em>, <em>Ellipse</em>, <em>Slot</em>, <em>Rectangle</em>, <em>D shape</em>, <em>Trapezoid</em>, <em>Triangle</em> or <em>Custom</em> (<a href="#contour">custom contour</a>). The sketch next to the fields shows which size is which.</p>
+<p>Under <strong>Wall thickness</strong> (at the bottom of the layout) you set the wall thickness of all blocks; the default usually fits.</p>
+<h3 id="end-b-device">End B at a device</h3>
+<figure class="small"><a href="anleitung/en/freiform-ende-b.webp" class="zoom"><img src="anleitung/en/freiform-ende-b.webp" width="547" height="1036" alt="End B: device with a rectangular opening" loading="lazy"></a><figcaption>End B: device with a rectangular opening</figcaption></figure>
+<p>If end B is a <strong>Device</strong>, you choose how the adapter sits there:</p>
+<ul>
+<li><strong>Over the port:</strong> the adapter goes over the outside of the machine's connection.</li>
+<li><strong>Into the opening:</strong> the adapter is pushed into an opening.</li>
+<li><strong>With flange:</strong> the adapter is <a href="#flange">screwed to the machine wall</a>.</li>
+</ul>
+<p>Below that you choose the <strong>shape</strong> of the port or opening (circle, ellipse, slot, rectangle, D shape, trapezoid or <a href="#contour">custom</a>) and enter the sizes. The sketch shows which letter is which size, e.g. W = width, H = height, R and r = corner radii at the top and bottom. <strong>Depth</strong> is how far the adapter goes over the port.</p>
+<ul>
+<li><strong>Extras:</strong> crush ribs, holes for screws and a notch (e.g. for a lever or a cable on the machine).</li>
+<li><strong>Fine settings:</strong> play (allowance) and transition, rarely needed.</li>
+</ul>
+<figure><a href="anleitung/en/freiform-haube.webp" class="zoom"><img src="anleitung/en/freiform-haube.webp" width="1440" height="900" alt="Rectangular hood in the preview" loading="lazy"></a><figcaption>Rectangular hood in the preview</figcaption></figure>
+<h3 id="flange">Flange for screwing on</h3>
+<figure class="small"><a href="anleitung/en/freiform-flansch.webp" class="zoom"><img src="anleitung/en/freiform-flansch.webp" width="547" height="1030" alt="Flange settings" loading="lazy"></a><figcaption>Flange settings</figcaption></figure>
+<p>With a flange, the adapter is screwed to the housing with a plate. You measure the <strong>opening</strong> in the machine on the inside and set the <strong>rim</strong> (how far the plate projects beyond the opening) and the <strong>thickness</strong> of the plate. The app spreads the holes for M4 countersunk screws automatically. The flange lies on the bed when printing, so no supports are needed.</p>
+<ul>
+<li><strong>Extras:</strong> a groove for sealing tape so the flange seals tightly.</li>
+<li><strong>Fine settings:</strong> a custom <strong>hole pattern</strong> (e.g. to match existing holes in the machine) and the length of the transition.</li>
+</ul>
+<figure><a href="anleitung/en/freiform-flansch-vorschau.webp" class="zoom"><img src="anleitung/en/freiform-flansch-vorschau.webp" width="1440" height="900" alt="Flange on a housing in the preview" loading="lazy"></a><figcaption>Flange on a housing in the preview</figcaption></figure>
+<h3 id="branch-and-blast-gate">Branch and blast gate</h3>
+<figure><a href="anleitung/en/freiform-abzweig.webp" class="zoom"><img src="anleitung/en/freiform-abzweig.webp" width="1440" height="900" alt="Y branch 45°" loading="lazy"></a><figcaption>Y branch 45°</figcaption></figure>
+<p>With a <strong>branch</strong> the adapter gets a third end C, e.g. to connect two machines to one hose.</p>
+<figure><a href="anleitung/en/freiform-schieber.webp" class="zoom"><img src="anleitung/en/freiform-schieber.webp" width="1440" height="900" alt="Blast gate from the freeform, in two parts" loading="lazy"></a><figcaption>Blast gate from the freeform, in two parts</figcaption></figure>
+<p>With a <strong>blast gate</strong> the adapter is split and printed in two parts. You set the clearance of the plate under <em>Fit</em>.</p>
+<h3 id="what-lies-at-the-bottom-when-printing">What lies at the bottom when printing?</h3>
+<p>At the bottom of the layout you choose which end stands on the print bed. The preview shows the part exactly as it will be printed. Ideally the end at the bottom is flat and has a large area.</p>
+<h3 id="notes-and-suggestions">Notes and suggestions</h3>
+<figure class="small"><a href="anleitung/en/freiform-hinweis.webp" class="zoom"><img src="anleitung/en/freiform-hinweis.webp" width="547" height="638" alt="Note with a button to fix it" loading="lazy"></a><figcaption>Note with a button to fix it</figcaption></figure>
+<p>The app checks the layout continuously. If something can't be printed or doesn't fit together, a note appears on the card. In the picture the radius of the bend is too small. Often there are buttons that solve the problem with one click, here <em>Set radius to 20 mm</em>.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="contour">Custom contour</h2>
+<p>If your machine has an outlet with an unusual shape, choose <strong>Custom</strong> as the shape in the freeform. There are then three ways to get the contour:</p>
+<figure class="small"><a href="anleitung/en/kontur-auswahl.webp" class="zoom"><img src="anleitung/en/kontur-auswahl.webp" width="547" height="263" alt="Three ways to a custom contour" loading="lazy"></a><figcaption>Three ways to a custom contour</figcaption></figure>
+<ul>
+<li><strong>Load file:</strong> an SVG or DXF file, e.g. from Inkscape, Fusion or FreeCAD. Sizes in mm.</li>
+<li><strong>Trace on a photo:</strong> a photo of the outlet with a ruler next to it.</li>
+<li><strong>Draw it yourself:</strong> place points on a millimetre grid, e.g. from caliper readings.</li>
+</ul>
+<p>As long as there is no contour yet, the app shows a blue note and doesn't calculate.</p>
+<h3 id="trace-on-a-photo">Trace on a photo</h3>
+<ol>
+<li><strong>Choose photo.</strong> Photograph the outlet as squarely from above as possible and from some distance (zoom), with a ruler next to it in the same plane. Taken at an angle, the contour is distorted.</li>
+<li><strong>Set the scale.</strong> Click two marks on the ruler (e.g. 0 and 5 cm) and enter how far apart they are (here 50 mm). The points can still be moved afterwards.<figure><a href="anleitung/en/kontur-foto-massstab.webp" class="zoom"><img src="anleitung/en/kontur-foto-massstab.webp" width="1200" height="727" alt="Setting the scale on the ruler" loading="lazy"></a><figcaption>Setting the scale on the ruler</figcaption></figure></li>
+<li><strong>Click the outline.</strong> Click on every corner around the outlet. The dashed line shows how the outline closes. On the right you see the position of the selected point and can give a corner a radius (<em>Round corner R</em>).<figure><a href="anleitung/en/kontur-foto-umriss.webp" class="zoom"><img src="anleitung/en/kontur-foto-umriss.webp" width="1200" height="727" alt="Tracing the outline" loading="lazy"></a><figcaption>Tracing the outline</figcaption></figure></li>
+<li><strong>Check.</strong> The app shows the measured size. To be safe, check it with calipers: under <em>Width per calipers</em> enter the real size, and the contour is scaled up or down to match. If everything is right, click <strong>Apply</strong>.<figure><a href="anleitung/en/kontur-foto-pruefen.webp" class="zoom"><img src="anleitung/en/kontur-foto-pruefen.webp" width="1200" height="727" alt="Checking and applying the contour" loading="lazy"></a><figcaption>Checking and applying the contour</figcaption></figure></li>
+</ol>
+<h3 id="drawing-and-editing-yourself">Drawing and editing yourself</h3>
+<figure><a href="anleitung/en/kontur-zeichnen.webp" class="zoom"><img src="anleitung/en/kontur-zeichnen.webp" width="1200" height="727" alt="Points on the millimetre grid" loading="lazy"></a><figcaption>Points on the millimetre grid</figcaption></figure>
+<p>When drawing yourself, you click the corners onto a millimetre grid, e.g. using sizes from the calipers. It works like this, here as with the photo:</p>
+<ul>
+<li><strong>Place a point:</strong> click on the area.</li>
+<li><strong>Move a point:</strong> drag it, or enter X and Y exactly on the right.</li>
+<li><strong>Insert a point:</strong> double-click on a line.</li>
+<li><strong>Round areas:</strong> place several points or give a corner a radius (<em>Round corner R</em>).</li>
+<li><strong>Delete point</strong> or <strong>Delete all points:</strong> on the right below the point.</li>
+<li><strong>View:</strong> drag on an empty area to pan, zoom with the mouse wheel or two fingers, or with the + and − buttons.</li>
+<li><strong>Undo:</strong> the arrow or Ctrl+Z.</li>
+</ul>
+<p><strong>Edit</strong> reopens a finished contour.</p>
+<h3 id="after-applying">After applying</h3>
+<figure class="small"><a href="anleitung/en/kontur-fertig.webp" class="zoom"><img src="anleitung/en/kontur-fertig.webp" width="547" height="588" alt="Applied contour in the card" loading="lazy"></a><figcaption>Applied contour in the card</figcaption></figure>
+<p>The contour appears as a sketch with sizes. Above it you see where it comes from, with <em>Other file …</em> or <em>Edit</em>.</p>
+<ul>
+<li><strong>Rotate 90°</strong> and <strong>Mirror</strong> align it. The contour applies looking at the port from outside; if the drawing is seen from the other side, <em>Mirror</em> helps.</li>
+<li><strong>W · Width</strong> and <strong>H · Height:</strong> if the size differs from the calipers (e.g. file in inches or an inaccurate photo), enter the real size here. The contour is scaled up or down evenly.</li>
+<li>The <strong>checklist</strong> below shows whether the contour is closed, whether the size fits and what the app has adjusted (e.g. sharp corners slightly rounded).</li>
+</ul>
+<figure><a href="anleitung/en/kontur-vorschau.webp" class="zoom"><img src="anleitung/en/kontur-vorschau.webp" width="1440" height="900" alt="Adapter with a custom contour" loading="lazy"></a><figcaption>Adapter with a custom contour</figcaption></figure>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="nozzle">Nozzle</h2>
+<p>A nozzle of your own to plug onto the hose. The nozzle is printed standing, with the connection at the bottom and the tip at the top.</p>
+<figure><a href="anleitung/en/duese-breit.webp" class="zoom"><img src="anleitung/en/duese-breit.webp" width="1440" height="900" alt="The wide nozzle in the preview" loading="lazy"></a><figcaption>The wide nozzle in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/duese.webp" class="zoom"><img src="anleitung/en/duese.webp" width="547" height="1306" alt="Nozzle settings" loading="lazy"></a><figcaption>Nozzle settings</figcaption></figure>
+<h3 id="nozzle-type">Nozzle type</h3>
+<ul>
+<li><strong>Round tube:</strong> a thin tube, e.g. for drill holes.</li>
+<li><strong>Crevice nozzle:</strong> narrow with an angled tip, for cracks.</li>
+<li><strong>Bent crevice nozzle:</strong> like the crevice nozzle, but bent, for corners and gaps.</li>
+<li><strong>Wide nozzle:</strong> flat and wide, for surfaces.</li>
+<li><strong>Upholstery nozzle:</strong> wide with a straight edge.</li>
+<li><strong>Own shape:</strong> takes the nozzle into the <a href="#freeform">freeform</a>, where you can keep building it from blocks. If there is already a custom layout there, the app asks first.</li>
+</ul>
+<h3 id="connection-2">Connection</h3>
+<p>Whether the nozzle is connected with a <strong>Plug (M)</strong> or a <strong>Coupling (F)</strong>, and in which size. Usually it is a plug that goes into the suction hose.</p>
+<h3 id="sizes-3">Sizes</h3>
+<ul>
+<li><strong>Length:</strong> overall length of the nozzle.</li>
+<li><strong>Bend:</strong> the angle by which the nozzle is bent (0° = straight).</li>
+<li><strong>Opening width</strong> and <strong>Opening height:</strong> size of the opening at the tip.</li>
+</ul>
+<h3 id="tip">Tip</h3>
+<ul>
+<li><strong>Slope:</strong> the angle at which the tip is cut.</li>
+<li><strong>Wall thickness:</strong> 2 mm is sturdy.</li>
+<li><strong>Protective rim at the tip:</strong> a thicker rim that protects furniture and doesn't break off as easily. It is fully thick over a height of 5 mm; below that it blends into the wall with a smooth slope. On a straight nozzle and after a bend of up to about 30° it prints without supports this way; with stronger bends the app shows whether supports are needed. On a straight nozzle cut square, the slope is steep and short (just over 1 mm); after a bend and with an angled tip it is flatter and longer (at most as long as the rim is high); the straight section at the tip becomes longer accordingly.</li>
+<li><strong>Groove for a brush strip:</strong> a groove all round for gluing in a strip brush.</li>
+</ul>
+<p>Below the settings it says whether the nozzle can be printed without supports.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="air-bleed">Air bleed valve</h2>
+<p>The air bleed valve goes straight onto the hose. You plug the nozzle or tool in at the top. With the upper swivel ring you set how much air is drawn in from the side: this takes suction away from the nozzle, e.g. for curtains, upholstery or loose items.</p>
+<figure><a href="anleitung/en/nebenluft-vorschau.webp" class="zoom"><img src="anleitung/en/nebenluft-vorschau.webp" width="1440" height="900" alt="Air bleed valve in the preview" loading="lazy"></a><figcaption>Air bleed valve in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/nebenluft.webp" class="zoom"><img src="anleitung/en/nebenluft.webp" width="547" height="1032" alt="Air bleed valve settings" loading="lazy"></a><figcaption>Air bleed valve settings</figcaption></figure>
+<ul>
+<li><strong>Top:</strong> coupling (F, default) or plug (M) and the size.</li>
+<li><strong>Bottom: hose (H):</strong> as for the <a href="#hose">hose adapter</a>. The hose is screwed in and can turn with the lower swivel ring.</li>
+<li><strong>Operation:</strong> turn the bleed ring by 60°: from fully open to fully closed, stepless in between. Notches on the top collar show where the windows are.</li>
+</ul>
+<p>Under <strong>Fit</strong> you set the <strong>clearance at the bleed ring</strong> (default 0.35 mm) and the <strong>clearance at the swivel ring</strong> for the hose (default 0.3 mm; the print-optimised swivel ring is available here too). The clearance at the bleed ring applies to the inner surface; at the sloped flanks at the top and bottom the gap is 0.15 mm wider (at least 0.45 mm). When printing, the ring starts just over 1 mm above the lower collar and otherwise nowhere hangs flat over a gap. If a ring turns too stiffly after printing, set more clearance.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="blast-gate">Blast gate</h2>
+<p>A blast gate for pipes: a plate opens or closes the line. It consists of two housing parts and the plate and is screwed together (M3 nuts and screws).</p>
+<figure><a href="anleitung/en/schieber-vorschau.webp" class="zoom"><img src="anleitung/en/schieber-vorschau.webp" width="1440" height="900" alt="Blast gate in the preview" loading="lazy"></a><figcaption>Blast gate in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/schieber.webp" class="zoom"><img src="anleitung/en/schieber.webp" width="547" height="861" alt="Blast gate settings" loading="lazy"></a><figcaption>Blast gate settings</figcaption></figure>
+<ul>
+<li><strong>Pipe (outside):</strong> outer diameter of the pipe that is pushed in on both sides.</li>
+<li><strong>Sleeve depth:</strong> how far the pipe goes into the gate on each side. 20 mm hold well.</li>
+<li><strong>Mounting:</strong> <em>None</em> (hangs on the pipe only), <em>Wall plate</em> (four screw holes, holds most firmly), <em>Keyholes</em> (to hang on two screws) or <em>Wall bracket</em> (a separate part for the pipe next to it).</li>
+<li><strong>Wall to pipe axis:</strong> distance from the wall to the centre of the pipe, e.g. to clear a skirting board.</li>
+</ul>
+<p>The assembly instructions are in the <a href="#download">Download</a> step under <em>Printing notes</em>.</p>
+<div class="box tip"><strong>Tip:</strong> You build a blast gate directly between two osVAC neo connections in the <a href="#freeform">freeform</a> with the <em>Blast gate</em> template.</div>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="release-tool">Swivel release tool</h2>
+<p>If the swivel ring of a <a href="#hose">hose adapter</a> is stuck after printing, this tool helps: it holds the coupling or plug so that you can turn the hose part firmly.</p>
+<figure><a href="anleitung/en/loesehilfe-vorschau.webp" class="zoom"><img src="anleitung/en/loesehilfe-vorschau.webp" width="1440" height="900" alt="Swivel release tool in the preview" loading="lazy"></a><figcaption>Swivel release tool in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/loesehilfe.webp" class="zoom"><img src="anleitung/en/loesehilfe.webp" width="547" height="396" alt="Release tool settings" loading="lazy"></a><figcaption>Release tool settings</figcaption></figure>
+<ul>
+<li><strong>For couplings (FxxHyy):</strong> a block with a spigot that the coupling is pushed onto.</li>
+<li><strong>For plugs (MxxHyy):</strong> a block with a bore that the plug is pushed into.</li>
+<li>Below that you choose the sizes. The blocks are labelled as in the original: the holder for couplings is itself a plug and carries “M”, the one for plugs carries “F”.</li>
+</ul>
+<p>How it works: push the adapter on, hold the block (e.g. in a vice) and turn the hose part until the ring runs freely.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="holders">Docks and holders</h2>
+<p>Holders for the wall, all to be screwed on with countersunk screws (Ø4 mm). Under <em>Holder</em> you choose the type:</p>
+<figure><a href="anleitung/en/halter-vorschau.webp" class="zoom"><img src="anleitung/en/halter-vorschau.webp" width="1440" height="900" alt="Holder in the preview: dock with two couplings" loading="lazy"></a><figcaption>Holder in the preview: dock with two couplings</figcaption></figure>
+<figure class="small"><a href="anleitung/en/halter.webp" class="zoom"><img src="anleitung/en/halter.webp" width="547" height="522" alt="Holder settings" loading="lazy"></a><figcaption>Holder settings</figcaption></figure>
+<ul>
+<li><strong>Dock for plugs:</strong> one to four couplings on a wall plate, closed at the back. You plug in hose ends and nozzles with a plug and twist them as on a machine; then they hang securely. Below that you choose the size; set clearance and wall thickness as usual under <a href="#fit">Fit</a>.</li>
+<li><strong>Dock for couplings:</strong> the same with plugs, tip at the front. For hose ends and parts with a coupling. With several docks you set the <em>Space between the docks</em> if thick hose ends (with swivel ring) or wide nozzles should hang side by side.</li>
+<li><strong>Nozzle quiver:</strong> one to three tubes open at the top, with a wall plate and side tabs for screwing on. You set the inner Ø and height; about half the height of the longest nozzle is enough. There is a hole in the bottom so dust falls through.</li>
+<li><strong>Hose hook:</strong> for the coiled hose. You enter the outer diameter of the hose and the number of coils; this gives the length of the rest. A rim at the front holds the hose, the edges of the rest are rounded. With a long rest the arm becomes thicker so that it bends no more under the weight than with the default length.</li>
+</ul>
+<p>Everything prints without supports: the docks lie on the print bed with the wall plate, the quiver stands on its bottom, the hook lies on its side. That way the layers of the hook run along the arm, which makes it strongest at the wall. For the hook, set at least 4 walls and 30 % infill.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="magnet">Magnetic quick coupling Ø100</h2>
+<p>For large machines with 100 mm extraction. A <strong>machine adapter</strong> sits on the machine, with the coupling for the hose on it. Both are held together by eight neodymium magnets each; a collar in the middle centres them. To switch, you pull off the coupling and put it on the next machine. This is a system of its own; with the <em>Machine ↔ coupling/plug</em> card you can also connect osVAC neo parts to it.</p>
+<p>There are two cards in step 1:</p>
+<ul>
+<li><strong>Machine ↔ hose:</strong> a coupling for a 100 hose (external thread) or a plate for one or two smaller hoses with swivel ring.</li>
+<li><strong>Machine ↔ coupling/plug:</strong> a plate with one or two osVAC neo connections, optionally with a cap.</li>
+</ul>
+<p>Adapter, magnets and port are the same for both cards; every coupling and every plate fits every adapter with the same magnet size.</p>
+<figure><a href="anleitung/en/magnet-vorschau.webp" class="zoom"><img src="anleitung/en/magnet-vorschau.webp" width="1440" height="900" alt="Magnetic quick coupling in the preview" loading="lazy"></a><figcaption>Magnetic quick coupling in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/magnet.webp" class="zoom"><img src="anleitung/en/magnet.webp" width="547" height="1087" alt="Magnetic quick coupling settings" loading="lazy"></a><figcaption>Magnetic quick coupling settings</figcaption></figure>
+<ul>
+<li><strong>Parts:</strong> machine adapter, hose coupling or both. You need one adapter for each machine and one coupling for each hose. Together they need a print bed of about 240 mm; if yours is smaller, print them one after the other.</li>
+<li><strong>Magnets:</strong> disc magnets 10 × 3, 12 × 5 or 15 × 3 mm (Ø × height). Larger ones hold more firmly. Always print the adapter and coupling with the same size.</li>
+<li><strong>Port outer Ø</strong> and <strong>Depth:</strong> outer diameter of the port on the machine and how far it goes into the adapter, up to the inner stop.</li>
+<li><strong>Hose inner Ø</strong>, <strong>Pitch</strong> and <strong>left-hand or right-hand thread:</strong> to match the wire spiral of your hose. Measure the pitch over five coils and divide by five.</li>
+</ul>
+<p>Under <em>Fit</em> you set the clearance at the port and at the centring collar.</p>
+<h3 id="magnet-hose">Smaller hoses with swivel ring</h3>
+<p>For <em>Machine ↔ hose</em>, set <em>Hose</em> to <strong>Smaller, with swivel ring</strong>. Instead of the Ø100 coupling you get a <strong>hose plate</strong>: a flat plate with the magnets, with one or two cups carrying the osVAC neo hose thread. Each cup turns on a swivel ring, so the hose doesn't twist while you work.</p>
+<figure><a href="anleitung/en/magnet-schlauch-vorschau.webp" class="zoom"><img src="anleitung/en/magnet-schlauch-vorschau.webp" width="1440" height="900" alt="Hose plate with two hoses in the preview" loading="lazy"></a><figcaption>Hose plate with two hoses in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/magnet-schlauch.webp" class="zoom"><img src="anleitung/en/magnet-schlauch.webp" width="547" height="841" alt="Settings for two hoses" loading="lazy"></a><figcaption>Settings for two hoses</figcaption></figure>
+<ul>
+<li><strong>One hose</strong> or <strong>Two hoses</strong>, each with its own inner diameter (15 to 60 mm). Each hose has its own <a href="#hose">thread table</a> as for the hose adapters.</li>
+<li><strong>Left-hand or right-hand thread</strong> is chosen for each hose separately. Each cup carries “osVAC neo” and its diameter at the front and the licence at the back.</li>
+<li>Two hoses only work if at least 8 mm of space remains between the cups and both fit on the plate (e.g. 32 + 32, 32 + 36, 25 + 40). Otherwise the app reports an error and you choose a smaller diameter.</li>
+<li>Under <em>Fit</em> there is also the <strong>clearance at the swivel ring</strong> (print-optimised swivel ring as for the hose adapters).</li>
+</ul>
+<p>You print plate, swivel ring and cup in one piece, with the contact face on the print bed. After printing, hold the cup and turn the plate firmly against it once until it runs freely.</p>
+<h3 id="magnet-osvac">Machine ↔ coupling/plug</h3>
+<p>A flat <strong>port plate</strong> with one or two osVAC neo connections. For each connection you choose <strong>Coupling (F)</strong> or <strong>Plug (M)</strong> and the diameter; the two connections may differ. The connections are fixed to the plate, without swivel ring: the hoses turn in their own osVAC neo hose adapters.</p>
+<figure><a href="anleitung/en/magnet-anschluss-vorschau.webp" class="zoom"><img src="anleitung/en/magnet-anschluss-vorschau.webp" width="1440" height="900" alt="Port plate with coupling, plug and cap in the preview" loading="lazy"></a><figcaption>Port plate with coupling, plug and cap in the preview</figcaption></figure>
+<figure class="small"><a href="anleitung/en/magnet-anschluss.webp" class="zoom"><img src="anleitung/en/magnet-anschluss.webp" width="547" height="488" alt="Settings for two connections" loading="lazy"></a><figcaption>Settings for two connections</figcaption></figure>
+<ul>
+<li>Two connections need room between the attached parts so you can grip and turn them: 15 mm, with two plugs 12 mm between the attached couplings. Possible are e.g. 32 + 32, F32 + F36, 25 + 40 or 2 × M36; the app blocks combinations that are too large.</li>
+<li><strong>Add a cap:</strong> for a coupling there is a stopper (a closed plug), for a plug a cap (a closed coupling). It lies next to it as a separate part and closes a connection that has no hose attached at the moment – otherwise it draws in leakage air.</li>
+<li>Under <em>Fit</em> you set the <strong>clearance between plug and coupling</strong>, as for the other osVAC neo parts.</li>
+</ul>
+<p>The adapter is tightened with a screw clamp: a socket head cap screw M5 × 25 (ISO 4762) and a self-locking nut M5 (DIN 985). The nut sits in a hex pocket so it can't turn.</p>
+<h3 id="magnets">Printing in the magnets</h3>
+<p>The magnets lie in closed pockets under the contact face. While printing you stop at the right layer, insert the magnets and continue printing; three layers above close the pockets.</p>
+<ol>
+<li>In the slicer, insert a pause at the height given in the <a href="#download">Download</a> step under <em>Printing notes</em> (Bambu Studio: move the layer preview slider to this height, right-click the plus, <em>Add pause</em>). Print with 0.2 mm layer height.</li>
+<li>During the pause, press the magnets into the pockets down to the bottom. Nothing may stick out.</li>
+<li><strong>Polarity:</strong> insert all magnets of a part the same way round, on the adapter with one side up, on the Ø100 coupling with the other. Hose plate and port plate lie with the contact face on the print bed, so their magnets go in like those of the adapter. Then all couplings, plates and adapters attract each other.</li>
+<li>Continue printing.</li>
+</ol>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="fit-3">The Fit step</h2>
+<p>Under <em>Fit</em> you set how tightly the parts sit. Which controls there are depends on the adapter:</p>
+<ul>
+<li><strong>Clearance between plug and coupling</strong> – on all osVAC neo connections, default 0.2 mm.</li>
+<li><strong>Clearance at the swivel ring</strong> – on <a href="#hose">hose adapters</a>.</li>
+<li><strong>Wall thickness</strong> – 7 or 9 mm on the coupling.</li>
+<li><strong>Clearance at the bleed ring</strong> – on the <a href="#air-bleed">air bleed valve</a>.</li>
+<li><strong>Clearance at the pipe</strong> and <strong>Clearance of the plate</strong> – on the <a href="#blast-gate">blast gate</a>.</li>
+<li><strong>Extras: Print aid under the plug</strong> – the plug stands on a small aid while printing that is broken off afterwards (recommended).</li>
+</ul>
+<p>The defaults usually fit. Only change them if a test print doesn't sit well. <strong>Reset fit to default</strong> restores the values.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="download">Download</h2>
+<figure class="small"><a href="anleitung/en/download.webp" class="zoom"><img src="anleitung/en/download.webp" width="547" height="846" alt="The “Download” step" loading="lazy"></a><figcaption>The “Download” step</figcaption></figure>
+<ul>
+<li><strong>Material:</strong> roughly how much filament the print needs. It is calculated as in the slicer with 0.2 mm layer height, 3 walls and 15 % infill.</li>
+<li><strong>Save to:</strong> the folder for the files. <em>Choose folder …</em> picks a different one.</li>
+<li><strong>3MF:</strong> recommended for Bambu Studio, PrusaSlicer, Orca and Cura. The parts already lie correctly on the print bed.</li>
+<li><strong>STL:</strong> works with any slicer.</li>
+<li><strong>STEP:</strong> the exact CAD model, for further design work.</li>
+<li><strong>Printing notes:</strong> what you need to bear in mind when printing and assembling. Read them before the first print.</li>
+<li><strong>Seal in the coupling:</strong> sizes of the groove at the bottom of the coupling (bore, largest diameter, outer rounding, height, distance of the plug tip from the bottom), with a sketch. With these you can buy a matching seal without cutting a coupling open. The box also suggests O-rings with 3.5 mm cord whose outside is as large as the largest diameter of the groove or slightly larger (sellers give sometimes the inner, sometimes the outer Ø; best measure the outside). Or you download a <strong>TPU lip seal</strong> there that fits exactly into the groove: its thin lip rests against the plug tip from below. When the plug is turned in, it bends the lip down slightly, so it rests all round and seals. <em>Lip preload</em> sets how far the plug bends it down (default 0.5 mm). New TPU is slightly sticky, so the first few times the locking is stiffer. It is printed flat without supports, from TPU 85A–95A; 0.16 mm layer height, a 0.4 mm nozzle, 100 % infill and seam position “Random” have proven themselves. To fit it, squeeze the lip seal slightly oval, push it through the bore at an angle and press it into the groove all round, lip up. The box appears for every adapter with a coupling, not for the docks.</li>
+</ul>
+<h3 id="test-piece">Test piece for checking the fit</h3>
+<figure class="small"><a href="anleitung/en/probestueck.webp" class="zoom"><img src="anleitung/en/probestueck.webp" width="547" height="683" alt="The “Test piece for checking the fit” box" loading="lazy"></a><figcaption>The “Test piece for checking the fit” box</figcaption></figure>
+<p>Before you print a whole adapter, you can print just the areas that matter for the fit. The box offers what the chosen adapter has:</p>
+<ul>
+<li><strong>Coupling:</strong> the lower part of the coupling with bayonet and seal groove, 18 mm high.</li>
+<li><strong>Plug:</strong> the front part of the plug with the lugs, 16 mm high, tip up. Coupling and plug always come together in the same size so you can twist them into each other.</li>
+<li><strong>Swivel ring:</strong> both rings as in the adapter, with a base at the bottom and a collar to grip at the top. The design chosen under <a href="#fit">Fit</a> applies, print-optimised or as in the original.</li>
+<li><strong>Pipe section at the port:</strong> the pipe section of a <a href="#port">port adapter</a> without connection, for trying it on the machine.</li>
+<li><strong>Freeform device connection:</strong> sleeve or spigot at the device with chamfer, crush ribs and stop collar, without fittings. The side towards the adapter lies on the print bed.</li>
+</ul>
+<p>Next to each piece it says roughly how much material it needs. Tick the boxes, then <em>Download test piece</em>. All selected pieces go side by side into one file. The clearance is written on the coupling, plug and swivel ring, the sizes on the pipe section; that way several attempts can be told apart. The freeform device connection is not labelled. If something doesn't fit, change the clearance under <a href="#fit">Fit</a> and try again.</p>
+<div class="box tip"><strong>Note:</strong> In the test piece the plug stands tip up. For <em>Plug only</em> and <em>Plug ↔ coupling</em> it is printed tip down on a print aid; there the fit can turn out slightly different.</div>
+<h3 id="print-bed">Several adapters on one print bed</h3>
+<figure class="small"><a href="anleitung/en/druckbett.webp" class="zoom"><img src="anleitung/en/druckbett.webp" width="547" height="324" alt="Two adapters on one print bed" loading="lazy"></a><figcaption>Two adapters on one print bed</figcaption></figure>
+<p>Handy for testing: click <strong>Add current adapter</strong>, change something (e.g. the clearance) and add it again. All adapters go side by side into one file. The list shows the filament per adapter and in total.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="printing">Printing</h2>
+<ul>
+<li><strong>Material:</strong> PETG is ideal. It is tough and copes with heat better than PLA.</li>
+<li><strong>Layer height:</strong> 0.2 mm. For the blast gate this matters because the sealing lips are designed exactly for it.</li>
+<li><strong>Don't rotate:</strong> the files already lie the right way round, exactly as in the preview.</li>
+<li><strong>Supports:</strong> the printing notes tell you whether supports are needed. If so: turn on “supports on build plate only” in the slicer.</li>
+<li><strong>Print aid:</strong> break it off with pliers after printing.</li>
+<li><strong>Walls:</strong> at least 3 walls for nozzles and heavily loaded parts.</li>
+</ul>
+<div class="box tip"><strong>Note:</strong> For parts with a swivel ring, Bambu Studio reports “floating regions” or “floating cantilever”. That is intended: the ring is printed in place with a gap above the part below. You can confirm the message.</div>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="faq">Frequently asked questions</h2>
+<h3 id="the-plug-doesn-t-fit-or-wobbles">The plug doesn't fit or wobbles.</h3>
+<p>Change the clearance under <a href="#fit">Fit</a>: too tight → larger, wobbles → smaller. Then print again. It is quicker with a <a href="#test-piece">test piece</a>; with the <a href="#print-bed">print bed</a> you can try several values at once.</p>
+<h3 id="the-swivel-ring-doesn-t-turn">The swivel ring doesn't turn.</h3>
+<p>Turn it firmly, e.g. with the <a href="#release-tool">swivel release tool</a>. In the original shape the ring often sticks with PETG, even with more clearance; for the next print, better choose <em>Print-optimised</em> under <a href="#fit">Fit</a>. If the print-optimised swivel ring also jams, increase the clearance slightly.</p>
+<h3 id="the-download-is-blocked">The download is blocked.</h3>
+<p>There is a red note somewhere. Open the card with the red exclamation mark and fix the note, often with a click on the suggested button. With a <a href="#contour">custom contour</a> the contour may still be missing (blue note).</p>
+<h3 id="the-preview-is-pale">The preview is pale.</h3>
+<p>The app is recalculating or there is an error. The bottom of the preview says what is going on.</p>
+<h3 id="where-are-my-files">Where are my files?</h3>
+<p>In the folder shown in the <a href="#download">Download</a> step under <em>Save to</em>. The default is the downloads folder.</p>
+<h3 id="how-do-i-start-over">How do I start over?</h3>
+<p>In the <em>Connection</em> step, click <strong>Start over</strong> at the very bottom. You reset individual areas with <em>Reset … to default</em>.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+<section><h2 id="appearance">Appearance and language</h2>
+<figure><a href="anleitung/en/dunkel.webp" class="zoom"><img src="anleitung/en/dunkel.webp" width="1440" height="900" alt="The app in dark mode" loading="lazy"></a><figcaption>The app in dark mode</figcaption></figure>
+<p>The round button on the far right of the header (moon or sun) switches between light and dark mode. The app always starts in light mode and remembers your choice.</p>
+<p>Next to it, a flag shows the language of the app. On first start it follows the language of your system or browser: German if it is set to German, otherwise English. One click on the flag switches; the app remembers this too. In English the app is called <em>osVAC neo Kit</em>, and the file names and the information in the files are in English as well. This manual is also available in German: click <em>Deutsch</em> at the top right.</p>
+<p class="up"><a href="#oben">back to top</a></p></section>
+</main></div>
+<script>
+// Bilder groß zeigen (in der Seite, auch im Programmfenster); Klick, Esc oder × schließt
+(function(){
+  var box=null;
+  function close(){if(box){box.remove();box=null}}
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a.zoom');if(!a)return;
+    e.preventDefault();close();
+    var img=a.querySelector('img'),cap=a.parentElement.querySelector('figcaption');
+    box=document.createElement('div');box.className='lightbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Large image');
+    box.innerHTML='<button type="button" aria-label="Close">×</button><img alt=""><p></p>';
+    box.querySelector('img').src=a.getAttribute('href');box.querySelector('img').alt=img.alt;
+    box.querySelector('p').textContent=cap?cap.textContent:'';
+    box.addEventListener('click',close);document.body.appendChild(box);box.querySelector('button').focus();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+// Inhaltsverzeichnis: Abschnitt einfärben, in dem man gerade liest (Kapitel und Unterabschnitt)
+(function(){
+  var links={};document.querySelectorAll('.toc a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var heads=[].slice.call(document.querySelectorAll('main h2[id], main h3[id]'));
+  var toc=document.querySelector('.toc');
+  function update(){
+    var y=window.innerHeight*0.3,cur=null;
+    for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<=y)cur=heads[i];else break}
+    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)cur=heads[heads.length-1];
+    document.querySelectorAll('.toc .on').forEach(function(e){e.classList.remove('on')});
+    if(!cur)return;
+    var a=links[cur.id];if(!a)return;a.classList.add('on');
+    var li=a.parentElement.parentElement.closest('li');if(li)li.classList.add('on');
+    // im Verzeichnis sichtbar halten, ohne die Seite zu bewegen
+    if(toc.scrollHeight>toc.clientHeight){var r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();if(r.top<t.top+30||r.bottom>t.bottom-30)toc.scrollTop+=r.top-t.top-t.height/2}
+  }
+  var busy=false;window.addEventListener('scroll',function(){if(!busy){busy=true;requestAnimationFrame(function(){busy=false;update()})}},{passive:true});
+  window.addEventListener('resize',update);update();
+})();
+</script>
+</body></html>

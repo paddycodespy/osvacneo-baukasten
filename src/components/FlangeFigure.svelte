@@ -31,8 +31,8 @@
   <line x1="230" y1="88" x2="290" y2="88" class="dim thin" />
   <text x="272" y="80" class="lbl" text-anchor="middle">{t('Rand', 'Rim')}</text>
   <line x1="300" y1="96" x2="300" y2="110" class="dim" />
-  <!-- englisch länger: über das Maß statt daneben -->
-  {#if getLang() === 'en'}<text x="352" y="91" class="lbl" text-anchor="end">Thickness</text>{:else}<text x="307" y="105" class="lbl">Dicke</text>{/if}
+  <!-- englisch länger: etwas schmaler gesetzt, damit es neben dem Maß in die Skizze passt -->
+  {#if getLang() === 'en'}<text x="305" y="105" class="lbl" textLength="52" lengthAdjust="spacingAndGlyphs">Thickness</text>{:else}<text x="307" y="105" class="lbl">Dicke</text>{/if}
 </svg>
 
 <style>

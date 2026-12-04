@@ -32,6 +32,7 @@ src/
   App.svelte            Gerüst der App
   lib/app.svelte.ts     Zustand aller Schritte
   components/           Oberfläche (Schritte, Freiform-Aufbau, Skizzen)
+  lib/i18n.ts           Texte deutsch/englisch (t), Sprache
   lib/osvac/            Geometrie der Teile (params.ts enthält die Formeln aus Fusion)
   lib/worker/           Berechnung im Web Worker, 3MF-Export, Filamentschätzung
   lib/cad.ts            verteilt die Teile auf die Worker, Export STL/STEP/3MF
@@ -53,21 +54,35 @@ tools/druck/            Schichtprüfung für die Druckbarkeit (Python)
 | `npm run test:geometry` | alle Adaptertypen mit Grenzwerten |
 | `npm run test:sketches` | Beschriftungen in Skizzen überlappen nicht |
 | `npm run test:ui` | Bedienabläufe im Browser |
+| `npm run test:sprache` | englische Oberfläche: Sprache erkennen und umschalten, englischer Dateiname, kein deutscher Text übrig, Skizzen auf Englisch ohne Überschneidungen |
 | `npm run test:swivel` | druckoptimierter Drehring |
 | `npm run test:bleed` | Ring des Nebenluft-Reglers |
 | `npm run test:islands` | Druckbarkeit ohne Stützen |
 
-`test:sketches` und `test:ui` brauchen vorher `npm run build` und Chrome, Chromium oder Edge. `test:bleed` und `test:islands` brauchen python3 mit trimesh, shapely, rtree, networkx und scipy (`pip install trimesh shapely rtree networkx scipy`; ohne networkx/rtree/scipy meldet `test:islands` falsche schwebende Stellen).
+`test:sketches`, `test:ui` und `test:sprache` brauchen vorher `npm run build` und Chrome, Chromium oder Edge. `test:bleed` und `test:islands` brauchen python3 mit trimesh, shapely, rtree, networkx und scipy (`pip install trimesh shapely rtree networkx scipy`; ohne networkx/rtree/scipy meldet `test:islands` falsche schwebende Stellen).
 
 `test:islands` schneidet jeden Fall in Schichten von 0,2 mm (tools/druck/islands.py) und meldet Flächen ohne Verbindung zur Schicht darunter. Das Teil liegt dabei mit seiner Unterkante auf dem Druckbett; eine Druckhilfe darunter zählt nicht mit (bis Dezember 2026 begann die Prüfung fest bei z = 0, Teile unter z = 0 wurden dadurch gar nicht geprüft). Erlaubt sind nur gewollte Stellen, festgelegt in `allowFor` (scripts/islands.ts): Ein Eintrag mit `start:` erlaubt nur die erste Schicht des Körpers (der druckoptimierte Drehring und beim Stecker mit Schlauch die Unterkante des Gehäuses beginnen frei über dem Teil darunter), ohne `start:` den ganzen Körper (Außenring des Drehrings wie im Original: er hängt auch weiter oben flach über dem Spalt). Bei Probestücken mit zwei Ringen prüft der Test außerdem, dass sie sich nicht durchdringen.
 
 Auf GitHub laufen alle Prüfungen von Hand (**Actions → Tests → Run workflow**) und vor jedem Release, zusammen etwa 20 Minuten. Bei einem normalen Push laufen sie nicht, nach größeren Änderungen also von Hand starten.
 
+## Zwei Sprachen
+
+Die App gibt es auf Deutsch und Englisch (englischer Name **osVAC neo Kit**). Beim ersten Start gilt die Sprache des Systems bzw. Browsers (`navigator.languages`): Deutsch, wenn die erste Sprache Deutsch ist, sonst Englisch. Der Knopf mit der Flagge neben hell/dunkel schaltet um und zeigt die aktuelle Sprache (Deutschland bzw. Großbritannien); die Wahl steht in `localStorage` unter `osvacneo-lang`. Das Repository (Code, Kommentare, README, Commits) bleibt deutsch.
+
+- **Texte stehen als Paar im Code:** `t('Deutsch', 'English')` aus `src/lib/i18n.ts` (in `src/lib/osvac/` als `tr`, weil dort oft eine Variable `t` heißt). `i18n.ts` ist reines TypeScript und läuft auch im Worker und in Node-Skripten; reaktiv in der Oberfläche wird es über `src/lib/lang.svelte.ts`.
+- **Konstanten auf Modulebene als Getter** (`get title() { return t(…) }`) oder Funktion, sonst stehen sie beim Laden fest und bleiben deutsch.
+- **Namen der Körper bleiben intern deutsch** (Viewer, Überhang-Prüfung, `allowFor`); für Dateien übersetzt sie `exportName()` (`src/lib/partnames.ts`). Dateinamen, 3MF-Objektnamen und die Angaben in STL/STEP/3MF folgen der Sprache; der Worker bekommt sie mit jedem Auftrag (`PartRef.lang`).
+- **Markierte Felder:** Die `fields` einer Meldung müssen genau dem `aria-label` des Zahlenfelds entsprechen, in beiden Sprachen mit demselben Paar (z. B. `nozzleFields()`, `MF` in app.svelte.ts, `secName()`).
+- **Eingeprägte Schrift auf den Teilen bleibt fest** (Zahlen mit deutschem Komma, Beschriftungen wie „Drehring-Lösehilfe“), damit die Geometrie nicht von der Sprache abhängt.
+- **Zahlen** zeigt die Oberfläche mit dem Dezimalzeichen der Sprache (`fmt`, `NumberField`); Eingaben nehmen Komma und Punkt.
+
+`npm run test:ui` und `test:sketches` laufen auf Deutsch (Browser auf `de-DE`), `npm run test:sprache` mit englischem Browser. Es geht alle Adaptertypen, Schritte, Auswahlen und Karten durch und meldet jeden Text, der noch deutsch aussieht. Neue Texte daher immer gleich als Paar schreiben.
+
 ## Anleitung
 
-Die Anleitung in der App kommt aus `docs/anleitung.md`. `npm run build` baut daraus `public/anleitung.html`, die HTML-Datei nicht von Hand ändern. Die Bilder liegen in `public/anleitung/` und werden mit `npm run build && npm run docs:bilder` neu aufgenommen (einzelne Szenen: `npm run docs:bilder -- kontur duese`).
+Die Anleitung in der App kommt aus `docs/anleitung.md`, die englische aus `docs/manual.md` (gleicher Aufbau, Begriffe wie in der englischen Oberfläche). `npm run docs` baut daraus `public/anleitung.html` und `public/manual.html`, die HTML-Dateien nicht von Hand ändern. Die Bilder liegen in `public/anleitung/`, mit englischer Oberfläche in `public/anleitung/en/`, und werden mit `npm run build && npm run docs:bilder` neu aufgenommen (einzelne Szenen: `npm run docs:bilder -- kontur duese`, nur eine Sprache: `--sprache=de` bzw. `--sprache=en`). Die Szenen bedienen die App auf Deutsch und schalten für jedes Bild kurz auf Englisch um.
 
-**Bei jeder Änderung an der Oberfläche prüfen, ob die Anleitung betroffen ist.** Dann Text anpassen, betroffene Bilder neu aufnehmen und alles mit committen. Ein Eintrag im CHANGELOG reicht dafür nicht. Der Workflow „Tests“ warnt, wenn ein Bild nicht mehr zur App passt.
+**Bei jeder Änderung an der Oberfläche prüfen, ob die Anleitung betroffen ist.** Dann beide Anleitungen anpassen, betroffene Bilder neu aufnehmen und alles mit committen. Ein Eintrag im CHANGELOG reicht dafür nicht. Der Workflow „Tests“ warnt, wenn ein Bild nicht mehr zur App passt.
 
 ## Abgleich mit Fusion
 

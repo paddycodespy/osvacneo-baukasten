@@ -3,6 +3,8 @@
  * Externe Links (https://…) öffnen deshalb im Standardbrowser, eigene Seiten (lizenzen.html, LICENSE.txt)
  * in einem zweiten Programmfenster. Im normalen Browser ändert sich nichts.
  */
+import { t } from './i18n';
+
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export function initDesktopLinks() {
@@ -20,7 +22,7 @@ export function initDesktopLinks() {
       const label = 'seite-' + url.pathname.replace(/[^a-z0-9]/gi, '-');
       const open = await WebviewWindow.getByLabel(label);
       if (open) await open.setFocus();
-      else new WebviewWindow(label, { url: url.pathname + url.hash, title: a.textContent?.trim() || 'osVAC neo Baukasten', width: 900, height: 760 });
+      else new WebviewWindow(label, { url: url.pathname + url.hash, title: a.textContent?.trim() || t('osVAC neo Baukasten', 'osVAC neo Kit'), width: 900, height: 760 });
       return;
     }
     if (url.protocol === 'http:' || url.protocol === 'https:') {

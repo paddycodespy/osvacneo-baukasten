@@ -365,10 +365,10 @@
           <div class="tip">
             {#if !img}
               <b>{t('Foto wählen', 'Choose photo')}</b><br />{t('Von vorne auf den Stutzen fotografieren (Blick auf die Öffnung), genau gerade, ein Lineal auf Höhe der Stutzenkante daneben legen.', 'Photograph the port from the front (looking into the opening), perfectly straight, with a ruler next to it at the height of the port edge.')}
-              <button type="button" class="ghost sm" onclick={() => fileIn?.click()}>{t('Foto wählen&nbsp;…', 'Choose photo&nbsp;…')}</button>
+              <button type="button" class="ghost sm" onclick={() => fileIn?.click()}>{t('Foto wählen\u00a0…', 'Choose photo\u00a0…')}</button>
             {:else}
               <b>{t('Maßstab', 'Scale')}</b><br />{t('Auf zwei Marken des Lineals klicken (z. B. 0 und 5 cm). Die Punkte lassen sich verschieben; Mausrad oder zwei Finger zoomen.', 'Click two marks on the ruler (e.g. 0 and 5 cm). The points can be moved; zoom with the mouse wheel or two fingers.')}
-              <button type="button" class="link" onclick={() => fileIn?.click()}>{t('Anderes Foto&nbsp;…', 'Other photo&nbsp;…')}</button>
+              <button type="button" class="link" onclick={() => fileIn?.click()}>{t('Anderes Foto\u00a0…', 'Other photo\u00a0…')}</button>
             {/if}
           </div>
           {#if img}

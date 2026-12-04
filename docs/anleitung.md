@@ -26,6 +26,7 @@ Diese Anleitung zeigt Schritt für Schritt, wie das geht, und erklärt alle Eins
 7. **Weiter.** Führt zum nächsten Schritt.
 8. **Anleitung.** Öffnet diese Anleitung in einem eigenen Fenster.
 9. **Hell oder dunkel.** Der Knopf mit dem Mond schaltet auf die [dunkle Ansicht](#darstellung), die Sonne wieder auf hell. Die App merkt sich deine Wahl.
+10. **Sprache.** Die Flagge zeigt die aktuelle Sprache. Ein Klick schaltet zwischen Deutsch und Englisch um (siehe [Darstellung und Sprache](#darstellung)).
 
 > Tipp: Die App speichert deine Eingaben automatisch im Browser bzw. im Programm. Wenn du sie schließt und wieder öffnest, ist alles noch da. Mit **Neu anfangen** (unten im Schritt *Verbindung*, sobald du etwas geändert hast) setzt du alles auf den Anfang zurück. Das Druckbett und fertige Dateien bleiben dabei erhalten.
 
@@ -534,8 +535,10 @@ Im Ordner, der im [Download](#download) unter *Speichern in* steht. Standard ist
 
 Im Schritt *Verbindung* ganz unten auf **Neu anfangen** klicken. Einzelne Bereiche setzt du mit *… auf Standard zurücksetzen* zurück.
 
-## Darstellung {#darstellung}
+## Darstellung und Sprache {#darstellung}
 
 ![Die App in der dunklen Ansicht](anleitung/dunkel.webp)
 
 Mit dem runden Knopf ganz rechts in der Kopfzeile (Mond bzw. Sonne) wechselst du zwischen heller und dunkler Ansicht. Die App startet immer hell und merkt sich deine Wahl.
+
+Daneben zeigt eine Flagge die Sprache der App. Beim ersten Start richtet sie sich nach der Sprache deines Systems bzw. Browsers: Deutsch, wenn es auf Deutsch eingestellt ist, sonst Englisch. Ein Klick auf die Flagge schaltet um; auch das merkt sich die App. Auf Englisch heißt die App *osVAC neo Kit*, und auch die Dateinamen und die Angaben in den Dateien sind dann englisch. Die Anleitung gibt es ebenfalls auf Englisch: oben rechts auf *English* klicken.

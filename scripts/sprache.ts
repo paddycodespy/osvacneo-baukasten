@@ -39,7 +39,7 @@ async function ready(pg: Page) {
 }
 
 /** Wörter und Zeichen, die es im Englischen nicht gibt */
-const GERMAN = /[äöüÄÖÜß]|\b(der|die|das|und|nicht|oder|ist|wird|mit|für|auf|zum|zur|beim|einen?|sind|bis|vom|im|Seite|Länge|Breite|Höhe|Tiefe|Spiel)\b/i;
+const GERMAN = /[äöüÄÖÜß]|Kupplung|Stecker|Schlauch|Drehring|Ordner|Rohr|Platte|Spitze|Anschluss|Passung|Gerät|Schieber|Halter|Nebenluft|Freiform|Bogen|Absatz|Abzweig|Stutzen|Muffe|Zapfen|Vorlage|Baustein|\b(der|die|das|und|nicht|oder|ist|wird|mit|für|auf|zum|zur|beim|einen?|sind|bis|vom|im|Seite|Länge|Breite|Höhe|Tiefe|Spiel)\b/i;
 /** Namen, die in beiden Sprachen gleich bleiben */
 const KEEP = [/osVAC neo/g, /Ludo Kerz/g, /Hobbyhimmel Stuttgart/g, /Auf Deutsch umschalten/g, /Sprache: Deutsch/g, /paddycodespy/g];
 
@@ -70,7 +70,8 @@ async function scan(pg: Page, where: string) {
   await pg.waitForTimeout(150);
   for (let line of (await pg.evaluate(COLLECT)) as string[]) {
     for (const k of KEEP) line = line.replace(k, '');
-    if (GERMAN.test(line) && !found.has(line)) found.set(line, where);
+    // auch HTML-Entitäten, die als Text erscheinen (&nbsp; in einem t('…') ist kein Leerzeichen)
+    if ((GERMAN.test(line) || /&[a-z]+;/.test(line)) && !found.has(line)) found.set(line, where);
   }
   for (const r of (await pg.evaluate(OVERLAP)) as string[]) if (!overlaps.has(r)) overlaps.set(r, where);
 }

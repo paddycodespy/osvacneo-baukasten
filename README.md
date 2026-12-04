@@ -9,7 +9,7 @@ Jedes Standardteil ist ein parametrisiertes Originalteil von osVAC neo. Maße un
 - **Als Programm** für Windows, macOS und Linux: [neueste Version herunterladen](https://github.com/paddycodespy/osvacneo-baukasten/releases/latest). Installation: [Windows](docs/installation-windows.md), [macOS](docs/installation-mac.md), [Linux](docs/installation-linux.md).
 - **Im Browser**, auf dem eigenen Rechner gestartet (braucht Node.js): [docs/im-browser.md](docs/im-browser.md).
 
-Die Anleitung ist in der App unter **Anleitung** zu finden. Änderungen stehen in [CHANGELOG.md](CHANGELOG.md). Fehler und Wünsche bitte als [Issue](https://github.com/paddycodespy/osvacneo-baukasten/issues) melden.
+Die App gibt es auf Deutsch und Englisch (englisch: *osVAC neo Kit*); sie startet in der Sprache des Systems und lässt sich über die Flagge oben rechts umschalten. Die Anleitung ist in der App unter **Anleitung** zu finden, ebenfalls in beiden Sprachen. Änderungen stehen in [CHANGELOG.md](CHANGELOG.md). Fehler und Wünsche bitte als [Issue](https://github.com/paddycodespy/osvacneo-baukasten/issues) melden.
 
 ## Was sich bauen lässt
 

@@ -149,7 +149,7 @@
     <strong>{saveTarget.name}</strong>{#if canPick && !saveTarget.custom}<span class="t-std">{t('(Standard)', '(default)')}</span>{/if}
   </span>
   {#if canPick}
-    <button type="button" class="ghost sm" onclick={() => saveTarget.pick()}>{t('Ordner wählen&nbsp;…', 'Choose folder&nbsp;…')}</button>
+    <button type="button" class="ghost sm" onclick={() => saveTarget.pick()}>{t('Ordner wählen\u00a0…', 'Choose folder\u00a0…')}</button>
     {#if saveTarget.custom}<button type="button" class="t-reset" onclick={() => saveTarget.reset()}>{t('Standard', 'Default')}</button>{/if}
   {/if}
   {#if isDesktop && saveTarget.path}<span class="t-path">{saveTarget.path}</span>{/if}

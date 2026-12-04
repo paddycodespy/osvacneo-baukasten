@@ -19,7 +19,7 @@ jobs:
   oberflaeche:
     name: Typen, Build, Skizzen, Bedienung
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -42,6 +42,11 @@ jobs:
 
       - name: Bedienabläufe im Browser
         run: npm run test:ui
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Englische Oberfläche
+        run: npm run test:sprache
         env:
           CHROME_PATH: /usr/bin/google-chrome
 
@@ -127,7 +132,7 @@ jobs:
   anleitung-aufnahme:
     name: Anleitungsbilder aufnehmen (${{ matrix.stand }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       matrix:
         stand: [neu, basis]
@@ -161,7 +166,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: anleitung-${{ matrix.stand }}
-          path: out/anleitung/*.webp
+          path: out/anleitung/
 
   anleitung:
     name: Anleitungsbilder aktuell?

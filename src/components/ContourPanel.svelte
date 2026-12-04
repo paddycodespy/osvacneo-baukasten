@@ -152,13 +152,13 @@
       <svg viewBox="0 0 44 34" aria-hidden="true"><rect x="3" y="7" width="38" height="24" rx="4" class="doc" /><circle cx="22" cy="19" r="7" class="docl" /><rect x="15" y="3" width="14" height="5" rx="1.5" class="cam" /></svg>
       <b>{t('Am Foto nachzeichnen', 'Trace on a photo')}</b>
       <span>{t('Stutzen von oben fotografieren, Lineal daneben, Umriss anklicken.', 'Photograph the port from above with a ruler next to it, then click around the outline.')}</span>
-      <button type="button" class="ghost sm" onclick={() => (draw = 'photo')}>{t('Foto wählen&nbsp;…', 'Choose photo&nbsp;…')}</button>
+      <button type="button" class="ghost sm" onclick={() => (draw = 'photo')}>{t('Foto wählen\u00a0…', 'Choose photo\u00a0…')}</button>
     </div>
     <div class="src">
       <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 9h38M3 17h38M3 25h38M11 3v28M22 3v28M33 3v28" class="grd" /><path d="M8 27 14 8l18 3 4 15z" class="red" /></svg>
       <b>{t('Selbst zeichnen', 'Draw it yourself')}</b>
       <span>{t('Punkte auf ein Millimeterraster setzen, z. B. nach Messschieber.', 'Place points on a millimetre grid, e.g. from caliper readings.')}</span>
-      <button type="button" class="ghost sm" onclick={() => (draw = 'grid')}>{t('Zeichnen&nbsp;…', 'Draw&nbsp;…')}</button>
+      <button type="button" class="ghost sm" onclick={() => (draw = 'grid')}>{t('Zeichnen\u00a0…', 'Draw\u00a0…')}</button>
     </div>
   </div>
   <p class="note">
@@ -167,7 +167,7 @@
 {:else}
   <div class="row">
     {#if section.src}<span class="chip2" title={section.src}>{section.draw ? '✏️' : '📄'} {section.src}</span>{/if}
-    <button type="button" class="link" onclick={() => input?.click()}>{t('Andere Datei&nbsp;…', 'Other file&nbsp;…')}</button>
+    <button type="button" class="link" onclick={() => input?.click()}>{t('Andere Datei\u00a0…', 'Other file\u00a0…')}</button>
     <button type="button" class="link" onclick={() => (draw = section.draw ? 'grid' : 'photo')}>{section.draw ? t('Bearbeiten', 'Edit') : t('Nachzeichnen\u00a0…', 'Trace\u00a0…')}</button>
     {#if !section.draw}<button type="button" class="link" onclick={() => (draw = 'grid')}>{t('Selbst zeichnen', 'Draw it yourself')}</button>{/if}
   </div>

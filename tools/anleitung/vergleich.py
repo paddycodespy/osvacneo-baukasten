@@ -30,13 +30,14 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     old, new = Path(args[0]), Path(args[1])
     stale = []
-    for f in sorted(new.glob('*.webp')):
-        ref = old / f.name
+    # deutsche Bilder und die englischen im Unterordner en/
+    for f in sorted([*new.glob('*.webp'), *new.glob('en/*.webp')]):
+        ref = old / f.relative_to(new)
         share = 1.0 if not ref.exists() else diff(ref, f)
         if share > LIMIT:
-            stale.append(f.name)
+            stale.append(str(f.relative_to(new)))
             if '--github' in sys.argv:
-                print(f'::warning title=Anleitungsbild veraltet::{f.stem}: {share * 100:.2f} % der Pixel anders als beim letzten Stand der Bilder. Neu aufnehmen: npm run build && npm run docs:bilder -- {f.stem}')
+                print(f'::warning title=Anleitungsbild veraltet::{f.relative_to(new)}: {share * 100:.2f} % der Pixel anders als beim letzten Stand der Bilder. Neu aufnehmen: npm run build && npm run docs:bilder -- {f.stem}')
             else:
                 print(f'{f.stem} {share * 100:.2f} %')
     if '--github' in sys.argv and not stale:

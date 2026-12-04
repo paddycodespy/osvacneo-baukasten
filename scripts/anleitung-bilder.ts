@@ -3,14 +3,17 @@
  *   npm run build && npm run docs:bilder        (alle Bilder)
  *   npm run docs:bilder -- duese kontur         (nur Szenen, deren Name das Wort enthält)
  * Jede Szene startet mit leerem Speicher (Standardwerte), damit die Bilder zu den Texten passen.
- * Die Bilder landen in public/anleitung/ als WebP (helle Ansicht, Breite 1440 px; Chrome wandelt sie um, ohne weitere Pakete).
+ * Die Bilder landen in public/anleitung/ als WebP (helle Ansicht, Breite 1440 px; Chrome wandelt sie um, ohne weitere Pakete),
+ * dieselben Bilder mit englischer Oberfläche in public/anleitung/en/ (für docs/manual.md). Die Szenen bedienen die App
+ * auf Deutsch; vor jedem Bild wird auf Englisch umgeschaltet, aufgenommen und zurückgeschaltet.
+ *   --sprache=de bzw. --sprache=en: nur eine Sprache
  *
  * Prüfen, ob Bilder veraltet sind (npm run build && npm run docs:pruefen): nimmt alle Bilder nach out/anleitung/ auf und
  * vergleicht sie mit public/anleitung/ (tools/anleitung/vergleich.py, braucht python3 mit Pillow und numpy). Veraltete
  * Bilder werden genannt, auf GitHub als Warnung; der Lauf bleibt grün.
  * Chrome/Chromium/Edge wird gesucht (scripts/lib/preview.ts), sonst CHROME_PATH angeben. Andere Adresse statt eigenem Server: BASE_URL=http://localhost:5173/
  */
-import type { Browser, Locator, Page } from 'playwright-core';
+import type { Browser, ElementHandle, Locator, Page } from 'playwright-core';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -32,6 +35,26 @@ if (check) {
 }
 mkdirSync(OUT, { recursive: true });
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const langArg = process.argv.find((a) => a.startsWith('--sprache='))?.split('=')[1];
+const LANGS: ('de' | 'en')[] = langArg === 'de' ? ['de'] : langArg === 'en' ? ['en'] : ['de', 'en'];
+mkdirSync(`${OUT}/en`, { recursive: true });
+
+/** Oberfläche auf die Sprache umschalten (Knopf neben hell/dunkel); wartet, bis sie neu gezeichnet ist */
+async function setLang(pg: Page, l: 'de' | 'en') {
+  if ((await pg.locator('html').getAttribute('lang')) === l) return;
+  // per Skript klicken: bei offenem Dialog liegt der Hintergrund über dem Knopf
+  await pg.evaluate(() => (document.querySelector('[data-testid=lang-toggle]') as HTMLButtonElement).click());
+  await pg.waitForFunction((l) => document.documentElement.lang === l, l);
+  await pg.waitForTimeout(400);
+}
+/** Bild in jeder Sprache: `shoot` misst und nimmt auf, nachdem umgeschaltet ist; danach wieder Deutsch */
+async function bilingual(pg: Page, name: string, shoot: () => Promise<Buffer>) {
+  for (const l of LANGS) {
+    await setLang(pg, l);
+    await save(pg, l === 'de' ? name : `en/${name}`, await shoot());
+  }
+  await setLang(pg, 'de');
+}
 
 async function ready(pg: Page) {
   await pg.waitForTimeout(400);
@@ -95,14 +118,25 @@ async function save(pg: Page, name: string, png: Buffer) {
 }
 
 /** ganzes Fenster */
-async function shotApp(pg: Page, name: string) {
-  await save(pg, name, await pg.screenshot());
+async function shotApp(pg: Page, name: string, before?: () => Promise<void>) {
+  await bilingual(pg, name, async () => {
+    await pg.evaluate(() => document.querySelectorAll('[data-mark]').forEach((m) => m.remove()));
+    await before?.();
+    return pg.screenshot();
+  });
+  await pg.evaluate(() => document.querySelectorAll('[data-mark]').forEach((m) => m.remove()));
 }
 /**
  * Ausschnitt der Einstellungen rechts: vom Element `from` bis einschließlich `to` (Standard: ganzer Schritt).
  * Das Fenster wird dafür so hoch gemacht, dass der Schritt nicht scrollt.
  */
 async function shotPanel(pg: Page, name: string, from?: Locator, to?: Locator, pad = 14) {
+  // Elemente vor dem Umschalten festhalten: Locator mit deutschem Text fänden sie auf Englisch nicht mehr
+  const fromEl = from ? await from.elementHandle() : null;
+  const toEl = to ? await to.elementHandle() : null;
+  await bilingual(pg, name, () => panelPng(pg, fromEl, toEl, pad));
+}
+async function panelPng(pg: Page, from: ElementHandle | null, to: ElementHandle | null, pad: number): Promise<Buffer> {
   const body = pg.locator('.step-body');
   const h = await body.evaluate((e) => e.scrollHeight);
   await pg.setViewportSize({ width: 1440, height: Math.max(900, Math.min(6000, h + 320)) });
@@ -120,12 +154,15 @@ async function shotPanel(pg: Page, name: string, from?: Locator, to?: Locator, p
   const png = await pg.screenshot({ clip: { x: pb.x, y: top, width: pb.width, height: bottom - top } });
   await pg.setViewportSize({ width: 1440, height: 900 });
   await pg.waitForTimeout(200);
-  await save(pg, name, png);
+  return png;
 }
 /** einzelnes Element (z. B. Dialog) */
 async function shotEl(pg: Page, name: string, el: Locator, pad = 10) {
-  const b = (await el.boundingBox())!;
-  await save(pg, name, await pg.screenshot({ clip: { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + 2 * pad, height: b.height + 2 * pad } }));
+  const h = (await el.elementHandle())!;
+  await bilingual(pg, name, async () => {
+    const b = (await h.boundingBox())!;
+    return pg.screenshot({ clip: { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + 2 * pad, height: b.height + 2 * pad } });
+  });
 }
 /**
  * nummerierte Marken über die Oberfläche legen (für das Übersichtsbild). side: l/r/t/b = Mitte der Seite außen,
@@ -143,6 +180,7 @@ async function marks(pg: Page, list: [string, number, 'l' | 'r' | 't' | 'b' | 'e
         r = rg.getBoundingClientRect();
       }
       const m = document.createElement('div');
+      m.dataset.mark = '';
       m.textContent = String(n);
       const cx = side === 'l' ? r.left - 22 : side === 'r' || side === 'e' ? r.right + 22 : r.left + r.width / 2;
       const cy = side === 't' ? r.top - 22 : side === 'b' ? r.bottom + 22 : r.top + r.height / 2;
@@ -162,18 +200,20 @@ const scenes: Scene[] = [
     name: 'uebersicht',
     run: async (pg) => {
       await pg.locator('.dims').waitFor();
-      await marks(pg, [
-        ['.step-tab', 1, 'l', 4],
-        ['.step-body h2', 2, 'e'],
-        ['.stage-head .code', 3, 'e'],
-        ['.stage-tools', 4, 'b'],
-        ['.stage-foot .status', 5, 'l'],
-        ['.dims', 6, 't', -60],
-        ['.step-nav .next', 7, 'l'],
-        ['.doc-btn', 8, 'b'],
-        ['.theme-btn', 9, 'b'],
-      ]);
-      await shotApp(pg, 'uebersicht');
+      await shotApp(pg, 'uebersicht', () =>
+        marks(pg, [
+          ['.step-tab', 1, 'l', 4],
+          ['.step-body h2', 2, 'e'],
+          ['.stage-head .code', 3, 'e'],
+          ['.stage-tools', 4, 'b'],
+          ['.stage-foot .status', 5, 'l'],
+          ['.dims', 6, 't', -60],
+          ['.step-nav .next', 7, 'l'],
+          ['.doc-btn', 8, 'b'],
+          ['.theme-btn:not(.lang-btn)', 9, 'b'],
+          ['.lang-btn', 10, 'b'],
+        ]),
+      );
     },
   },
   {
@@ -434,7 +474,7 @@ const scenes: Scene[] = [
 ];
 
 async function runScene(browser: Browser, url: string, s: Scene) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'de-DE' });
   const pg = await ctx.newPage();
   pg.setDefaultTimeout(20000);
   await pg.goto(url);

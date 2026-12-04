@@ -1,7 +1,9 @@
 /**
- * Anleitung bauen: docs/anleitung.md → public/anleitung.html (eine Seite, ohne fremde Bibliothek).
+ * Anleitung bauen: docs/anleitung.md → public/anleitung.html und die englische docs/manual.md → public/manual.html
+ * (je eine Seite, ohne fremde Bibliothek; oben ein Link zur anderen Sprache).
  *   npm run docs
- * Die Bilder liegen in public/anleitung/ und werden mit `npm run docs:bilder` neu aufgenommen.
+ * Die Bilder liegen in public/anleitung/ (englische Oberfläche: public/anleitung/en/) und werden mit
+ * `npm run docs:bilder` neu aufgenommen.
  *
  * Erlaubtes Markdown (bewusst klein gehalten):
  *   # Titel · ## Kapitel · ### Abschnitt (Anker automatisch aus dem Text, z. B. „Größen“ → #groessen;
@@ -9,14 +11,17 @@
  *   Absätze, Listen mit „- “ oder „1. “ (eingerückt darunter: Unterpunkte „- “ oder ein Bild), **fett**, *kursiv*, `Code`, [Link](#anker)
  *   ![Bildunterschrift](anleitung/bild.webp)       Bild auf eigener Zeile
  *   ![Bildunterschrift](anleitung/bild.webp){klein} schmal (für Ausschnitte aus den Einstellungen)
- *   > Tipp: …                                      Hinweiskasten (Zeilen mit „> “)
+ *   > Tipp: …                                      Hinweiskasten (Zeilen mit „> “; englisch Tip:, Note:, Caution:)
  *   [[INHALT]]                                     Inhaltsverzeichnis aus den ##/###-Überschriften
  *   <!-- Kommentar -->                             wird weggelassen
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
-const SRC = 'docs/anleitung.md';
-const OUT = 'public/anleitung.html';
+/** je Sprache: Quelle, Ziel und die festen Texte der Seite */
+const LANGS = [
+  { lang: 'de', src: 'docs/anleitung.md', out: 'public/anleitung.html', title: 'Anleitung', app: 'osVAC neo Baukasten', sub: 'BAUKASTEN', toc: 'Inhalt', up: 'nach oben', big: 'Bild groß', close: 'Schließen', other: { href: './manual.html', text: 'English', lang: 'en' } },
+  { lang: 'en', src: 'docs/manual.md', out: 'public/manual.html', title: 'Manual', app: 'osVAC neo Kit', sub: 'KIT', toc: 'Contents', up: 'back to top', big: 'Large image', close: 'Close', other: { href: './anleitung.html', text: 'Deutsch', lang: 'de' } },
+];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export function slug(s: string) {
@@ -58,11 +63,14 @@ function figure(alt: string, src: string, small: boolean) {
   return `<figure${small ? ' class="small"' : ''}><a href="${src}" class="zoom"><img src="${src}"${wh} alt="${esc(alt)}" loading="lazy"></a>${alt ? `<figcaption>${inline(alt)}</figcaption>` : ''}</figure>`;
 }
 
+for (const L of LANGS) {
+const SRC = L.src;
+const OUT = L.out;
 const md = readFileSync(SRC, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 const lines = md.split('\n');
 const toc: { level: number; id: string; text: string }[] = [];
 const used = new Set<string>();
-let title = 'Anleitung';
+let title = L.title;
 const out: string[] = [];
 let list: 'ul' | 'ol' | null = null;
 let para: string[] = [];
@@ -80,8 +88,8 @@ const flushList = () => {
 const flushQuote = () => {
   if (!quote.length) return;
   const text = quote.join(' ');
-  const m = /^(Tipp|Achtung|Hinweis):\s*/.exec(text);
-  const cls = m?.[1] === 'Achtung' ? 'warn' : 'tip';
+  const m = /^(Tipp|Achtung|Hinweis|Tip|Caution|Note):\s*/.exec(text);
+  const cls = m?.[1] === 'Achtung' || m?.[1] === 'Caution' ? 'warn' : 'tip';
   out.push(`<div class="box ${cls}">${m ? `<strong>${m[1]}:</strong> ` : ''}${inline(text.slice(m ? m[0].length : 0))}</div>`);
   quote = [];
 };
@@ -113,7 +121,7 @@ for (const [idx, raw] of lines.entries()) {
     used.add(id);
     toc.push({ level, id, text: m[2] });
     if (level === 2) {
-      if (inSection) out.push('<p class="up"><a href="#oben">nach oben</a></p></section>');
+      if (inSection) out.push(`<p class="up"><a href="#oben">${L.up}</a></p></section>`);
       out.push(`<section><h2 id="${id}">${inline(m[2])}</h2>`);
       inSection = true;
     } else out.push(`<h3 id="${id}">${inline(m[2])}</h3>`);
@@ -162,9 +170,9 @@ for (const [idx, raw] of lines.entries()) {
   para.push(line.trim());
 }
 flush();
-if (inSection) out.push('<p class="up"><a href="#oben">nach oben</a></p></section>');
+if (inSection) out.push(`<p class="up"><a href="#oben">${L.up}</a></p></section>`);
 
-const tocHtml = `<nav class="toc" id="inhalt" aria-label="Inhalt"><p class="toc-title">Inhalt</p><ol>${toc
+const tocHtml = `<nav class="toc" id="inhalt" aria-label="${L.toc}"><p class="toc-title">${L.toc}</p><ol>${toc
   .map((t, i) => {
     const next = toc[i + 1];
     const open = t.level === 2 && next?.level === 3 ? '<ol>' : '';
@@ -174,9 +182,9 @@ const tocHtml = `<nav class="toc" id="inhalt" aria-label="Inhalt"><p class="toc-
   .join('')}</ol></nav>`;
 
 const page = `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} – osVAC neo Baukasten</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
-<!-- erzeugt aus docs/anleitung.md mit „npm run docs“, nicht von Hand ändern -->
+<html lang="${L.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)} – ${L.app}</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<!-- erzeugt aus ${SRC} mit „npm run docs“, nicht von Hand ändern -->
 <script>try{if(localStorage.getItem('osvacneo-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <style>
 ${readFileSync('public/lizenzen.html', 'utf8').match(/@font-face[^\n]*\n/g)!.join('')}:root{--fg:#333;--bg:#f5f7f8;--card:#fff;--line:#e1e5e8;--grey:#6b7378;--link:#1d86c2;--red:#ff4136;--tip:#e9f5fc;--tip-l:#28a3e5;--warn:#fdf6dc;--warn-l:#e8b400}
@@ -184,7 +192,9 @@ html[data-theme=dark]{color-scheme:dark;--fg:#e3e7ea;--bg:#14181b;--card:#1d2226
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;font-family:Poppins,system-ui,sans-serif;color:var(--fg);background:var(--bg);line-height:1.6;font-size:16px}
-header{height:64px;display:flex;align-items:center;padding:0 36px;background:#333}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:#333}
+.other-lang{color:#fff;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:6px 14px;text-decoration:none}
+.other-lang:hover{border-color:#fff}
 html[data-theme=dark] header{background:#0c0f11;border-bottom:1px solid var(--line)}
 .wordmark{margin:0;display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap}
 .wm-logo{display:block;width:34px;height:34px} .wm-text{display:flex;flex-direction:column;line-height:1}
@@ -222,7 +232,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 .lead{font-size:17px;color:var(--grey)}
 @media (max-width:900px){.wrap{grid-template-columns:1fr;gap:18px;padding:16px 14px 60px}.toc{position:static;max-height:none}section{padding:18px 16px 8px}header{padding:0 16px}}
 </style></head><body>
-<header id="oben"><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">BAUKASTEN</span></span></p></header>
+<header id="oben"><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">${L.sub}</span></span></p><a class="other-lang" href="${L.other.href}" hreflang="${L.other.lang}" lang="${L.other.lang}">${L.other.text}</a></header>
 <div class="wrap">${tocHtml}<main>
 ${out.join('\n').replace('\u0001TOC\u0001', '')}
 </main></div>
@@ -235,8 +245,8 @@ ${out.join('\n').replace('\u0001TOC\u0001', '')}
     var a=e.target.closest&&e.target.closest('a.zoom');if(!a)return;
     e.preventDefault();close();
     var img=a.querySelector('img'),cap=a.parentElement.querySelector('figcaption');
-    box=document.createElement('div');box.className='lightbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Bild groß');
-    box.innerHTML='<button type="button" aria-label="Schließen">×</button><img alt=""><p></p>';
+    box=document.createElement('div');box.className='lightbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','${L.big}');
+    box.innerHTML='<button type="button" aria-label="${L.close}">×</button><img alt=""><p></p>';
     box.querySelector('img').src=a.getAttribute('href');box.querySelector('img').alt=img.alt;
     box.querySelector('p').textContent=cap?cap.textContent:'';
     box.addEventListener('click',close);document.body.appendChild(box);box.querySelector('button').focus();
@@ -270,4 +280,5 @@ console.log(`${OUT}: ${toc.filter((t) => t.level === 2).length} Kapitel, ${toc.l
 if (missing.length) {
   console.log('Bilder fehlen:', missing.join(', '));
   process.exitCode = 1;
+}
 }
