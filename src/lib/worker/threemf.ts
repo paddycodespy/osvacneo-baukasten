@@ -4,7 +4,8 @@
  * als zusammengehörendes Teil laden.
  */
 import { zipSync, strToU8 } from 'fflate';
-import { CREDIT, CHANGES, CREATOR, LICENSE_NAME, LICENSE_URL } from '../credits';
+import { credit, changes, creator, appName, LICENSE_NAME, licenseUrl } from '../credits';
+import { t, getLang } from '../i18n';
 
 export interface MeshPart {
   name: string;
@@ -80,11 +81,11 @@ export function build3MF(parts: MeshPart[], title: string, groupNames?: string[]
   });
 
   const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+<model unit="millimeter" xml:lang="${getLang() === 'en' ? 'en-GB' : 'de-DE'}" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
 <metadata name="Title">${esc(title)}</metadata>
-<metadata name="Designer">${esc(CREATOR)}</metadata>
-<metadata name="Description">${esc(CREDIT)} ${esc(CHANGES)} Erzeugt mit dem osVAC neo Baukasten.</metadata>
-<metadata name="LicenseTerms">${LICENSE_NAME} ${LICENSE_URL}</metadata>
+<metadata name="Designer">${esc(creator())}</metadata>
+<metadata name="Description">${esc(credit())} ${esc(changes())} ${esc(t(`Erzeugt mit dem ${appName()}.`, `Created with the ${appName()}.`))}</metadata>
+<metadata name="LicenseTerms">${LICENSE_NAME} ${licenseUrl()}</metadata>
 <resources>${objects}</resources>
 <build>${items}</build>
 </model>`;

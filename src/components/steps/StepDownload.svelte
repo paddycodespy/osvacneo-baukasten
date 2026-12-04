@@ -6,7 +6,7 @@
   import { freeSummary } from '../../lib/osvac/freeform';
   import { gateName } from '../../lib/osvac/gate';
   import { magnetName } from '../../lib/osvac/magnet';
-  import { CHANGES } from '../../lib/credits';
+  import { changes } from '../../lib/credits';
   import HelpToggle from '../HelpToggle.svelte';
   import HelpText from '../HelpText.svelte';
   import SealFigure from '../SealFigure.svelte';
@@ -321,7 +321,7 @@
 {/if}
 <div class="license">
   <p class="credit">Basiert auf <a href="https://osvacneo.de" target="_blank" rel="noopener noreferrer" title="osvacneo.de öffnen">osVAC neo</a> von Ludo Kerz,<br />ursprünglich entstanden im Hobbyhimmel Stuttgart.</p>
-  <p>{CHANGES}</p>
+  <p>{changes()}</p>
   <p>
     Lizenz: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a><br />
     Weitergabe mit Namensnennung, nicht kommerziell, unter gleichen Bedingungen. Das gilt auch für die erzeugten Dateien.

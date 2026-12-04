@@ -4,11 +4,12 @@
  * Mehrere dieser Worker bilden einen Pool (siehe ../cad.ts); jeder baut einzelne Körper eines Adapters
  * und hält sie in einem Zwischenspeicher, damit unveränderte Teile nicht neu berechnet werden.
  */
+import { setLang } from '../i18n';
 import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
 import { setOC, getOC, makeCompound, measureVolume, measureArea, deserializeShape, type Shape3D } from 'replicad';
 import { threadNetVolumeFactor } from '../osvac/thread';
-import { CREDIT, CHANGES, CREATOR, LICENSE_NAME, LICENSE_URL } from '../credits';
+import { credit, changes, creator, appName, LICENSE_NAME, licenseUrl } from '../credits';
 import { deriveParams } from '../osvac/params';
 import { initFont } from '../osvac/text';
 import { kindById } from '../osvac/catalog';
@@ -16,7 +17,8 @@ import { meshTolerance } from './threemf';
 import { clipperReady } from '../osvac/contour';
 import type { Part } from '../osvac/assemblies';
 import type { PartRef, WorkerRequest, WorkerReply } from './protocol';
-import { UserError, GENERIC_ERROR, partLabel, partNotes } from '../errors';
+import { UserError, genericError, partLabel, partNotes } from '../errors';
+import { t } from '../i18n';
 
 let ready: Promise<void> | null = null;
 
@@ -35,8 +37,8 @@ async function stepWithCredits(blob: Blob, name: string) {
   const text = await blob.text();
   const ts = /FILE_NAME\([^,]*,'([^']*)'/.exec(text)?.[1] ?? '';
   const head =
-    `FILE_DESCRIPTION((${[name, CREDIT, CHANGES, `Lizenz: ${LICENSE_NAME} ${LICENSE_URL}`].map(stepStr).join(',')}),'2;1');\n` +
-    `FILE_NAME(${stepStr(name)},${stepStr(ts)},(${stepStr(CREATOR)}),(${stepStr('')}),'Open CASCADE','osVAC neo Baukasten','');\n`;
+    `FILE_DESCRIPTION((${[name, credit(), changes(), `${t('Lizenz', 'Licence')}: ${LICENSE_NAME} ${licenseUrl()}`].map(stepStr).join(',')}),'2;1');\n` +
+    `FILE_NAME(${stepStr(name)},${stepStr(ts)},(${stepStr(creator())}),(${stepStr('')}),'Open CASCADE',${stepStr(appName())},'');\n`;
   const i = text.indexOf('FILE_DESCRIPTION(');
   const j = text.indexOf('FILE_SCHEMA(');
   return new Blob([i >= 0 && j > i ? text.slice(0, i) + head + text.slice(j) : text], { type: 'application/step' });
@@ -171,7 +173,7 @@ async function getPart(r: PartRef) {
     }
   }
   // Meldung, falls dieser Körper nicht entsteht: bei Bausteinen mit Namen, sonst allgemein
-  const failed = () => new UserError(`${partLabel(q.name)} ließ sich mit diesen Maßen nicht berechnen. Bitte ein Maß etwas ändern.`);
+  const failed = () => new UserError(t(`${partLabel(q.name)} ließ sich mit diesen Maßen nicht berechnen. Bitte ein Maß etwas ändern.`, `${partLabel(q.name)} could not be calculated with these dimensions. Please change a dimension slightly.`));
   let shape: Shape3D;
   partNotes.length = 0;
   try {
@@ -214,6 +216,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     }
     await ready;
     await clipperReady;
+    if ('lang' in msg && msg.lang) setLang(msg.lang);
     if (msg.type === 'part') {
       const t0 = performance.now();
       const { q, shape, volume, area, zMin, notes } = await getPart(msg);
@@ -258,6 +261,6 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     const id = 'id' in msg ? msg.id : -1;
     // technische Fehler (z. B. WebAssembly-Ausnahmen) nur in der Konsole, in der Oberfläche ein verständlicher Satz
     if (!(e instanceof UserError)) console.error('[CAD-Worker]', e);
-    post({ type: 'error', id, message: e instanceof UserError ? e.message : GENERIC_ERROR, user: e instanceof UserError });
+    post({ type: 'error', id, message: e instanceof UserError ? e.message : genericError(), user: e instanceof UserError });
   }
 };

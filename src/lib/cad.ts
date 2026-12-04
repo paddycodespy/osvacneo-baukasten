@@ -4,11 +4,13 @@
  * freien Worker gegeben – die teuren zuerst –, sodass mehrere Prozessorkerne gleichzeitig rechnen.
  * Jeder Worker hält fertige Körper vor; ein Auftrag geht bevorzugt an den Worker, der den Körper schon kennt.
  */
+import { getLang } from './i18n';
 import CadWorker from './worker/cad.worker?worker';
 import MeasureWorker from './worker/measure.worker?worker';
 import type { UnionMeasures } from './unionMeasure';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
-import { STL_HEADER } from './credits';
+import { stlHeader } from './credits';
+import { exportName } from './partnames';
 import type { BuildRequest, ExportFormat, MeshBody, WorkerReply, WorkerRequest, PartRef } from './worker/protocol';
 import type { OsvacInput } from './osvac/params';
 import { deriveParams } from './osvac/params';
@@ -169,7 +171,7 @@ function partsOf(req: BuildRequest): Part[] {
   return parts;
 }
 
-const ref = (req: BuildRequest, index: number): PartRef => ({ kind: req.kind, input: req.input, options: req.options, index });
+const ref = (req: BuildRequest, index: number): PartRef => ({ kind: req.kind, input: req.input, options: req.options, index, lang: getLang() });
 
 /** Namen der Körper einer Berechnung (ohne etwas zu bauen) */
 export const partNames = (req: BuildRequest) => partsOf(req).map((q) => q.name);
@@ -264,7 +266,8 @@ function stlBlob(meshes: { vertices: Float32Array; triangles: Uint32Array }[]): 
   const buf = new ArrayBuffer(84 + n * 50);
   const dv = new DataView(buf);
   // Kopf (80 Byte): Urheber und Lizenz, da STL sonst keine Angaben tragen kann
-  for (let i = 0; i < Math.min(80, STL_HEADER.length); i++) dv.setUint8(i, STL_HEADER.charCodeAt(i));
+  const head = stlHeader();
+  for (let i = 0; i < Math.min(80, head.length); i++) dv.setUint8(i, head.charCodeAt(i));
   dv.setUint32(80, n, true);
   let o = 84;
   for (const { vertices: v, triangles: t } of meshes) {
@@ -357,7 +360,7 @@ export async function exportPlate(items: PlateItem[], format: ExportFormat, file
     const k = objKey(x);
     if (objectIds.has(k)) continue;
     objectIds.set(k, objectNames.length);
-    objectNames.push(x.q.object ? `${x.item.label} · ${x.q.object}` : x.item.label);
+    objectNames.push(x.q.object ? `${x.item.label} · ${exportName(x.q.object)}` : x.item.label);
   }
   let blob: Blob;
   if (format === 'step') {
@@ -370,7 +373,7 @@ export async function exportPlate(items: PlateItem[], format: ExportFormat, file
       format === 'stl'
         ? stlBlob(meshes)
         : build3MF(
-            meshes.map((m, k) => ({ name: jobs[k].q.name, group: objectIds.get(objKey(jobs[k]))!, vertices: m.vertices, triangles: m.triangles })),
+            meshes.map((m, k) => ({ name: exportName(jobs[k].q.name), group: objectIds.get(objKey(jobs[k]))!, vertices: m.vertices, triangles: m.triangles })),
             fileName,
             objectNames,
           );

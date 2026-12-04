@@ -3,6 +3,7 @@
  * Die Schritt-Komponenten lesen und ändern diesen Zustand direkt; App.svelte kümmert sich um Vorschau und Berechnung.
  * Der Stand wird im Browser gespeichert und beim nächsten Start wiederhergestellt.
  */
+import { t, getLang } from './i18n';
 import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
 import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
@@ -24,10 +25,10 @@ import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout
 import { DEFAULT_MAGNET, MAGNET_LIMITS, MAGNET_SIZES, MAG, PORT_D, magnetLayout, magnetName, type MagnetSpec, type MagnetSize, type MagnetPort, type MagnetHose } from './osvac/magnet';
 import { DEFAULT_GATE, GATE_GAP, snapPlateGap, MOUNT_LABELS, ORIENT_LABELS, WALL_MORE, gateLayout, gateName, type GateSpec, type GateMount, type GateOrient } from './osvac/gate';
 
-export const FORMATS: { id: ExportFormat; label: string; hint: string }[] = [
-  { id: '3mf', label: '3MF', hint: 'Empfohlen für Bambu Studio, PrusaSlicer, Orca, Cura' },
-  { id: 'stl', label: 'STL', hint: 'Funktioniert mit jedem Slicer' },
-  { id: 'step', label: 'STEP', hint: 'Exaktes CAD-Modell zum Weiterkonstruieren' },
+export const FORMATS: { id: ExportFormat; label: string; readonly hint: string }[] = [
+  { id: '3mf', label: '3MF', get hint() { return t('Empfohlen für Bambu Studio, PrusaSlicer, Orca, Cura', 'Recommended for Bambu Studio, PrusaSlicer, Orca, Cura'); } },
+  { id: 'stl', label: 'STL', get hint() { return t('Funktioniert mit jedem Slicer', 'Works with any slicer'); } },
+  { id: 'step', label: 'STEP', get hint() { return t('Exaktes CAD-Modell zum Weiterkonstruieren', 'Exact CAD model for further design work'); } },
 ];
 
 /** Startwerte (auf diese setzt „Zurücksetzen“ zurück) */
@@ -64,10 +65,17 @@ export type Machine = typeof MACHINE_DEFAULT;
 const MACHINE_KEYS = ['dOpen', 'dDepth', 'length', 'wall', 'allowance', 'holes', 'transition', 'ribs', 'slots'] as const;
 const MACHINE_FLAGS: readonly string[] = ['holes', 'ribs', 'slots'];
 
-export const LABELS: Record<DiameterKey, { name: string; word: string; letter: 'F' | 'M' | 'H'; hint: string; presets: number[] }> = {
-  femaleDiameterInner: { name: 'Kupplung (F)', word: 'Kupplung', letter: 'F', hint: 'Innendurchmesser der Bajonett-Kupplung', presets: [25, 32, 36, 40, 50] },
-  maleDiameterInner: { name: 'Stecker (M)', word: 'Stecker', letter: 'M', hint: 'Innendurchmesser des Steckers', presets: [25, 32, 36, 40, 50] },
-  hoseDiameterInner: { name: 'Schlauch (H)', word: 'Schlauch', letter: 'H', hint: 'Innendurchmesser des Schlauchs', presets: [27, 32, 36, 40, 50] },
+export const LABELS: Record<DiameterKey, { readonly name: string; readonly word: string; letter: 'F' | 'M' | 'H'; readonly hint: string; presets: number[] }> = {
+  femaleDiameterInner: { get name() { return t('Kupplung (F)', 'Coupling (F)'); }, get word() { return t('Kupplung', 'Coupling'); }, letter: 'F', get hint() { return t('Innendurchmesser der Bajonett-Kupplung', 'Inner diameter of the bayonet coupling'); }, presets: [25, 32, 36, 40, 50] },
+  maleDiameterInner: { get name() { return t('Stecker (M)', 'Plug (M)'); }, get word() { return t('Stecker', 'Plug'); }, letter: 'M', get hint() { return t('Innendurchmesser des Steckers', 'Inner diameter of the plug'); }, presets: [25, 32, 36, 40, 50] },
+  hoseDiameterInner: { get name() { return t('Schlauch (H)', 'Hose (H)'); }, get word() { return t('Schlauch', 'Hose'); }, letter: 'H', get hint() { return t('Innendurchmesser des Schlauchs', 'Inner diameter of the hose'); }, presets: [27, 32, 36, 40, 50] },
+};
+
+/** Beschriftung der Zahlenfelder beim Stutzen (auch in Meldungen „… auf … setzen“, die das Feld markieren) */
+export const MF = {
+  depth: () => t('Tiefe (Steckweg)', 'Depth (insertion)'),
+  wall: () => t('Wandstärke', 'Wall thickness'),
+  transition: () => t('Übergangslänge', 'Transition length'),
 };
 
 /** todo: es fehlt noch eine Eingabe (z. B. Kontur), daher wird nicht gerechnet */
@@ -75,7 +83,8 @@ export type Status = 'start' | 'preview' | 'detail' | 'ready' | 'error' | 'todo'
 /** where: wo die Datei liegt (voller Pfad im Programm, „Ordner/Name“ im Browser), '' = normaler Download */
 export type FileEntry = { fileName: string; url: string; size: number; key: string; where: string };
 
-export const fmt = (v: number, d = 1) => v.toLocaleString('de-DE', { maximumFractionDigits: d });
+/** Zahl für die Oberfläche: Komma (Deutsch) bzw. Punkt (Englisch) */
+export const fmt = (v: number, d = 1) => v.toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: d });
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 // alter Name bleibt, damit gespeicherte Stände nach Umbenennungen erhalten bleiben
@@ -139,8 +148,8 @@ class AppState {
    */
   get freeModified(): boolean {
     const k = specKey($state.snapshot(this.freeState));
-    const t = TEMPLATES.find((x) => x.id === this.freeTemplate);
-    return t ? k !== specKey(t.make()) : k !== this.freeRef;
+    const tpl = TEMPLATES.find((x) => x.id === this.freeTemplate);
+    return tpl ? k !== specKey(tpl.make()) : k !== this.freeRef;
   }
   /** Düsenart wählen: setzt deren Maße (Anschluss, Wand und Extras bleiben) */
   setNozzleKind(id: NozzleSpec['kind']) {
@@ -180,15 +189,18 @@ class AppState {
     const s = this.holder, W = this.input.generalMaterialWidth;
     if (s.type === 'quiver') {
       const q = quiverLayout(s);
-      return `Wandplatte ${fmt(q.width, 0)} × ${fmt(q.H, 0)} mm, ${fmt(q.depth, 0)} mm tief`;
+      return t(`Wandplatte ${fmt(q.width, 0)} × ${fmt(q.H, 0)} mm, ${fmt(q.depth, 0)} mm tief`, `Wall plate ${fmt(q.width, 0)} × ${fmt(q.H, 0)} mm, ${fmt(q.depth, 0)} mm deep`);
     }
     if (s.type === 'hook') {
       const h = hookLayout(s);
-      return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Arm ${fmt(h.A, 0)} mm stark, Platte ${fmt(h.plateH, 0)} mm hoch`;
+      return t(
+        `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Arm ${fmt(h.A, 0)} mm stark, Platte ${fmt(h.plateH, 0)} mm hoch`,
+        `${fmt(h.depth, 0)} mm from the wall, rest ${fmt(h.reach, 0)} mm long, arm ${fmt(h.A, 0)} mm thick, plate ${fmt(h.plateH, 0)} mm high`,
+      );
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
     const L = dockLayout(s.count, d / 2 + W + 1.5, s.space);
-    return `Wandplatte ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} Schrauben`;
+    return t(`Wandplatte ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} Schrauben`, `Wall plate ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} screws`);
   });
   /** Magnet-Schnellkupplung Ø100 */
   magnet = $state<MagnetSpec>(freshMagnet());
@@ -235,7 +247,22 @@ class AppState {
   /** Probestücke zu den Teilen des aktuellen Adapters (Kasten im Download-Schritt) */
   probes = $state<ProbeRef[]>([]);
   /** Freiform: Teil liegt tiefer als das Ende auf dem Druckbett (so nicht druckbar) */
-  layoutError = $state('');
+  layoutBelow = $state<{ below: number; split: boolean } | null>(null);
+  layoutError = $derived.by(() => {
+    const L = this.layoutBelow;
+    if (!L || L.below <= 0.3) return '';
+    const mm = fmt(L.below, 0);
+    if (L.split)
+      return t(
+        `Ein Teil des Adapters liegt ${mm} mm tiefer als das Ende, auf dem es steht (mit Schieber steht das Teil mit A auf Anschluss A, das Teil mit B auf Ende B). So lässt es sich nicht drucken. Bitte einen Bogen oder Abzweig in eine andere Richtung zeigen lassen.`,
+        `Part of the adapter lies ${mm} mm lower than the end it stands on (with a blast gate, the part with A stands on connection A, the part with B on end B). It can't be printed like this. Please point a bend or branch in another direction.`,
+      );
+    const end = this.free.bed === 'B' ? t('Ende B', 'end B') : t('Anschluss A', 'connection A');
+    return t(
+      `Ein Teil des Adapters liegt ${mm} mm tiefer als ${end}. So liegt das Ende nicht auf dem Druckbett und der Adapter lässt sich nicht drucken. Bitte das andere Ende nach unten legen oder einen Bogen oder Abzweig in eine andere Richtung zeigen lassen.`,
+      `Part of the adapter lies ${mm} mm lower than ${end}. The end then doesn't sit on the print bed and the adapter can't be printed. Please put the other end down or point a bend or branch in another direction.`,
+    );
+  });
 
   // ---------------------------------------------------------------- Export
   activeFormat = $state<ExportFormat>('3mf');
@@ -283,7 +310,12 @@ class AppState {
 
   // ---------------------------------------------------------------- abgeleitet
   kind = $derived(kindById(this.kindId));
-  steps = $derived(this.kind.magnet ? (['Verbindung', 'Teile', 'Passung', 'Download'] as const) : this.kind.bleed ? (['Verbindung', 'Größen', 'Passung', 'Download'] as const) : this.kind.nozzle ? (['Verbindung', 'Düse', 'Passung', 'Download'] as const) : this.kind.freeform ? (['Verbindung', 'Aufbau', 'Passung', 'Download'] as const) : this.kind.holder ? (['Verbindung', 'Halter', 'Passung', 'Download'] as const) : (['Verbindung', 'Größen', 'Passung', 'Download'] as const));
+  steps = $derived([
+    t('Verbindung', 'Connection'),
+    this.kind.magnet ? t('Teile', 'Parts') : this.kind.nozzle ? t('Düse', 'Nozzle') : this.kind.freeform ? t('Aufbau', 'Layout') : this.kind.holder ? t('Halter', 'Holder') : t('Größen', 'Sizes'),
+    t('Passung', 'Fit'),
+    'Download',
+  ]);
   lastStep = $derived(this.steps.length - 1);
   /** Prüfung des Freiform-Aufbaus (reine Rechnung, ohne CAD-Kern) */
   /** Clipper für eigene Konturen geladen (siehe contour.ts); bis dahin gilt die Planung nur vorläufig */
@@ -304,10 +336,13 @@ class AppState {
   magnetIssue = $derived.by(() => {
     const L = this.magnetPlateInfo;
     if (!L || L.fits || !this.magnet.coupling) return '';
-    const what = this.kind.magnetOsvac ? 'Anschlüsse' : 'Schläuche';
+    const what = this.kind.magnetOsvac ? t('Anschlüsse', 'connections') : t('Schläuche', 'hoses');
     return L.list.length > 1
-      ? `Die beiden ${what} passen nicht mit genug Abstand nebeneinander auf die Platte (${fmt(L.width, 0)} mm breit, höchstens ${2 * MAG.flangeR} mm). Bitte einen kleineren Durchmesser wählen.`
-      : `Der Anschluss ist zu groß für die Platte. Bitte einen kleineren Durchmesser wählen.`;
+      ? t(
+          `Die beiden ${what} passen nicht mit genug Abstand nebeneinander auf die Platte (${fmt(L.width, 0)} mm breit, höchstens ${2 * MAG.flangeR} mm). Bitte einen kleineren Durchmesser wählen.`,
+          `The two ${what} don't fit side by side on the plate with enough spacing (${fmt(L.width, 0)} mm wide, at most ${2 * MAG.flangeR} mm). Please choose a smaller diameter.`,
+        )
+      : t('Der Anschluss ist zu groß für die Platte. Bitte einen kleineren Durchmesser wählen.', 'The connection is too large for the plate. Please choose a smaller diameter.');
   });
   /** Download gesperrt, solange der Adapter einen Fehler hat (Berechnung gescheitert oder Aufbau fehlerhaft) */
   blocked = $derived(this.status === 'error' || this.freeIssues.some((x) => x.level === 'error') || this.nozzleIssues.some((x) => x.level === 'error') || !!this.layoutError || (this.kind.magnet && !!this.magnetIssue));
@@ -338,8 +373,8 @@ class AppState {
     };
   });
   pipeRows = $derived([
-    { label: 'innen', a: this.pipe.d1Inner, b: this.pipe.d2Inner },
-    { label: 'außen', a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
+    { label: t('innen', 'inside'), a: this.pipe.d1Inner, b: this.pipe.d2Inner },
+    { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
     ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : {}),
@@ -355,28 +390,28 @@ class AppState {
     const i = this.input;
     const extra: string[] = [];
     if (this.kind.gate) {
-      if (this.gate.pipeGap !== DEFAULT_GATE.pipeGap) extra.push(`Spiel ${fmt(this.gate.pipeGap, 2)}`);
-      if (this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`Platte ${fmt(this.gate.plateGap, 2)}`);
+      if (this.gate.pipeGap !== DEFAULT_GATE.pipeGap) extra.push(`${t('Spiel', 'Clearance')} ${fmt(this.gate.pipeGap, 2)}`);
+      if (this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`${t('Platte', 'Plate')} ${fmt(this.gate.plateGap, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
     if (this.kind.holder && !this.holderDock) return this.baseName;
     if (this.kind.magnet) {
-      if (this.magnet.pipeGap !== DEFAULT_MAGNET.pipeGap && this.magnet.adapter) extra.push(`Stutzen ${fmt(this.magnet.pipeGap, 2)}`);
-      if (this.magnet.fitGap !== DEFAULT_MAGNET.fitGap && this.magnet.coupling) extra.push(`Bund ${fmt(this.magnet.fitGap, 2)}`);
-      if (this.magnet.depth !== DEFAULT_MAGNET.depth && this.magnet.adapter) extra.push(`Tiefe ${fmt(this.magnet.depth)}`);
-      if (this.magnetPlate && this.magnet.coupling && this.kind.magnetOsvac && i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`Spiel ${fmt(i.maleFemaleGapSize, 2)}`);
-      if (this.magnetPlate && this.magnet.coupling && !this.kind.magnetOsvac && i.slipRingGapSize !== START_INPUT.slipRingGapSize) extra.push(`Drehring ${fmt(i.slipRingGapSize, 2)}`);
+      if (this.magnet.pipeGap !== DEFAULT_MAGNET.pipeGap && this.magnet.adapter) extra.push(`${t('Stutzen', 'Port')} ${fmt(this.magnet.pipeGap, 2)}`);
+      if (this.magnet.fitGap !== DEFAULT_MAGNET.fitGap && this.magnet.coupling) extra.push(`${t('Bund', 'Collar')} ${fmt(this.magnet.fitGap, 2)}`);
+      if (this.magnet.depth !== DEFAULT_MAGNET.depth && this.magnet.adapter) extra.push(`${t('Tiefe', 'Depth')} ${fmt(this.magnet.depth)}`);
+      if (this.magnetPlate && this.magnet.coupling && this.kind.magnetOsvac && i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`${t('Spiel', 'Clearance')} ${fmt(i.maleFemaleGapSize, 2)}`);
+      if (this.magnetPlate && this.magnet.coupling && !this.kind.magnetOsvac && i.slipRingGapSize !== START_INPUT.slipRingGapSize) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
-    if (i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`Spiel ${fmt(i.maleFemaleGapSize, 2)}`);
-    if (this.hasSwivel && this.hoseHand === 'right') extra.push('Rechtsgewinde');
-    if (this.hasSwivel && !this.swivelPrint) extra.push('Drehring wie Original');
-    if (this.hasSwivel && i.slipRingGapSize !== this.swivelDefault) extra.push(`Drehring ${fmt(i.slipRingGapSize, 2)}`);
-    if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`Wand ${i.generalMaterialWidth} mm`);
-    if (this.kind.machine && this.machine.ribs) extra.push('Rippen');
-    if (this.kind.machine && this.machine.slots && this.machine.mode === 'over') extra.push('Schlitze');
+    if (i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`${t('Spiel', 'Clearance')} ${fmt(i.maleFemaleGapSize, 2)}`);
+    if (this.hasSwivel && this.hoseHand === 'right') extra.push(t('Rechtsgewinde', 'Right-hand thread'));
+    if (this.hasSwivel && !this.swivelPrint) extra.push(t('Drehring wie Original', 'Swivel as original'));
+    if (this.hasSwivel && i.slipRingGapSize !== this.swivelDefault) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
+    if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`${t('Wand', 'Wall')} ${fmt(i.generalMaterialWidth)} mm`);
+    if (this.kind.machine && this.machine.ribs) extra.push(t('Rippen', 'Ribs'));
+    if (this.kind.machine && this.machine.slots && this.machine.mode === 'over') extra.push(t('Schlitze', 'Slots'));
     // Freiform: Spiel der Schieberplatte und am Nebenluft-Ring, wenn nicht Standard
-    if (this.freeHasGate && (this.free.gateGap ?? GATE_GAP) !== GATE_GAP) extra.push(`Platte ${fmt(this.free.gateGap ?? GATE_GAP, 2)}`);
+    if (this.freeHasGate && (this.free.gateGap ?? GATE_GAP) !== GATE_GAP) extra.push(`${t('Platte', 'Plate')} ${fmt(this.free.gateGap ?? GATE_GAP, 2)}`);
     if (this.hasBleed && this.bleedGap !== BLEED.gap) extra.push(`Ring ${fmt(this.bleedGap, 2)}`);
     return [this.baseName, ...extra].join(' ');
   });
@@ -386,11 +421,11 @@ class AppState {
     if (k.gate) return gateName(this.gate).code;
     if (k.magnet) return magnetName(this.magnet, !!k.magnetOsvac).code;
     // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
-    if (k.bleed) return this.baseName.replace('osVAC neo Nebenluft ', '');
+    if (k.bleed) return this.baseName.replace(/^osVAC neo (Nebenluft|Kit Air bleed) /, '');
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
-    return this.baseName.replace('osVAC neo ', '');
+    return this.baseName.replace(/^osVAC neo (Kit )?/, '');
   });
 
   /**
@@ -414,32 +449,39 @@ class AppState {
     const w: { text: string; fixes?: { label: string; fields: string[]; set: () => void }[] }[] = [];
     if (!this.kind.machine) return w;
     const m = this.machine, pipe = this.pipe;
-    const f = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
-    const depth = (v: number) => ({ label: `Tiefe auf ${v} mm setzen`, fields: ['Tiefe (Steckweg)'], set: () => void (this.machine.length = v) });
+    const f = (v: number) => fmt(v, 1);
+    const depth = (v: number) => ({ label: t(`Tiefe auf ${v} mm setzen`, `Set depth to ${v} mm`), fields: [MF.depth()], set: () => void (this.machine.length = v) });
     if (m.mode === 'over' && m.dDepth < m.dOpen - 0.05)
-      w.push({ text: 'Hinten ist der Stutzen dünner als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht drauf. Bitte nachmessen.' });
+      w.push({ text: t('Hinten ist der Stutzen dünner als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht drauf. Bitte nachmessen.', 'The port is thinner at the back than at the front. That is unusual; the adapter would not go on like this. Please measure again.') });
     if (m.mode === 'into' && m.dDepth > m.dOpen + 0.05)
-      w.push({ text: 'Innen ist die Öffnung weiter als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht hinein. Bitte nachmessen.' });
-    if (Math.abs(m.dOpen - m.dDepth) > 8) w.push({ text: 'Vorne und in der Tiefe unterscheiden sich um mehr als 8 mm. Bitte nachmessen.' });
+      w.push({ text: t('Innen ist die Öffnung weiter als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht hinein. Bitte nachmessen.', 'The opening is wider inside than at the front. That is unusual; the adapter would not go in like this. Please measure again.') });
+    if (Math.abs(m.dOpen - m.dDepth) > 8) w.push({ text: t('Vorne und in der Tiefe unterscheiden sich um mehr als 8 mm. Bitte nachmessen.', 'Front and depth differ by more than 8 mm. Please measure again.') });
     if (pipe.d1Inner < 8 || pipe.d2Inner < 8) {
       // eingesteckt: dünnere Wand lässt innen mehr Platz (Innen-Ø = Öffnung − Luft − 2 × Wand)
       const wMax = Math.floor(((Math.min(m.dOpen, m.dDepth) - m.allowance - 8) / 2) * 2) / 2;
-      const fix = m.mode === 'into' && wMax >= 2 && wMax < m.wall ? [{ label: `Wandstärke auf ${f(wMax)} mm setzen`, fields: ['Wandstärke'], set: () => void (this.machine.wall = wMax) }] : undefined;
-      w.push({ text: 'Innen bleiben weniger als 8 mm frei. Maße oder Wandstärke prüfen.', fixes: fix });
+      const fix = m.mode === 'into' && wMax >= 2 && wMax < m.wall ? [{ label: t(`Wandstärke auf ${f(wMax)} mm setzen`, `Set wall thickness to ${f(wMax)} mm`), fields: [MF.wall()], set: () => void (this.machine.wall = wMax) }] : undefined;
+      w.push({ text: t('Innen bleiben weniger als 8 mm frei. Maße oder Wandstärke prüfen.', 'Less than 8 mm remains free inside. Check the dimensions or wall thickness.'), fixes: fix });
     } else if (Math.min(pipe.d1Inner, pipe.d2Inner) < 0.5 * (this.kind.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner))
-      w.push({ text: 'Das Rohrteil ist innen weniger als halb so weit wie der Anschluss. Das bremst die Absaugung stark.' });
+      w.push({ text: t('Das Rohrteil ist innen weniger als halb so weit wie der Anschluss. Das bremst die Absaugung stark.', 'The pipe section is less than half as wide inside as the connection. That restricts the suction a lot.') });
     if (this.machineSteep) {
-      const L = this.machineSteep, part = this.kind.id === 'MACHINE_M' ? 'Stecker' : 'Kupplung';
+      const L = this.machineSteep, part = this.kind.id === 'MACHINE_M' ? t('Stecker', 'Plug') : t('Kupplung', 'Coupling');
       w.push({
-        text: `${part} und Rohrteil sind sehr verschieden weit: Das schräge Stück dazwischen ist steiler als 45° und hängt beim Drucken in der Luft. ${L <= 40 ? `Mit ${L} mm Übergangslänge (Feineinstellungen) geht es ohne Stützen.` : 'Selbst mit 40 mm Übergangslänge bleibt es zu steil; dann im Slicer Stützen einschalten.'}`,
-        fixes: L <= 40 ? [{ label: `Übergangslänge auf ${L} mm setzen`, fields: ['Übergangslänge'], set: () => void (this.machine.transition = L) }] : undefined,
+        text: t(
+          `${part} und Rohrteil sind sehr verschieden weit: Das schräge Stück dazwischen ist steiler als 45° und hängt beim Drucken in der Luft. ${L <= 40 ? `Mit ${L} mm Übergangslänge (Feineinstellungen) geht es ohne Stützen.` : 'Selbst mit 40 mm Übergangslänge bleibt es zu steil; dann im Slicer Stützen einschalten.'}`,
+          `${part} and pipe section differ a lot in width: the sloped piece between them is steeper than 45° and overhangs when printing. ${L <= 40 ? `With a transition length of ${L} mm (fine settings) it prints without supports.` : 'Even with a 40 mm transition length it stays too steep; turn on supports in the slicer.'}`,
+        ),
+        fixes: L <= 40 ? [{ label: t(`Übergangslänge auf ${L} mm setzen`, `Set transition length to ${L} mm`), fields: [MF.transition()], set: () => void (this.machine.transition = L) }] : undefined,
       });
     }
-    if (m.length < 10) w.push({ text: `Unter 10 mm Tiefe hält der Adapter kaum ${m.mode === 'over' ? 'auf dem Stutzen' : 'in der Öffnung'}. Ab 10 mm hält er besser.`, fixes: [depth(10)] });
+    if (m.length < 10)
+      w.push({
+        text: t(`Unter 10 mm Tiefe hält der Adapter kaum ${m.mode === 'over' ? 'auf dem Stutzen' : 'in der Öffnung'}. Ab 10 mm hält er besser.`, `With less than 10 mm depth the adapter hardly holds ${m.mode === 'over' ? 'on the port' : 'in the opening'}. From 10 mm it holds better.`),
+        fixes: [depth(10)],
+      });
     if (m.holes && m.length < 12)
       w.push({
-        text: 'Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Tiefe erhöhen oder die Löcher in den Feineinstellungen abwählen.',
-        fixes: [depth(12), { label: 'Schraubenlöcher abwählen', fields: [], set: () => void (this.machine.holes = false) }],
+        text: t('Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Tiefe erhöhen oder die Löcher in den Feineinstellungen abwählen.', 'The screw holes need at least 12 mm depth. Increase the depth or turn off the holes in the fine settings.'),
+        fixes: [depth(12), { label: t('Schraubenlöcher abwählen', 'Turn off screw holes'), fields: [], set: () => void (this.machine.holes = false) }],
       });
     return w;
   });
@@ -455,8 +497,8 @@ class AppState {
   sizeWarnings = $derived(
     this.sizeKeys.flatMap((k) => {
       const v = this.input[k];
-      if (!(v >= 15 && v <= 60)) return [`${LABELS[k].name}: ${fmt(v)} mm liegt außerhalb von 15 bis 60 mm.`];
-      if (!LABELS[k].presets.includes(v)) return [`${LABELS[k].name}: ${fmt(v)} mm ist kein Standardmaß von osVAC neo. Passt nur zu Teilen derselben Größe.`];
+      if (!(v >= 15 && v <= 60)) return [t(`${LABELS[k].name}: ${fmt(v)} mm liegt außerhalb von 15 bis 60 mm.`, `${LABELS[k].name}: ${fmt(v)} mm is outside 15 to 60 mm.`)];
+      if (!LABELS[k].presets.includes(v)) return [t(`${LABELS[k].name}: ${fmt(v)} mm ist kein Standardmaß von osVAC neo. Passt nur zu Teilen derselben Größe.`, `${LABELS[k].name}: ${fmt(v)} mm is not a standard osVAC neo size. Only fits parts of the same size.`)];
       return [];
     }),
   );
@@ -465,27 +507,32 @@ class AppState {
   warnings = $derived.by(() => {
     const w: { text: string; step?: number }[] = [];
     const sizes = (text: string) => w.push({ text, step: 1 });
-    for (const t of this.sizeWarnings) sizes(t);
+    for (const x of this.sizeWarnings) sizes(x);
     for (const x of this.machineWarnings) sizes(x.text);
     if (this.kind.nozzle) for (const x of this.nozzleIssues) sizes(x.text);
     if (this.kind.freeform) {
       for (const x of this.freeIssues) if (!x.todo) sizes(x.text);
-      for (const t of this.buildNotes) sizes(t);
+      for (const x of this.buildNotes) sizes(x);
     }
     // übliche Druckbetten: 220–256 mm Kantenlänge, Bauhöhe ab 250 mm
     if (this.dims && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
-      sizes(`${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`);
+      sizes(
+        t(
+          `${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`,
+          `${this.kind.holder ? 'The part' : 'The adapter'} is ${fmt(this.dims.width, 0)} mm wide and ${fmt(this.dims.height, 0)} mm high. That doesn't fit every printer (many have 220 to 256 mm). Please compare with your print bed.`,
+        ),
+      );
     if (this.kind.gate) {
-      if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`);
+      if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(t(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`, `Pipe: ${fmt(this.gate.d)} mm is outside 15 to 60 mm.`));
       return w;
     }
     if (this.kind.holder && !this.holderDock) return w;
     if (this.kind.magnet) {
       if (this.magnet.adapter && this.magnet.coupling && this.dims && this.dims.width > 220)
-        sizes('Beide Teile zusammen brauchen ein großes Druckbett. Passt es nicht, in „Teile“ nur eines wählen und nacheinander drucken.');
+        sizes(t('Beide Teile zusammen brauchen ein großes Druckbett. Passt es nicht, in „Teile“ nur eines wählen und nacheinander drucken.', 'Both parts together need a large print bed. If it doesn\'t fit, choose only one in "Parts" and print them one after the other.'));
       return w;
     }
-    if (this.input.maleFemaleGapSize < 0.1 || this.input.maleFemaleGapSize > 0.5) w.push({ text: 'Das Spiel liegt außerhalb von 0,1 bis 0,5 mm. Stecker und Kupplung passen dann kaum zusammen.', step: 2 });
+    if (this.input.maleFemaleGapSize < 0.1 || this.input.maleFemaleGapSize > 0.5) w.push({ text: t('Das Spiel liegt außerhalb von 0,1 bis 0,5 mm. Stecker und Kupplung passen dann kaum zusammen.', 'The clearance is outside 0.1 to 0.5 mm. Plug and coupling then hardly fit together.'), step: 2 });
     return w;
   });
 
@@ -505,27 +552,83 @@ class AppState {
   });
 
   helpTexts: Record<string, string> = $derived({
-    helperLabel: 'Beschriftet wie im Original nach dem Teil selbst: Der Halter für Kupplungen ist ein Stecker und trägt „M“ (z. B. M32), der Halter für Stecker ist eine Kupplung und trägt „F“ (z. B. F32).',
-    gap: 'Der Wert gilt für Stecker und Kupplung zusammen. Steckt ein neues Teil in einem älteren mit 0,2 mm, wirkt nur die Hälfte: eingestellte 0,4 mm wirken dann wie 0,3 mm.',
+    helperLabel: t(
+      'Beschriftet wie im Original nach dem Teil selbst: Der Halter für Kupplungen ist ein Stecker und trägt „M“ (z. B. M32), der Halter für Stecker ist eine Kupplung und trägt „F“ (z. B. F32).',
+      'Labelled like the original after the part itself: the holder for couplings is a plug and carries "M" (e.g. M32), the holder for plugs is a coupling and carries "F" (e.g. F32).',
+    ),
+    gap: t(
+      'Der Wert gilt für Stecker und Kupplung zusammen. Steckt ein neues Teil in einem älteren mit 0,2 mm, wirkt nur die Hälfte: eingestellte 0,4 mm wirken dann wie 0,3 mm.',
+      'The value applies to plug and coupling together. If a new part goes into an older one with 0.2 mm, only half takes effect: a setting of 0.4 mm then acts like 0.3 mm.',
+    ),
     swivel: this.swivelPrint
-      ? `Der Drehring wird gleich mitgedruckt. Das Spiel gilt für die beiden senkrechten Dichtflächen; an den Schrägen ist der Spalt 0,15 mm weiter (mindestens 0,45 mm). Ist das Spiel zu klein, klebt er fest; ist es groß, wackelt er und zieht etwas mehr Falschluft. Höchstens ${fmt(this.swivelMax, 2)} mm.`
-      : `Der Drehring wird gleich mitgedruckt. Ist das Spiel zu klein, klebt er fest. Höchstens ${fmt(this.swivelMax, 2)} mm${this.kind.id !== 'MH' ? ` bei ${this.input.generalMaterialWidth} mm Materialstärke, sonst berührt der äußere Ring den Schlauchteil` : ''}.`,
-    swivelStyle: 'Wie im Original: Form von osVAC neo, mit PETG sitzt der Ring nach dem Druck oft fest. Druckoptimiert: eigene Form, bei der nichts flach über einem Spalt hängt. Alle Flächen, die beim Druck nach unten zeigen, sind mindestens 45° steil; frei beginnt nur die schmale Spitze eines Rings, 0,65 mm über dem anderen. Der Ring dreht sich so direkt nach dem Druck, auch mit PETG. Passt nicht zu Ersatzteilen des Originals; der Schlauchadapter wird 0,5 mm länger.',
-    refill: 'Setzt Platte und Löcher wieder auf Werte, die zur Öffnung passen, so wie beim ersten Umschalten auf „Rechteckig“ oder „Rund“. Deine eigenen Eingaben in diesen Feldern werden dabei ersetzt. Solange du dort nichts selbst änderst, passt das Programm die Werte von allein an, wenn sich die Öffnung ändert.',
-    magnetGap: 'Die Muffe ist um das Doppelte dieses Werts weiter als der Stutzen. Die Schraubklemme zieht sie zusammen, deshalb darf es etwas mehr Luft sein als bei einer Steckverbindung. Geht der Adapter schwer auf den Stutzen: größer.',
-    magnetFit: 'Luft zwischen dem Bund am Adapter und der Tasche in der Kupplung bzw. der Ringnut in der Platte, je Seite. Der Bund hält die Teile mittig; die Magnete ziehen sie zusammen. Geht das Gegenstück schwer auf: größer. Wackelt es seitlich: kleiner.',
-    magnetSize: 'Größere Magnete halten fester: 12 × 5 mm etwa doppelt so stark wie 10 × 3 mm, 15 × 3 mm liegt dazwischen. Adapter und Gegenstück (Kupplung oder Platte) brauchen dieselbe Magnetgröße, sonst stehen die Magnete nicht genau übereinander.',
-    magnetPitch: 'Abstand von einer Windung der Drahtspirale im Schlauch zur nächsten. Am besten über fünf Windungen messen und durch fünf teilen.',
-    pipeGap: 'Die Muffe ist um das Doppelte dieses Werts weiter als das Rohr außen. Sitzt das Rohr zu stramm: größer. Rutscht es heraus: kleiner, oder das Rohr mit etwas Klebeband umwickeln.',
-    plateGap: this.kind.gate || (!!this.kind.freeform && this.free.blocks.some((b) => b.type === 'gate'))
-      ? 'Luft über und unter der Platte im Kanal, in Schritten von 0,1 mm (passend zu 0,2 mm Schichthöhe). Um die Bohrung drücken zwei Dichtlippen (0,4 mm hoch) auf die Platte, beim Standardwert 0,3 mm je Seite 0,1 mm: das dichtet und hält die Platte durch Reibung. Ab 0,4 mm liegen die Lippen nur noch an. Das gilt für 0,2 mm Schichthöhe; bei anderen Schichthöhen rundet der Slicer. Geht die Platte zu schwer: größer. Zieht der Schieber Falschluft oder rutscht die Platte von allein: kleiner.'
-      : 'Luft über und unter der Platte im Schlitz. Klemmt die Platte: größer. Klappert sie oder zieht viel Falschluft: kleiner. Die Noppen zum Einrasten passen sich an.',
-    wallDist: `Gemessen von der Wand bis zur Mitte des Rohrs. ${fmt(this.gateLay.minA)} mm ist der kleinste Wert, dann sitzt ${this.gate.mount === 'clip' ? 'der Wandhalter' : 'der Schieber'} direkt an der Wand. Mehr Abstand hilft z. B. über Fußleisten oder Kabelkanäle hinweg, höchstens ${WALL_MORE} mm mehr (${fmt(this.gateLay.maxA)} mm), sonst wird die Halterung wacklig.`,
-    orient: 'Wie das Rohr an der Wand entlangläuft. Der Schlitz der Schlüssellöcher muss nach oben zeigen: bei senkrechtem Rohr zum oberen Ende, bei waagerechtem zur Seite.',
-    bleedGap: 'Luft zwischen Nebenluft-Ring und Rohr an der Innenfläche. Sie bestimmt, wie fest der Ring sitzt: Mit weniger Spiel sitzt er satter und zieht weniger Nebenluft, wenn er zu ist; mit mehr dreht er leichter und wackelt etwas. An den schrägen Flanken oben und unten ist der Spalt 0,15 mm weiter, mindestens 0,45 mm, damit dort beim Druck nichts durchhängt und anklebt. Der Ring wird gleich mitgedruckt: Ist das Spiel zu klein, klebt er fest. Für PETG 0,35–0,4 mm.',
-    filament: this.filament && Math.round(this.filament.gramsMin) === Math.round(this.filament.gramsMax)
-      ? 'Gerechnet wie im Slicer: 0,2 mm Schichthöhe, 3 Wände, 15 % Füllung (abgeglichen mit Bambu Studio, meist auf 1 bis 2 % genau). Mehr Wände oder mehr Füllung brauchen mehr Material.'
-      : 'Der kleinere Wert gilt für ein Teil mit 3 Wänden und 15 % Füllung, der größere für ein komplett gefülltes Teil. Die Füllung stellst du im Slicer ein.',
+      ? t(
+          `Der Drehring wird gleich mitgedruckt. Das Spiel gilt für die beiden senkrechten Dichtflächen; an den Schrägen ist der Spalt 0,15 mm weiter (mindestens 0,45 mm). Ist das Spiel zu klein, klebt er fest; ist es groß, wackelt er und zieht etwas mehr Falschluft. Höchstens ${fmt(this.swivelMax, 2)} mm.`,
+          `The swivel ring is printed in place. The clearance applies to the two vertical sealing faces; on the slopes the gap is 0.15 mm wider (at least 0.45 mm). If the clearance is too small, it sticks; if it is large, it wobbles and draws a little more leakage air. At most ${fmt(this.swivelMax, 2)} mm.`,
+        )
+      : t(
+          `Der Drehring wird gleich mitgedruckt. Ist das Spiel zu klein, klebt er fest. Höchstens ${fmt(this.swivelMax, 2)} mm${this.kind.id !== 'MH' ? ` bei ${this.input.generalMaterialWidth} mm Materialstärke, sonst berührt der äußere Ring den Schlauchteil` : ''}.`,
+          `The swivel ring is printed in place. If the clearance is too small, it sticks. At most ${fmt(this.swivelMax, 2)} mm${this.kind.id !== 'MH' ? ` with ${this.input.generalMaterialWidth} mm wall thickness, otherwise the outer ring touches the hose part` : ''}.`,
+        ),
+    swivelStyle: t(
+      'Wie im Original: Form von osVAC neo, mit PETG sitzt der Ring nach dem Druck oft fest. Druckoptimiert: eigene Form, bei der nichts flach über einem Spalt hängt. Alle Flächen, die beim Druck nach unten zeigen, sind mindestens 45° steil; frei beginnt nur die schmale Spitze eines Rings, 0,65 mm über dem anderen. Der Ring dreht sich so direkt nach dem Druck, auch mit PETG. Passt nicht zu Ersatzteilen des Originals; der Schlauchadapter wird 0,5 mm länger.',
+      'As original: the osVAC neo shape; with PETG the ring is often stuck after printing. Print-optimised: own shape where nothing hangs flat over a gap. All faces pointing down during printing are at least 45° steep; only the narrow tip of one ring starts in the air, 0.65 mm above the other. The ring then turns right after printing, even with PETG. Not compatible with spare parts of the original; the hose adapter becomes 0.5 mm longer.',
+    ),
+    refill: t(
+      'Setzt Platte und Löcher wieder auf Werte, die zur Öffnung passen, so wie beim ersten Umschalten auf „Rechteckig“ oder „Rund“. Deine eigenen Eingaben in diesen Feldern werden dabei ersetzt. Solange du dort nichts selbst änderst, passt das Programm die Werte von allein an, wenn sich die Öffnung ändert.',
+      'Resets plate and holes to values that suit the opening, as when first switching to "Rectangular" or "Round". Your own entries in these fields are replaced. As long as you don\'t change anything there yourself, the app adjusts the values automatically when the opening changes.',
+    ),
+    magnetGap: t(
+      'Die Muffe ist um das Doppelte dieses Werts weiter als der Stutzen. Die Schraubklemme zieht sie zusammen, deshalb darf es etwas mehr Luft sein als bei einer Steckverbindung. Geht der Adapter schwer auf den Stutzen: größer.',
+      'The sleeve is wider than the port by twice this value. The screw clamp pulls it together, so a little more play is fine than with a push fit. If the adapter is hard to push onto the port: larger.',
+    ),
+    magnetFit: t(
+      'Luft zwischen dem Bund am Adapter und der Tasche in der Kupplung bzw. der Ringnut in der Platte, je Seite. Der Bund hält die Teile mittig; die Magnete ziehen sie zusammen. Geht das Gegenstück schwer auf: größer. Wackelt es seitlich: kleiner.',
+      'Play between the collar on the adapter and the pocket in the coupling or the ring groove in the plate, per side. The collar keeps the parts centred; the magnets pull them together. If the counterpart is hard to put on: larger. If it wobbles sideways: smaller.',
+    ),
+    magnetSize: t(
+      'Größere Magnete halten fester: 12 × 5 mm etwa doppelt so stark wie 10 × 3 mm, 15 × 3 mm liegt dazwischen. Adapter und Gegenstück (Kupplung oder Platte) brauchen dieselbe Magnetgröße, sonst stehen die Magnete nicht genau übereinander.',
+      'Larger magnets hold more firmly: 12 × 5 mm about twice as strong as 10 × 3 mm, 15 × 3 mm in between. Adapter and counterpart (coupling or plate) need the same magnet size, otherwise the magnets don\'t line up exactly.',
+    ),
+    magnetPitch: t(
+      'Abstand von einer Windung der Drahtspirale im Schlauch zur nächsten. Am besten über fünf Windungen messen und durch fünf teilen.',
+      'Distance from one turn of the wire spiral in the hose to the next. Best measured over five turns and divided by five.',
+    ),
+    pipeGap: t(
+      'Die Muffe ist um das Doppelte dieses Werts weiter als das Rohr außen. Sitzt das Rohr zu stramm: größer. Rutscht es heraus: kleiner, oder das Rohr mit etwas Klebeband umwickeln.',
+      'The sleeve is wider than the outside of the pipe by twice this value. If the pipe is too tight: larger. If it slips out: smaller, or wrap the pipe with a little tape.',
+    ),
+    plateGap:
+      this.kind.gate || (!!this.kind.freeform && this.free.blocks.some((b) => b.type === 'gate'))
+        ? t(
+            'Luft über und unter der Platte im Kanal, in Schritten von 0,1 mm (passend zu 0,2 mm Schichthöhe). Um die Bohrung drücken zwei Dichtlippen (0,4 mm hoch) auf die Platte, beim Standardwert 0,3 mm je Seite 0,1 mm: das dichtet und hält die Platte durch Reibung. Ab 0,4 mm liegen die Lippen nur noch an. Das gilt für 0,2 mm Schichthöhe; bei anderen Schichthöhen rundet der Slicer. Geht die Platte zu schwer: größer. Zieht der Schieber Falschluft oder rutscht die Platte von allein: kleiner.',
+            'Play above and below the plate in the channel, in steps of 0.1 mm (matching 0.2 mm layer height). Around the bore, two sealing lips (0.4 mm high) press on the plate, 0.1 mm per side at the default of 0.3 mm: this seals and holds the plate by friction. From 0.4 mm the lips only touch. This applies to 0.2 mm layer height; with other layer heights the slicer rounds. If the plate is too stiff: larger. If the gate draws leakage air or the plate slides by itself: smaller.',
+          )
+        : t(
+            'Luft über und unter der Platte im Schlitz. Klemmt die Platte: größer. Klappert sie oder zieht viel Falschluft: kleiner. Die Noppen zum Einrasten passen sich an.',
+            'Play above and below the plate in the slot. If the plate jams: larger. If it rattles or draws a lot of leakage air: smaller. The detent bumps adjust accordingly.',
+          ),
+    wallDist: t(
+      `Gemessen von der Wand bis zur Mitte des Rohrs. ${fmt(this.gateLay.minA)} mm ist der kleinste Wert, dann sitzt ${this.gate.mount === 'clip' ? 'der Wandhalter' : 'der Schieber'} direkt an der Wand. Mehr Abstand hilft z. B. über Fußleisten oder Kabelkanäle hinweg, höchstens ${WALL_MORE} mm mehr (${fmt(this.gateLay.maxA)} mm), sonst wird die Halterung wacklig.`,
+      `Measured from the wall to the centre of the pipe. ${fmt(this.gateLay.minA)} mm is the smallest value; ${this.gate.mount === 'clip' ? 'the wall clip' : 'the gate'} then sits right against the wall. More distance helps e.g. to clear skirting boards or cable ducts, at most ${WALL_MORE} mm more (${fmt(this.gateLay.maxA)} mm), otherwise the mount becomes wobbly.`,
+    ),
+    orient: t(
+      'Wie das Rohr an der Wand entlangläuft. Der Schlitz der Schlüssellöcher muss nach oben zeigen: bei senkrechtem Rohr zum oberen Ende, bei waagerechtem zur Seite.',
+      'How the pipe runs along the wall. The slot of the keyholes must point upwards: towards the top end for a vertical pipe, to the side for a horizontal one.',
+    ),
+    bleedGap: t(
+      'Luft zwischen Nebenluft-Ring und Rohr an der Innenfläche. Sie bestimmt, wie fest der Ring sitzt: Mit weniger Spiel sitzt er satter und zieht weniger Nebenluft, wenn er zu ist; mit mehr dreht er leichter und wackelt etwas. An den schrägen Flanken oben und unten ist der Spalt 0,15 mm weiter, mindestens 0,45 mm, damit dort beim Druck nichts durchhängt und anklebt. Der Ring wird gleich mitgedruckt: Ist das Spiel zu klein, klebt er fest. Für PETG 0,35–0,4 mm.',
+      'Play between the bleed ring and the body on the inner face. It determines how firmly the ring sits: with less clearance it sits tighter and lets less air in when closed; with more it turns more easily and wobbles a little. On the sloped flanks at top and bottom the gap is 0.15 mm wider, at least 0.45 mm, so nothing sags and sticks there during printing. The ring is printed in place: if the clearance is too small, it sticks. For PETG 0.35–0.4 mm.',
+    ),
+    filament:
+      this.filament && Math.round(this.filament.gramsMin) === Math.round(this.filament.gramsMax)
+        ? t(
+            'Gerechnet wie im Slicer: 0,2 mm Schichthöhe, 3 Wände, 15 % Füllung (abgeglichen mit Bambu Studio, meist auf 1 bis 2 % genau). Mehr Wände oder mehr Füllung brauchen mehr Material.',
+            'Calculated like the slicer: 0.2 mm layer height, 3 walls, 15 % infill (checked against Bambu Studio, usually accurate to 1 to 2 %). More walls or more infill need more material.',
+          )
+        : t(
+            'Der kleinere Wert gilt für ein Teil mit 3 Wänden und 15 % Füllung, der größere für ein komplett gefülltes Teil. Die Füllung stellst du im Slicer ein.',
+            'The smaller value applies to a part with 3 walls and 15 % infill, the larger one to a completely solid part. You set the infill in the slicer.',
+          ),
   });
 
   /** Nebenluft-Regler (eigene Verbindung oder Baustein in der Freiform): Spiel am Drehring in Passung */
@@ -542,24 +645,52 @@ class AppState {
   /** Druckhinweise zum Schieber einzeln */
   gateTips = $derived.by(() => {
     const s = this.gate, L = this.gateLay;
-    const t = [
-      'Der Schieber besteht aus Unterteil, Oberteil und Platte. Beide Gehäuseteile stehen mit der Muffe auf dem Druckbett, ohne Stützen. Die Platte liegt flach daneben.',
-      `Zusammenbau: ${L.screwN === 2 ? 'zwei' : 'vier'} Muttern M3 von unten in die Sechskant-Taschen des Unterteils drücken. Die Platte mit den dicken Enden nach oben in den Kanal legen. Oberteil aufsetzen und mit ${L.screwN === 2 ? 'zwei' : 'vier'} Schrauben M3 × ${L.screwLen} (Zylinderkopf) gleichmäßig ${L.screwN === 2 ? 'abwechselnd' : 'über Kreuz'} anziehen, nur so fest, dass die Platte noch gleitet.`,
-      'Herausziehen öffnet, hineinschieben schließt. Die dicken Enden schlagen bei „auf“ und „zu“ am Gehäuse an, so bleibt die Platte im Schieber. Die Dichtlippen um die Bohrung drücken leicht auf die Platte, dadurch zieht der Schieber kaum Falschluft und die Platte bleibt in jeder Stellung stehen. Zum Herausnehmen das Oberteil abschrauben.',
-      'Mit 0,2 mm Schichthöhe drucken (auch die erste Schicht): Boden, Kanal und Dichtlippen sind genau auf dieses Raster ausgelegt. Bei anderen Schichthöhen rundet der Slicer, die Lippen drücken dann zu wenig oder zu stark.',
-      `Das Rohr (außen Ø${fmt(s.d)} mm) auf beiden Seiten bis zum Anschlag einstecken.`,
+    const two = L.screwN === 2;
+    const tips = [
+      t('Der Schieber besteht aus Unterteil, Oberteil und Platte. Beide Gehäuseteile stehen mit der Muffe auf dem Druckbett, ohne Stützen. Die Platte liegt flach daneben.', 'The blast gate consists of a lower part, an upper part and a plate. Both housing parts stand on the print bed with their sleeve, without supports. The plate lies flat next to them.'),
+      t(
+        `Zusammenbau: ${two ? 'zwei' : 'vier'} Muttern M3 von unten in die Sechskant-Taschen des Unterteils drücken. Die Platte mit den dicken Enden nach oben in den Kanal legen. Oberteil aufsetzen und mit ${two ? 'zwei' : 'vier'} Schrauben M3 × ${L.screwLen} (Zylinderkopf) gleichmäßig ${two ? 'abwechselnd' : 'über Kreuz'} anziehen, nur so fest, dass die Platte noch gleitet.`,
+        `Assembly: press ${two ? 'two' : 'four'} M3 nuts into the hex pockets of the lower part from below. Put the plate into the channel with the thick ends facing up. Put on the upper part and tighten ${two ? 'two' : 'four'} M3 × ${L.screwLen} screws (socket head) evenly ${two ? 'in turn' : 'crosswise'}, only so tight that the plate still slides.`,
+      ),
+      t(
+        'Herausziehen öffnet, hineinschieben schließt. Die dicken Enden schlagen bei „auf“ und „zu“ am Gehäuse an, so bleibt die Platte im Schieber. Die Dichtlippen um die Bohrung drücken leicht auf die Platte, dadurch zieht der Schieber kaum Falschluft und die Platte bleibt in jeder Stellung stehen. Zum Herausnehmen das Oberteil abschrauben.',
+        'Pull out to open, push in to close. The thick ends stop against the housing at "open" and "closed", so the plate stays in the gate. The sealing lips around the bore press lightly on the plate, so the gate draws hardly any leakage air and the plate stays in any position. To take it out, unscrew the upper part.',
+      ),
+      t(
+        'Mit 0,2 mm Schichthöhe drucken (auch die erste Schicht): Boden, Kanal und Dichtlippen sind genau auf dieses Raster ausgelegt. Bei anderen Schichthöhen rundet der Slicer, die Lippen drücken dann zu wenig oder zu stark.',
+        'Print with 0.2 mm layer height (including the first layer): floor, channel and sealing lips are designed exactly for this grid. With other layer heights the slicer rounds, and the lips then press too little or too much.',
+      ),
+      t(`Das Rohr (außen Ø${fmt(s.d)} mm) auf beiden Seiten bis zum Anschlag einstecken.`, `Push the pipe (outside Ø${fmt(s.d)} mm) in on both sides up to the stop.`),
     ];
-    const at = `Die Rohrmitte liegt ${fmt(L.A)} mm vor der Wand.`;
-    if (s.mount === 'plate') t.push(`Vier Senklöcher für Senkkopfschrauben Ø4 mm, ${this.gatePitch}. ${at}`);
+    const at = t(`Die Rohrmitte liegt ${fmt(L.A)} mm vor der Wand.`, `The pipe centre is ${fmt(L.A)} mm in front of the wall.`);
+    if (s.mount === 'plate') tips.push(t(`Vier Senklöcher für Senkkopfschrauben Ø4 mm, ${this.gatePitch}. ${at}`, `Four countersunk holes for Ø4 mm countersunk screws, ${this.gatePitch}. ${at}`));
     if (s.mount === 'keyhole')
-      t.push(
+      tips.push(
         L.keyTurned
-          ? `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Den Schieber mit der Seite der Schlüssellöcher nach oben einhängen; das Rohr läuft dann waagerecht, die Platte gleitet senkrecht. ${at}`
-          : `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Den Schieber mit dem oberen Ende (wie gedruckt) nach oben einhängen; das Rohr läuft dann senkrecht. ${at}`,
+          ? t(
+              `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Den Schieber mit der Seite der Schlüssellöcher nach oben einhängen; das Rohr läuft dann waagerecht, die Platte gleitet senkrecht. ${at}`,
+              `Two keyholes, ${this.gatePitch}: drive two screws (Ø4 mm, head up to 8 mm) into the wall horizontally side by side and let them stick out about 4 mm. Hang the gate with the keyhole side facing up; the pipe then runs horizontally and the plate slides vertically. ${at}`,
+            )
+          : t(
+              `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Den Schieber mit dem oberen Ende (wie gedruckt) nach oben einhängen; das Rohr läuft dann senkrecht. ${at}`,
+              `Two keyholes, ${this.gatePitch}: drive two screws (Ø4 mm, head up to 8 mm) into the wall horizontally side by side and let them stick out about 4 mm. Hang the gate with its top end (as printed) facing up; the pipe then runs vertically. ${at}`,
+            ),
       );
-    if (s.mount === 'clip') t.push(`Der Wandhalter ist ein eigenes Teil für das Rohr neben dem Schieber. Mit zwei Senkkopfschrauben Ø4 mm (${this.gatePitch}) an die Wand schrauben und das Rohr hineindrücken. ${at}`);
-    if (s.mount === 'keyhole' && s.orient === 'turned') t.push('Bei waagerechtem Rohr gleitet die Platte senkrecht. Die Dichtlippen halten sie durch Reibung, auch gegen ihr Gewicht; rutscht sie doch, in „Passung“ das Spiel der Platte verkleinern.');
-    return t;
+    if (s.mount === 'clip')
+      tips.push(
+        t(
+          `Der Wandhalter ist ein eigenes Teil für das Rohr neben dem Schieber. Mit zwei Senkkopfschrauben Ø4 mm (${this.gatePitch}) an die Wand schrauben und das Rohr hineindrücken. ${at}`,
+          `The wall clip is a separate part for the pipe next to the gate. Screw it to the wall with two Ø4 mm countersunk screws (${this.gatePitch}) and press the pipe in. ${at}`,
+        ),
+      );
+    if (s.mount === 'keyhole' && s.orient === 'turned')
+      tips.push(
+        t(
+          'Bei waagerechtem Rohr gleitet die Platte senkrecht. Die Dichtlippen halten sie durch Reibung, auch gegen ihr Gewicht; rutscht sie doch, in „Passung“ das Spiel der Platte verkleinern.',
+          'With a horizontal pipe the plate slides vertically. The sealing lips hold it by friction, even against its weight; if it slips anyway, reduce the plate clearance in "Fit".',
+        ),
+      );
+    return tips;
   });
 
   /** Druckhinweise zur Magnetkupplung (Druckpause, Polung, Klemme) */
@@ -567,48 +698,93 @@ class AppState {
     const s = this.magnet, L = this.magnetLay, m = MAGNET_SIZES[s.magnet];
     const f = (v: number) => fmt(v, 1);
     const n = MAG.n * ((s.adapter ? 1 : 0) + (s.coupling ? 1 : 0));
-    const t = [
-      `Du brauchst ${n} Neodym-Scheibenmagnete ${m.label} (N42 oder stärker, ${MAG.n} je Teil). Die Taschen sind ${fmt(L.pD, 1)} × ${fmt(L.pH, 1)} mm und ganz geschlossen: Der Drucker überdruckt die Magnete.`,
+    const tips = [
+      t(
+        `Du brauchst ${n} Neodym-Scheibenmagnete ${m.label} (N42 oder stärker, ${MAG.n} je Teil). Die Taschen sind ${fmt(L.pD, 1)} × ${fmt(L.pH, 1)} mm und ganz geschlossen: Der Drucker überdruckt die Magnete.`,
+        `You need ${n} neodymium disc magnets ${m.label} (N42 or stronger, ${MAG.n} per part). The pockets are ${fmt(L.pD, 1)} × ${fmt(L.pH, 1)} mm and fully closed: the printer prints over the magnets.`,
+      ),
     ];
     const lay = (z: number) => f(z + MAG.layer);
     const P = this.magnetPlateInfo;
-    const plateWord = this.kind.magnetOsvac ? 'Anschlussplatte' : 'Schlauchplatte';
+    const plateWord = this.kind.magnetOsvac ? t('Anschlussplatte', 'connection plate') : t('Schlauchplatte', 'hose plate');
     const zC = P ? P.pause : L.pauseC;
-    const pauses = [s.adapter ? `Adapter bei ${lay(L.pauseA)} mm` : '', s.coupling ? `${P ? plateWord : 'Kupplung'} bei ${lay(zC)} mm` : ''].filter(Boolean);
-    const tops = [s.adapter ? f(L.pauseA) : '', s.coupling ? f(zC) : ''].filter(Boolean).join(' bzw. ');
-    t.push(
-      `Druckpause: Im Slicer an der ersten Schicht über den Taschen ${pauses.length > 1 ? 'je eine Pause' : 'eine Pause'} einfügen: ${pauses.join(', ')} (Höhe der Schicht, wie die Schichtvorschau sie anzeigt; die Taschen enden bei ${tops} mm). In Bambu Studio den Schieber der Schichtvorschau auf diese Höhe stellen und mit Rechtsklick auf das Plus „Pause hinzufügen“ wählen. Der Drucker hält vor dieser Schicht an. Mit 0,2 mm Schichthöhe drucken (auch die erste Schicht), dann liegt die Pause genau auf einer Schichtgrenze.`,
-      'In der Pause die Magnete in die Taschen drücken, bis sie unten aufliegen. Sie dürfen nicht über die Tasche hinausstehen, sonst streift die Düse. Weiterdrucken: Die drei Schichten darüber schließen die Taschen.',
+    const pauses = [s.adapter ? t(`Adapter bei ${lay(L.pauseA)} mm`, `adapter at ${lay(L.pauseA)} mm`) : '', s.coupling ? t(`${P ? plateWord : 'Kupplung'} bei ${lay(zC)} mm`, `${P ? plateWord : 'coupling'} at ${lay(zC)} mm`) : ''].filter(Boolean);
+    const tops = [s.adapter ? f(L.pauseA) : '', s.coupling ? f(zC) : ''].filter(Boolean).join(t(' bzw. ', ' and '));
+    tips.push(
+      t(
+        `Druckpause: Im Slicer an der ersten Schicht über den Taschen ${pauses.length > 1 ? 'je eine Pause' : 'eine Pause'} einfügen: ${pauses.join(', ')} (Höhe der Schicht, wie die Schichtvorschau sie anzeigt; die Taschen enden bei ${tops} mm). In Bambu Studio den Schieber der Schichtvorschau auf diese Höhe stellen und mit Rechtsklick auf das Plus „Pause hinzufügen“ wählen. Der Drucker hält vor dieser Schicht an. Mit 0,2 mm Schichthöhe drucken (auch die erste Schicht), dann liegt die Pause genau auf einer Schichtgrenze.`,
+        `Print pause: in the slicer, insert ${pauses.length > 1 ? 'a pause for each part' : 'a pause'} at the first layer above the pockets: ${pauses.join(', ')} (layer height as shown in the layer preview; the pockets end at ${tops} mm). In Bambu Studio, move the layer preview slider to this height, right-click the plus and choose "Add pause". The printer stops before this layer. Print with 0.2 mm layer height (including the first layer), then the pause lies exactly on a layer boundary.`,
+      ),
+      t(
+        'In der Pause die Magnete in die Taschen drücken, bis sie unten aufliegen. Sie dürfen nicht über die Tasche hinausstehen, sonst streift die Düse. Weiterdrucken: Die drei Schichten darüber schließen die Taschen.',
+        'During the pause, press the magnets into the pockets until they sit at the bottom. They must not stick out above the pocket, or the nozzle will scrape them. Resume printing: the three layers above close the pockets.',
+      ),
       P
-        ? `Polung: Alle Magnete eines Teils gleich herum einlegen. Am einfachsten einen Stapel Magnete nehmen und jeden Magneten mit der Oberseite des Stapels nach oben einlegen, beim Adapter genauso wie bei der ${plateWord}. Die ${plateWord} liegt beim Drucken mit der Kontaktfläche unten, deshalb ist das richtig herum: Sie passt dann an jeden Adapter, so wie die Kupplung Ø100. Vorher mit zwei Magneten prüfen und die Seite am Stapel markieren.`
-        : 'Polung: Alle Magnete eines Teils gleich herum einlegen. Am einfachsten einen Stapel Magnete nehmen: Beim Adapter jeden Magneten mit der Oberseite des Stapels nach oben einlegen, bei der Kupplung umgedreht (Unterseite des Stapels nach oben). Dann ziehen sich alle Kupplungen und Adapter an, egal wie herum man sie ansetzt. Vorher mit zwei Magneten prüfen und die Seite am Stapel markieren.',
-      'Die Magnete sind spröde und schnappen kräftig zusammen: einzeln vom Stapel schieben, nicht ziehen, und von der Düse fernhalten, solange der Druck pausiert.',
+        ? t(
+            `Polung: Alle Magnete eines Teils gleich herum einlegen. Am einfachsten einen Stapel Magnete nehmen und jeden Magneten mit der Oberseite des Stapels nach oben einlegen, beim Adapter genauso wie bei der ${plateWord}. Die ${plateWord} liegt beim Drucken mit der Kontaktfläche unten, deshalb ist das richtig herum: Sie passt dann an jeden Adapter, so wie die Kupplung Ø100. Vorher mit zwei Magneten prüfen und die Seite am Stapel markieren.`,
+            `Polarity: insert all magnets of a part the same way round. The easiest way is to take a stack of magnets and insert each magnet with the top of the stack facing up, for the adapter as well as for the ${plateWord}. The ${plateWord} is printed with its contact face down, so this is the right way round: it then fits every adapter, just like the Ø100 coupling. Check with two magnets beforehand and mark the side on the stack.`,
+          )
+        : t(
+            'Polung: Alle Magnete eines Teils gleich herum einlegen. Am einfachsten einen Stapel Magnete nehmen: Beim Adapter jeden Magneten mit der Oberseite des Stapels nach oben einlegen, bei der Kupplung umgedreht (Unterseite des Stapels nach oben). Dann ziehen sich alle Kupplungen und Adapter an, egal wie herum man sie ansetzt. Vorher mit zwei Magneten prüfen und die Seite am Stapel markieren.',
+            'Polarity: insert all magnets of a part the same way round. The easiest way is to take a stack of magnets: for the adapter, insert each magnet with the top of the stack facing up; for the coupling, the other way round (bottom of the stack facing up). Then all couplings and adapters attract each other, whichever way round you put them together. Check with two magnets beforehand and mark the side on the stack.',
+          ),
+      t(
+        'Die Magnete sind spröde und schnappen kräftig zusammen: einzeln vom Stapel schieben, nicht ziehen, und von der Düse fernhalten, solange der Druck pausiert.',
+        'The magnets are brittle and snap together hard: slide them off the stack one at a time, don\'t pull, and keep them away from the nozzle while the print is paused.',
+      ),
     );
     if (s.adapter)
-      t.push(
-        `Klemme am Adapter: eine Zylinderschraube ${MAG.screw} (ISO 4762, Innensechskant) und eine selbstsichernde Mutter M5 (DIN 985, Schlüsselweite 8). Die Mutter in die Sechskant-Tasche am rechten Ohr drücken, die Schraube von links durchstecken und anziehen, bis der Adapter fest auf dem Stutzen sitzt. Der Stutzen steckt ${fmt(s.depth)} mm tief bis zum Anschlag.`,
-      );
-    if (s.coupling && P && this.kind.magnetOsvac) {
-      t.push(`Die Anschlüsse sind fest mit der Platte verbunden; die Schläuche drehen sich in ihren eigenen Adaptern von osVAC neo (Kupplung ↔ Schlauch, Stecker ↔ Schlauch).`);
-      if (s.ports.some((q) => q.cap))
-        t.push(`Die Verschlusskappe liegt als eigenes Teil daneben, mit dem Boden auf dem Druckbett. Sie verschließt einen Anschluss, an dem gerade kein Schlauch hängt, sonst zieht er Falschluft.`);
-    } else if (s.coupling && P)
-      t.push(
-        `Drehring: Platte und Becher werden in einem Stück gedruckt, der Becher mit dem Gewinde dreht sich auf dem Drehring. Nach dem Druck den Becher festhalten und die Platte einmal kräftig dagegen drehen, bis er frei läuft.`,
-        ...s.hoses.map(
-          (h, i) =>
-            `${s.hoses.length > 1 ? `Schlauch ${i + 1} (Ø${fmt(h.d)})` : 'Den Schlauch'} ${h.hand === 'right' ? 'im Uhrzeigersinn' : 'gegen den Uhrzeigersinn'} in den Becher drehen (${h.hand === 'right' ? 'Rechtsgewinde' : 'Linksgewinde'}, Gewinde wie bei den Schlauchadaptern von osVAC neo).`,
+      tips.push(
+        t(
+          `Klemme am Adapter: eine Zylinderschraube ${MAG.screw} (ISO 4762, Innensechskant) und eine selbstsichernde Mutter M5 (DIN 985, Schlüsselweite 8). Die Mutter in die Sechskant-Tasche am rechten Ohr drücken, die Schraube von links durchstecken und anziehen, bis der Adapter fest auf dem Stutzen sitzt. Der Stutzen steckt ${fmt(s.depth)} mm tief bis zum Anschlag.`,
+          `Clamp on the adapter: one socket head screw ${MAG.screw} (ISO 4762, hex socket) and one M5 self-locking nut (DIN 985, 8 mm across flats). Press the nut into the hex pocket on the right ear, push the screw through from the left and tighten until the adapter sits firmly on the port. The port goes in ${fmt(s.depth)} mm up to the stop.`,
         ),
       );
-    else if (s.coupling) t.push(`Den Schlauch ${s.hand === 'right' ? 'im Uhrzeigersinn' : 'gegen den Uhrzeigersinn'} auf das Gewinde der Kupplung drehen (${s.hand === 'right' ? 'Rechtsgewinde' : 'Linksgewinde'}, Steigung ${fmt(s.pitch)} mm). Dreht er schwer oder gar nicht, passt die Steigung oder die Drehrichtung nicht zum Schlauch.`);
-    return t;
+    if (s.coupling && P && this.kind.magnetOsvac) {
+      tips.push(
+        t(
+          'Die Anschlüsse sind fest mit der Platte verbunden; die Schläuche drehen sich in ihren eigenen Adaptern von osVAC neo (Kupplung ↔ Schlauch, Stecker ↔ Schlauch).',
+          'The connections are fixed to the plate; the hoses turn in their own osVAC neo adapters (coupling ↔ hose, plug ↔ hose).',
+        ),
+      );
+      if (s.ports.some((q) => q.cap))
+        tips.push(
+          t(
+            'Die Verschlusskappe liegt als eigenes Teil daneben, mit dem Boden auf dem Druckbett. Sie verschließt einen Anschluss, an dem gerade kein Schlauch hängt, sonst zieht er Falschluft.',
+            'The cap is a separate part next to it, with its bottom on the print bed. It closes a connection that has no hose attached, otherwise it draws leakage air.',
+          ),
+        );
+    } else if (s.coupling && P)
+      tips.push(
+        t(
+          'Drehring: Platte und Becher werden in einem Stück gedruckt, der Becher mit dem Gewinde dreht sich auf dem Drehring. Nach dem Druck den Becher festhalten und die Platte einmal kräftig dagegen drehen, bis er frei läuft.',
+          'Swivel: plate and cup are printed in one piece; the threaded cup turns on the swivel ring. After printing, hold the cup and turn the plate firmly against it once until it runs freely.',
+        ),
+        ...s.hoses.map((h, i) => {
+          const cw = h.hand === 'right';
+          return t(
+            `${s.hoses.length > 1 ? `Schlauch ${i + 1} (Ø${fmt(h.d)})` : 'Den Schlauch'} ${cw ? 'im Uhrzeigersinn' : 'gegen den Uhrzeigersinn'} in den Becher drehen (${cw ? 'Rechtsgewinde' : 'Linksgewinde'}, Gewinde wie bei den Schlauchadaptern von osVAC neo).`,
+            `Screw ${s.hoses.length > 1 ? `hose ${i + 1} (Ø${fmt(h.d)})` : 'the hose'} into the cup ${cw ? 'clockwise' : 'anticlockwise'} (${cw ? 'right-hand thread' : 'left-hand thread'}, same thread as the osVAC neo hose adapters).`,
+          );
+        }),
+      );
+    else if (s.coupling) {
+      const cw = s.hand === 'right';
+      tips.push(
+        t(
+          `Den Schlauch ${cw ? 'im Uhrzeigersinn' : 'gegen den Uhrzeigersinn'} auf das Gewinde der Kupplung drehen (${cw ? 'Rechtsgewinde' : 'Linksgewinde'}, Steigung ${fmt(s.pitch)} mm). Dreht er schwer oder gar nicht, passt die Steigung oder die Drehrichtung nicht zum Schlauch.`,
+          `Screw the hose onto the coupling's thread ${cw ? 'clockwise' : 'anticlockwise'} (${cw ? 'right-hand thread' : 'left-hand thread'}, pitch ${fmt(s.pitch)} mm). If it turns stiffly or not at all, the pitch or the direction doesn't match the hose.`,
+        ),
+      );
+    }
+    return tips;
   });
 
   /** Abstände der Schrauben in Worten (zum Anzeichnen an der Wand) */
   gatePitch = $derived.by(() => {
     const [q, l] = this.gateLay.pitch;
-    if (q && l) return `Lochabstand ${fmt(q)} mm quer zum Rohr und ${fmt(l)} mm entlang dem Rohr`;
-    return `Lochabstand ${fmt(q || l)} mm${this.gate.mount === 'keyhole' ? ' waagerecht' : ''}`;
+    if (q && l) return t(`Lochabstand ${fmt(q)} mm quer zum Rohr und ${fmt(l)} mm entlang dem Rohr`, `hole spacing ${fmt(q)} mm across the pipe and ${fmt(l)} mm along the pipe`);
+    return t(`Lochabstand ${fmt(q || l)} mm${this.gate.mount === 'keyhole' ? ' waagerecht' : ''}`, `hole spacing ${fmt(q || l)} mm${this.gate.mount === 'keyhole' ? ' horizontally' : ''}`);
   });
 
   /** Stützen nötig? (nur nach fertiger Berechnung bekannt; die Teile von osVAC neo sind ohne Stützen druckbar) */
@@ -622,11 +798,14 @@ class AppState {
     const f = this.free;
     const ends = f.blocks.some((b) => b.type === 'gate') ? (['A', 'B'] as const) : [f.bed];
     const hit = ends.filter((e) => (e === 'A' ? f.a.type : f.b.type) === 'female');
-    return hit.length ? hit.map((e) => (e === 'A' ? 'Anschluss A' : 'Ende B')).join(' und ') : null;
+    return hit.length ? hit.map((e) => (e === 'A' ? t('Anschluss A', 'connection A') : t('Ende B', 'end B'))).join(t(' und ', ' and ')) : null;
   });
   femaleOnBedText = $derived(
     this.femaleOnBed
-      ? `Stützen nötig: Die Kupplung an ${this.femaleOnBed} steht beim Drucken auf ihrer Öffnung. Innen hängt dann die Decke der Bajonett-Nut (etwa 2 mm breit) waagerecht in der Luft und wird ohne Stützen unsauber; die Nasen des Steckers rasten dort ein. Im Slicer „Stützen nur auf dem Druckbett“ einschalten (die Stützen stehen in der Öffnung und lassen sich herausziehen) oder dort einen Stecker wählen.`
+      ? t(
+          `Stützen nötig: Die Kupplung an ${this.femaleOnBed} steht beim Drucken auf ihrer Öffnung. Innen hängt dann die Decke der Bajonett-Nut (etwa 2 mm breit) waagerecht in der Luft und wird ohne Stützen unsauber; die Nasen des Steckers rasten dort ein. Im Slicer „Stützen nur auf dem Druckbett“ einschalten (die Stützen stehen in der Öffnung und lassen sich herausziehen) oder dort einen Stecker wählen.`,
+          `Supports needed: the coupling at ${this.femaleOnBed} stands on its opening when printing. Inside, the roof of the bayonet groove (about 2 mm wide) then overhangs horizontally and comes out messy without supports; the plug's lugs lock in there. Turn on "supports on build plate only" in the slicer (the supports stand in the opening and can be pulled out) or choose a plug there.`,
+        )
       : '',
   );
 
@@ -636,79 +815,106 @@ class AppState {
     const s = this.holder;
     if (s.type === 'quiver')
       return [
-        'Der Köcher steht auf dem Boden, die Wandplatte hinten senkrecht. Die Laschen haben je zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
-        'Das Loch im Boden lässt Staub und Späne durchfallen. 2 Wände reichen, Füllung 15 %.',
+        t('Der Köcher steht auf dem Boden, die Wandplatte hinten senkrecht. Die Laschen haben je zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.', 'The quiver stands on its bottom, with the wall plate upright at the back. Each tab has two holes for countersunk screws (Ø4 mm), countersunk at the front.'),
+        t('Das Loch im Boden lässt Staub und Späne durchfallen. 2 Wände reichen, Füllung 15 %.', 'The hole in the bottom lets dust and chips fall through. 2 walls are enough, 15 % infill.'),
       ];
     if (s.type === 'hook')
       return [
-        'Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms, dann ist er an der Wand am stabilsten. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
-        'Für einen festen Haken mindestens 4 Wände und 30 % Füllung einstellen. Mit Dübeln in die Wand schrauben, die obere Schraube trägt das meiste.',
+        t('Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms, dann ist er an der Wand am stabilsten. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.', 'The hook lies on its side: the layers then run along the arm, which makes it strongest at the wall. Two holes for countersunk screws (Ø4 mm), countersunk at the front.'),
+        t('Für einen festen Haken mindestens 4 Wände und 30 % Füllung einstellen. Mit Dübeln in die Wand schrauben, die obere Schraube trägt das meiste.', 'For a sturdy hook, set at least 4 walls and 30 % infill. Screw it to the wall with wall plugs; the upper screw carries most of the load.'),
       ];
-    const park = s.type === 'female' ? 'Die Kupplungen stehen' : 'Die Stecker stehen mit der Spitze nach oben';
+    const fem = s.type === 'female';
     return [
-      `${park} auf der Wandplatte, die Platte liegt auf dem Druckbett. Löcher für Senkkopfschrauben (Ø4 mm), die Senkung auf der Seite der Anschlüsse.`,
-      s.type === 'female'
-        ? 'Schlauchenden und Düsen mit Stecker einstecken und drehen wie an einem Gerät, dann hängen sie fest. Das Dock ist hinten geschlossen.'
-        : 'Teile mit Kupplung aufstecken und drehen, dann hängen sie fest. Der Stecker ist hinten geschlossen.',
+      fem
+        ? t('Die Kupplungen stehen auf der Wandplatte, die Platte liegt auf dem Druckbett. Löcher für Senkkopfschrauben (Ø4 mm), die Senkung auf der Seite der Anschlüsse.', 'The couplings stand on the wall plate; the plate lies on the print bed. Holes for countersunk screws (Ø4 mm), countersunk on the side of the connections.')
+        : t('Die Stecker stehen mit der Spitze nach oben auf der Wandplatte, die Platte liegt auf dem Druckbett. Löcher für Senkkopfschrauben (Ø4 mm), die Senkung auf der Seite der Anschlüsse.', 'The plugs stand tip up on the wall plate; the plate lies on the print bed. Holes for countersunk screws (Ø4 mm), countersunk on the side of the connections.'),
+      fem
+        ? t('Schlauchenden und Düsen mit Stecker einstecken und drehen wie an einem Gerät, dann hängen sie fest. Das Dock ist hinten geschlossen.', 'Insert hose ends and nozzles with a plug and turn them as on a machine; they then hang securely. The dock is closed at the back.')
+        : t('Teile mit Kupplung aufstecken und drehen, dann hängen sie fest. Der Stecker ist hinten geschlossen.', 'Push parts with a coupling on and turn them; they then hang securely. The plug is closed at the back.'),
     ];
   });
   printTips = $derived.by(() => {
-    const t: string[] = ['Die Dateien liegen schon richtig herum, genau wie in der Vorschau. Im Slicer nicht drehen.'];
+    const tips: string[] = [t('Die Dateien liegen schon richtig herum, genau wie in der Vorschau. Im Slicer nicht drehen.', 'The files are already oriented correctly, exactly as in the preview. Don\'t rotate them in the slicer.')];
     if (this.hasSupport)
-      t.push('Der Stecker steht mit der Spitze auf einer Druckhilfe (in der Vorschau weiß). Nach dem Druck die Druckhilfe mit einer Zange abbrechen.');
+      tips.push(t('Der Stecker steht mit der Spitze auf einer Druckhilfe (in der Vorschau weiß). Nach dem Druck die Druckhilfe mit einer Zange abbrechen.', 'The plug stands with its tip on a print aid (white in the preview). After printing, break the print aid off with pliers.'));
     if (this.machineSteep)
-      t.push('Stützen nötig: Das schräge Stück zwischen Anschluss und Rohrteil ist steiler als 45°. Im Slicer „Stützen nur auf dem Druckbett“ einschalten, oder in „Größen“ die Übergangslänge erhöhen.');
+      tips.push(t('Stützen nötig: Das schräge Stück zwischen Anschluss und Rohrteil ist steiler als 45°. Im Slicer „Stützen nur auf dem Druckbett“ einschalten, oder in „Größen“ die Übergangslänge erhöhen.', 'Supports needed: the sloped piece between connection and pipe section is steeper than 45°. Turn on "supports on build plate only" in the slicer, or increase the transition length in "Sizes".'));
     else if (this.needsSupportMaterial)
-      t.push('Stützen nötig: Ein Teil des Adapters hängt schräg in der Luft, meist unter einem Bogen oder Übergang. Im Slicer „Stützen nur auf dem Druckbett“ einschalten. Ein längerer Übergang oder ein anderes Ende auf dem Druckbett kann das vermeiden.');
-    else if (!this.femaleOnBed) t.push('Stützen werden nicht gebraucht, im Slicer ausschalten.');
-    if (this.femaleOnBed) t.push(this.femaleOnBedText);
-    if (this.hasSwivel)
-      t.push(
+      tips.push(t('Stützen nötig: Ein Teil des Adapters hängt schräg in der Luft, meist unter einem Bogen oder Übergang. Im Slicer „Stützen nur auf dem Druckbett“ einschalten. Ein längerer Übergang oder ein anderes Ende auf dem Druckbett kann das vermeiden.', 'Supports needed: part of the adapter overhangs at an angle, usually under a bend or transition. Turn on "supports on build plate only" in the slicer. A longer transition or another end on the print bed can avoid this.'));
+    else if (!this.femaleOnBed) tips.push(t('Stützen werden nicht gebraucht, im Slicer ausschalten.', 'No supports needed; turn them off in the slicer.'));
+    if (this.femaleOnBed) tips.push(this.femaleOnBedText);
+    if (this.hasSwivel) {
+      const against = this.kind.id === 'FH' ? t('die Kupplung', 'the coupling') : this.kind.id === 'BLEED' ? t('das Rohr des Reglers', 'the valve body') : t('das Gehäuse', 'the housing');
+      tips.push(
         this.swivelPrint
-          ? `Nach dem Druck den Schlauchteil einmal gegen ${this.kind.id === 'FH' ? 'die Kupplung' : this.kind.id === 'BLEED' ? 'das Rohr des Reglers' : 'das Gehäuse'} drehen: Der Ring löst sich mit einem leichten Ruck und läuft dann frei. Geht er schwer, beim nächsten Mal in „Passung“ das Spiel am Drehring etwas erhöhen.`
-          : `Nach dem Druck den Schlauchteil einmal kräftig gegen ${this.kind.id === 'FH' ? 'die Kupplung' : this.kind.id === 'BLEED' ? 'das Rohr des Reglers' : 'das Gehäuse'} drehen, bis sich der Ring leicht bewegt. Sitzt er fest, hilft die Drehring-Lösehilfe.`,
+          ? t(
+              `Nach dem Druck den Schlauchteil einmal gegen ${against} drehen: Der Ring löst sich mit einem leichten Ruck und läuft dann frei. Geht er schwer, beim nächsten Mal in „Passung“ das Spiel am Drehring etwas erhöhen.`,
+              `After printing, turn the hose part against ${against} once: the ring breaks free with a slight jolt and then runs freely. If it is stiff, increase the swivel clearance a little in "Fit" next time.`,
+            )
+          : t(
+              `Nach dem Druck den Schlauchteil einmal kräftig gegen ${against} drehen, bis sich der Ring leicht bewegt. Sitzt er fest, hilft die Drehring-Lösehilfe.`,
+              `After printing, turn the hose part firmly against ${against} once until the ring moves easily. If it is stuck, the swivel release tool helps.`,
+            ),
       );
-    if (this.kind.machine && this.machine.holes) t.push('Die drei kleinen Löcher sind für Senkkopfschrauben (Ø4 mm), falls der Adapter zusätzlich halten soll.');
-    if (this.kind.gate) t.push(...this.gateTips);
-    if (this.kind.holder) t.push(...this.holderTips);
-    if (this.kind.magnet) t.push(...this.magnetTips);
+    }
+    if (this.kind.machine && this.machine.holes) tips.push(t('Die drei kleinen Löcher sind für Senkkopfschrauben (Ø4 mm), falls der Adapter zusätzlich halten soll.', 'The three small holes are for countersunk screws (Ø4 mm) in case the adapter needs to hold extra firmly.'));
+    if (this.kind.gate) tips.push(...this.gateTips);
+    if (this.kind.holder) tips.push(...this.holderTips);
+    if (this.kind.magnet) tips.push(...this.magnetTips);
     if (this.kind.helper)
-      t.push(
-        'So wird ein festsitzender Drehring gelöst: Die Kupplung eines Schlauchadapters (FxxHyy) auf den Stutzen der Lösehilfe stecken, den Stecker eines Schlauchadapters (MxxHyy) in die Bohrung. Die Rippen bzw. Taschen halten ihn fest. Den Block festhalten (z. B. im Schraubstock) und den Schlauchteil kräftig drehen, bis der Ring frei läuft.',
-        'Die Blöcke werden nur gehalten, nicht stark belastet: 15–20 % Füllung reicht und spart Material und Zeit.',
+      tips.push(
+        t(
+          'So wird ein festsitzender Drehring gelöst: Die Kupplung eines Schlauchadapters (FxxHyy) auf den Stutzen der Lösehilfe stecken, den Stecker eines Schlauchadapters (MxxHyy) in die Bohrung. Die Rippen bzw. Taschen halten ihn fest. Den Block festhalten (z. B. im Schraubstock) und den Schlauchteil kräftig drehen, bis der Ring frei läuft.',
+          'How to free a stuck swivel: put the coupling of a hose adapter (FxxHyy) onto the spigot of the release tool, or the plug of a hose adapter (MxxHyy) into the bore. The ribs or pockets hold it. Hold the block (e.g. in a vice) and turn the hose part firmly until the ring runs freely.',
+        ),
+        t('Die Blöcke werden nur gehalten, nicht stark belastet: 15–20 % Füllung reicht und spart Material und Zeit.', 'The blocks are only held, not heavily loaded: 15–20 % infill is enough and saves material and time.'),
       );
-    if (this.kind.freeform && this.free.blocks.some((x) => x.type === 'gate'))
-      t.push(
-        `Mit Schieber wird der Adapter in zwei Teilen gedruckt: das Teil mit Anschluss A steht auf A, das Teil mit Ende B auf B, die Trennflächen oben. Die Schieberplatte liegt flach davor. Zusammenbau: ${this.freePlan?.split?.screwN === 2 ? 'zwei' : 'vier'} Muttern M3 von unten in die Sechskant-Taschen am Gehäuse des A-Teils drücken, die Platte mit den dicken Enden nach oben in den Kanal legen, das B-Teil aufsetzen und mit ${this.freePlan?.split?.screwN === 2 ? 'zwei' : 'vier'} Schrauben M3 × ${this.freePlan?.split?.screw ?? 14} (Zylinderkopf) gleichmäßig anziehen, nur so fest, dass die Platte noch gleitet. Herausziehen öffnet, hineinschieben schließt; die dicken Enden schlagen an. Die Dichtlippen um die Bohrung halten die Platte durch Reibung und dichten gegen Falschluft. Dafür mit 0,2 mm Schichthöhe drucken (auch die erste Schicht): Boden und Trennfläche liegen genau im 0,2-mm-Raster.`,
+    if (this.kind.freeform && this.free.blocks.some((x) => x.type === 'gate')) {
+      const two = this.freePlan?.split?.screwN === 2;
+      const len = this.freePlan?.split?.screw ?? 14;
+      tips.push(
+        t(
+          `Mit Schieber wird der Adapter in zwei Teilen gedruckt: das Teil mit Anschluss A steht auf A, das Teil mit Ende B auf B, die Trennflächen oben. Die Schieberplatte liegt flach davor. Zusammenbau: ${two ? 'zwei' : 'vier'} Muttern M3 von unten in die Sechskant-Taschen am Gehäuse des A-Teils drücken, die Platte mit den dicken Enden nach oben in den Kanal legen, das B-Teil aufsetzen und mit ${two ? 'zwei' : 'vier'} Schrauben M3 × ${len} (Zylinderkopf) gleichmäßig anziehen, nur so fest, dass die Platte noch gleitet. Herausziehen öffnet, hineinschieben schließt; die dicken Enden schlagen an. Die Dichtlippen um die Bohrung halten die Platte durch Reibung und dichten gegen Falschluft. Dafür mit 0,2 mm Schichthöhe drucken (auch die erste Schicht): Boden und Trennfläche liegen genau im 0,2-mm-Raster.`,
+          `With a blast gate the adapter is printed in two parts: the part with connection A stands on A, the part with end B on B, with the split faces on top. The gate plate lies flat in front. Assembly: press ${two ? 'two' : 'four'} M3 nuts into the hex pockets on the housing of the A part from below, put the plate into the channel with the thick ends facing up, put the B part on and tighten ${two ? 'two' : 'four'} M3 × ${len} screws (socket head) evenly, only so tight that the plate still slides. Pull out to open, push in to close; the thick ends stop against the housing. The sealing lips around the bore hold the plate by friction and seal against leakage air. For this, print with 0.2 mm layer height (including the first layer): floor and split face lie exactly on the 0.2 mm grid.`,
+        ),
       );
+    }
     if (this.kind.freeform && this.free.b.type === 'nozzle') {
       const tp = this.free.b.tip;
-      t.push('Die Düse steht mit dem Anschluss auf dem Druckbett, die Spitze zeigt nach oben. Für eine stabile Düse im Slicer mindestens 3 Wände einstellen; bei 2 mm Wand ist sie dann durchgehend massiv.');
-      if (tp?.brush) t.push('In die Nut im Rand passt eine Streifenbürste mit etwa 2 mm breitem Rücken (Meterware, „Streifenbürste“ oder „Leistenbürste“). Mit Sekunden- oder Montagekleber einkleben, die Borsten etwa 5 mm über die Spitze stehen lassen.');
-      else if (tp?.ring) t.push('Der Schutzring macht den Rand dicker und schont Möbel. Er ist 5 mm hoch voll dick und geht darunter mit einer glatten Schräge in die Wand über. An einer geraden Düse und nach einem Bogen bis etwa 30° braucht er so keine Stützen.');
+      tips.push(t('Die Düse steht mit dem Anschluss auf dem Druckbett, die Spitze zeigt nach oben. Für eine stabile Düse im Slicer mindestens 3 Wände einstellen; bei 2 mm Wand ist sie dann durchgehend massiv.', 'The nozzle stands on its connection on the print bed, with the tip pointing up. For a sturdy nozzle, set at least 3 walls in the slicer; with a 2 mm wall it is then solid throughout.'));
+      if (tp?.brush) tips.push(t('In die Nut im Rand passt eine Streifenbürste mit etwa 2 mm breitem Rücken (Meterware, „Streifenbürste“ oder „Leistenbürste“). Mit Sekunden- oder Montagekleber einkleben, die Borsten etwa 5 mm über die Spitze stehen lassen.', 'A strip brush with a back about 2 mm wide fits into the groove in the rim (sold by the metre as "strip brush"). Glue it in with superglue or construction adhesive and let the bristles stick out about 5 mm beyond the tip.'));
+      else if (tp?.ring) tips.push(t('Der Schutzring macht den Rand dicker und schont Möbel. Er ist 5 mm hoch voll dick und geht darunter mit einer glatten Schräge in die Wand über. An einer geraden Düse und nach einem Bogen bis etwa 30° braucht er so keine Stützen.', 'The protective rim makes the edge thicker and protects furniture. It is full thickness for 5 mm and below that blends into the wall with a smooth slope. On a straight nozzle and after a bend of up to about 30° it therefore needs no supports.'));
     }
     if (this.hasSwivel || this.hasBleed) {
       const two = this.hasSwivel && this.hasBleed;
-      t.push(
-        `Slicer-Meldung: ${two ? 'Die beiden Ringe werden' : 'Der Ring wird'} gleich mitgedruckt und ${two ? 'liegen' : 'liegt'} mit dem eingestellten Spiel über dem Teil darunter; die unterste Schicht hängt kurz in der Luft. Bambu Studio meldet das je nach Version als „schwebende Bereiche“ oder „fliegender Träger“ (andere Slicer z. B. „floating regions“ oder „floating cantilever“). Das ist gewollt: Meldung wegklicken und keine Stützen einschalten, sonst ${two ? 'wachsen die Ringe' : 'wächst der Ring'} fest.`,
+      tips.push(
+        t(
+          `Slicer-Meldung: ${two ? 'Die beiden Ringe werden' : 'Der Ring wird'} gleich mitgedruckt und ${two ? 'liegen' : 'liegt'} mit dem eingestellten Spiel über dem Teil darunter; die unterste Schicht hängt kurz in der Luft. Bambu Studio meldet das je nach Version als „schwebende Bereiche“ oder „fliegender Träger“ (andere Slicer z. B. „floating regions“ oder „floating cantilever“). Das ist gewollt: Meldung wegklicken und keine Stützen einschalten, sonst ${two ? 'wachsen die Ringe' : 'wächst der Ring'} fest.`,
+          `Slicer warning: ${two ? 'the two rings are' : 'the ring is'} printed in place and ${two ? 'lie' : 'lies'} above the part below with the set clearance; the lowest layer briefly hangs in the air. Depending on the version, Bambu Studio reports this as "floating regions" or "floating cantilever". That is intended: dismiss the warning and don't turn on supports, otherwise ${two ? 'the rings fuse' : 'the ring fuses'} solid.`,
+        ),
       );
     }
     if (this.hasSwivel && !this.swivelPrint)
-      t.push('Drehring in der Form des Originals: Mit PETG sitzt er nach dem Druck oft fest, auch mit mehr Spiel. Dann mit der Drehring-Lösehilfe lösen, oder in „Passung“ den druckoptimierten Drehring wählen, der sich direkt nach dem Druck dreht.');
+      tips.push(t('Drehring in der Form des Originals: Mit PETG sitzt er nach dem Druck oft fest, auch mit mehr Spiel. Dann mit der Drehring-Lösehilfe lösen, oder in „Passung“ den druckoptimierten Drehring wählen, der sich direkt nach dem Druck dreht.', 'Swivel in the original shape: with PETG it is often stuck after printing, even with more clearance. Free it with the swivel release tool, or choose the print-optimised swivel in "Fit", which turns right after printing.'));
     if (this.hasBleed)
-      t.push(`Der Nebenluft-Ring wird gleich mitgedruckt. Nach dem Druck den Ring ein paarmal kräftig hin und her drehen, bis er leicht läuft. Um 60° drehen: von ganz auf (Fenster übereinander) bis ganz zu. Dreht er zu schwer oder klebt fest: in „Passung“ mehr Spiel am Nebenluft-Ring einstellen (jetzt ${fmt(this.bleedGap, 2)} mm).`);
+      tips.push(
+        t(
+          `Der Nebenluft-Ring wird gleich mitgedruckt. Nach dem Druck den Ring ein paarmal kräftig hin und her drehen, bis er leicht läuft. Um 60° drehen: von ganz auf (Fenster übereinander) bis ganz zu. Dreht er zu schwer oder klebt fest: in „Passung“ mehr Spiel am Nebenluft-Ring einstellen (jetzt ${fmt(this.bleedGap, 2)} mm).`,
+          `The bleed ring is printed in place. After printing, turn the ring firmly back and forth a few times until it runs easily. It turns 60°: from fully open (windows aligned) to fully closed. If it turns too stiffly or is stuck: set more clearance for the bleed ring in "Fit" (now ${fmt(this.bleedGap, 2)} mm).`,
+        ),
+      );
     const c = this.free.c;
     if (this.kind.freeform && c && c.type !== 'device' && this.free.blocks.some((x) => x.type === 'branch'))
-      t.push(`${c.type === 'female' ? 'Die Kupplung' : 'Der Stecker'} an Ende C (am Abzweig) steht schräg: im Slicer „Stützen nur auf dem Druckbett“ einschalten.`);
+      tips.push(t(`${c.type === 'female' ? 'Die Kupplung' : 'Der Stecker'} an Ende C (am Abzweig) steht schräg: im Slicer „Stützen nur auf dem Druckbett“ einschalten.`, `The ${c.type === 'female' ? 'coupling' : 'plug'} at end C (on the branch) is tilted: turn on "supports on build plate only" in the slicer.`));
     const dv = this.free.b.device;
     if (this.kind.freeform && this.free.b.type === 'device' && dv.mode === 'flange') {
-      const d = (dv.flangeLayout === 'auto' ? AUTO_HOLE_D : dv.holeD).toLocaleString('de-DE');
-      t.push(`Der Flansch hat Löcher Ø${d} mm mit Senkung für Senkkopfschrauben. Die Senkung liegt oben, auf der Seite zum Adapter.`);
+      const d = fmt(dv.flangeLayout === 'auto' ? AUTO_HOLE_D : dv.holeD, 2);
+      tips.push(t(`Der Flansch hat Löcher Ø${d} mm mit Senkung für Senkkopfschrauben. Die Senkung liegt oben, auf der Seite zum Adapter.`, `The flange has Ø${d} mm holes, countersunk for countersunk screws. The countersink is on top, on the adapter side.`));
       if (flangeExtent(dv, this.free.wall) >= BRIM_FROM)
-        t.push('Große Flanschplatte: Im Slicer einen Brim (Rand, etwa 5 mm) einschalten, damit sich die Ecken beim Drucken nicht vom Bett lösen.');
-      if (dv.seal) t.push(`Nach dem Druck selbstklebendes Moosgummi-Dichtband ${dv.sealW} mm breit in die Nut auf der Unterseite kleben.`);
+        tips.push(t('Große Flanschplatte: Im Slicer einen Brim (Rand, etwa 5 mm) einschalten, damit sich die Ecken beim Drucken nicht vom Bett lösen.', 'Large flange plate: turn on a brim (about 5 mm) in the slicer so the corners don\'t lift off the bed while printing.'));
+      if (dv.seal) tips.push(t(`Nach dem Druck selbstklebendes Moosgummi-Dichtband ${dv.sealW} mm breit in die Nut auf der Unterseite kleben.`, `After printing, stick self-adhesive foam sealing tape ${fmt(dv.sealW)} mm wide into the groove on the underside.`));
     }
-    return t;
+    return tips;
   });
 
   // ---------------------------------------------------------------- Zurücksetzen

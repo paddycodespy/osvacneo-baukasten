@@ -10,6 +10,9 @@
   import type { MeshBody } from './lib/worker/protocol';
   import { userMessage } from './lib/errors';
   import { theme } from './lib/theme.svelte';
+  import { lang } from './lib/lang.svelte';
+  import { t } from './lib/i18n';
+  import Flag from './components/Flag.svelte';
   import { overhangArea, belowBedEnd, COUNTED, COUNTED_MACHINE, COUNTED_GATE } from './lib/overhang';
   import { freeSummary, sectionPlanes, inPart2, tiltedEnds } from './lib/osvac/freeform';
   import { gateBed } from './lib/osvac/gate';
@@ -59,7 +62,7 @@
     app.measures = null; // Filamentangabe gehört zur alten Konfiguration
     app.progress = null;
     app.buildNotes = [];
-    app.layoutError = '';
+    app.layoutBelow = null;
     // es fehlt noch eine Eingabe (z. B. Kontur): nicht rechnen, kein Fehler zeigen
     if (app.waiting) {
       app.seals = [];
@@ -120,12 +123,7 @@
       const plan = app.kind.freeform ? app.freePlan : null;
       const split = !!plan?.split;
       const below = app.kind.freeform ? belowBedEnd(full.bodies, app.free.bed, split && plan ? inPart2(plan) : undefined) : 0;
-      app.layoutError =
-        below > 0.3
-          ? split
-            ? `Ein Teil des Adapters liegt ${fmt(below, 0)} mm tiefer als das Ende, auf dem es steht (mit Schieber steht das Teil mit A auf Anschluss A, das Teil mit B auf Ende B). So lässt es sich nicht drucken. Bitte einen Bogen oder Abzweig in eine andere Richtung zeigen lassen.`
-            : `Ein Teil des Adapters liegt ${fmt(below, 0)} mm tiefer als ${app.free.bed === 'B' ? 'Ende B' : 'Anschluss A'}. So liegt das Ende nicht auf dem Druckbett und der Adapter lässt sich nicht drucken. Bitte das andere Ende nach unten legen oder einen Bogen oder Abzweig in eine andere Richtung zeigen lassen.`
-          : '';
+      app.layoutBelow = { below, split };
       // Filament: alle Körper vereinigt messen (Stoßflächen innen zählen nicht als Außenwand); kommt kurz danach,
       // geht das nicht (z. B. offenes Netz), gilt die Summe der Körper
       const sums = { volume: full.volume, area: full.area, helperVolume: full.helperVolume, helperArea: full.helperArea };
@@ -208,17 +206,36 @@
     if (app.status !== 'ready') return null;
     // Kupplung oder Stecker am Abzweig: Bajonett und Nasen stehen schräg
     const c = app.free.c;
-    const atC = app.kind.freeform && c && c.type !== 'device' && app.free.blocks.some((b) => b.type === 'branch') ? ` Dazu gehört ${c.type === 'female' ? 'die Kupplung' : 'der Stecker'} an Ende C (am Abzweig).` : '';
+    const atC =
+      app.kind.freeform && c && c.type !== 'device' && app.free.blocks.some((b) => b.type === 'branch')
+        ? t(` Dazu gehört ${c.type === 'female' ? 'die Kupplung' : 'der Stecker'} an Ende C (am Abzweig).`, ` This includes the ${c.type === 'female' ? 'coupling' : 'plug'} at end C (on the branch).`)
+        : '';
     if (app.needsSupportMaterial)
-      return { level: 'warn', text: `Ein Teil hängt beim Drucken schräg in der Luft. Im Slicer „Stützen nur auf dem Druckbett“ einschalten. Manchmal reicht es auch, das andere Ende nach unten zu legen.${atC}${app.femaleOnBed ? ` Auch die Kupplung an ${app.femaleOnBed} steht auf ihrer Öffnung (Decke der Bajonett-Nut hängt in der Luft).` : ''}` };
+      return {
+        level: 'warn',
+        text: t(
+          `Ein Teil hängt beim Drucken schräg in der Luft. Im Slicer „Stützen nur auf dem Druckbett“ einschalten. Manchmal reicht es auch, das andere Ende nach unten zu legen.${atC}${app.femaleOnBed ? ` Auch die Kupplung an ${app.femaleOnBed} steht auf ihrer Öffnung (Decke der Bajonett-Nut hängt in der Luft).` : ''}`,
+          `Part of it overhangs at an angle when printing. Turn on "supports on build plate only" in the slicer. Sometimes it's enough to put the other end down.${atC}${app.femaleOnBed ? ` The coupling at ${app.femaleOnBed} also stands on its opening (the roof of the bayonet groove overhangs).` : ''}`,
+        ),
+      };
     if (app.femaleOnBed) return { level: 'warn', text: app.femaleOnBedText };
     if (app.kind.freeform && c && c.type !== 'device' && app.free.blocks.some((b) => b.type === 'branch'))
-      return { level: 'warn', text: `${c.type === 'female' ? 'Die Kupplung' : 'Der Stecker'} an Ende C steht beim Drucken schräg. Im Slicer „Stützen nur auf dem Druckbett“ einschalten.` };
-    return { level: 'ok', text: `Druckt so ohne Stützen${app.hasSupport ? ' (nur die Druckhilfe unter dem Stecker wird mitgedruckt)' : ''}.` };
+      return {
+        level: 'warn',
+        text: t(
+          `${c.type === 'female' ? 'Die Kupplung' : 'Der Stecker'} an Ende C steht beim Drucken schräg. Im Slicer „Stützen nur auf dem Druckbett“ einschalten.`,
+          `The ${c.type === 'female' ? 'coupling' : 'plug'} at end C is tilted when printing. Turn on "supports on build plate only" in the slicer.`,
+        ),
+      };
+    return { level: 'ok', text: t(`Druckt so ohne Stützen${app.hasSupport ? ' (nur die Druckhilfe unter dem Stecker wird mitgedruckt)' : ''}.`, `Prints like this without supports${app.hasSupport ? ' (only the print aid under the plug is printed with it)' : ''}.`) };
   });
 
   // Zähler erst, wenn das erste Teil fertig ist („0 von 9“ sähe nach Stillstand aus)
-  const busyText = $derived(app.progress && app.progress.total > 1 && app.progress.done > 0 ? `Wird berechnet\u00a0… ${app.progress.done} von ${app.progress.total} Teilen` : 'Wird berechnet\u00a0…');
+  const busyText = $derived(
+    app.progress && app.progress.total > 1 && app.progress.done > 0
+      ? t(`Wird berechnet\u00a0… ${app.progress.done} von ${app.progress.total} Teilen`, `Calculating\u00a0… ${app.progress.done} of ${app.progress.total} parts`)
+      : t('Wird berechnet\u00a0…', 'Calculating\u00a0…'),
+  );
 
   onMount(() => {
     viewer = new PartViewer(host);
@@ -235,14 +252,19 @@
 </script>
 
 <header class="topbar">
-  <p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">BAUKASTEN</span></span></p>
-  <a class="doc-btn" href="./anleitung.html" target="_blank" rel="noopener" title="Anleitung öffnen">
+  <p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{t('BAUKASTEN', 'KIT')}</span></span></p>
+  <a class="doc-btn" href={t('./anleitung.html', './manual.html')} target="_blank" rel="noopener" title={t('Anleitung öffnen', 'Open the manual')}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5.2 8 4.5 4 4.5v13c4 0 6.5.7 8 2 1.5-1.3 4-2 8-2v-13c-4 0-6.5.7-8 2Z" /><path d="M12 6.5v13" /></svg>
-    <span>Anleitung</span>
+    <span>{t('Anleitung', 'Manual')}</span>
   </a>
+  <button class="theme-btn lang-btn" type="button" data-testid="lang-toggle" onclick={() => lang.toggle()}
+    title={t('Sprache: Deutsch – Switch to English', 'Language: English – Auf Deutsch umschalten')}
+    aria-label={t('Switch to English', 'Auf Deutsch umschalten')}>
+    <Flag lang={lang.current} />
+  </button>
   <button class="theme-btn" type="button" data-testid="theme-toggle" onclick={() => theme.toggle()}
-    title={theme.current === 'dark' ? 'Helle Ansicht' : 'Dunkle Ansicht'}
-    aria-label={theme.current === 'dark' ? 'Helle Ansicht' : 'Dunkle Ansicht'}>
+    title={theme.current === 'dark' ? t('Helle Ansicht', 'Light mode') : t('Dunkle Ansicht', 'Dark mode')}
+    aria-label={theme.current === 'dark' ? t('Helle Ansicht', 'Light mode') : t('Dunkle Ansicht', 'Dark mode')}>
     {#if theme.current === 'dark'}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
     {:else}
@@ -252,47 +274,47 @@
 </header>
 
 <div class="app">
-  <section class="stage" aria-label="3D-Vorschau">
+  <section class="stage" aria-label={t('3D-Vorschau', '3D preview')}>
     <div class="viewport" bind:this={host}></div>
     {#if app.status === 'todo' && !everShown}
-      <div class="stage-empty"><p>Noch keine Vorschau. Sobald die Kontur angelegt ist, erscheint hier der Adapter.</p></div>
+      <div class="stage-empty"><p>{t('Noch keine Vorschau. Sobald die Kontur angelegt ist, erscheint hier der Adapter.', 'No preview yet. The adapter appears here as soon as the contour has been created.')}</p></div>
     {:else if app.status === 'error' && !everShown}
-      <div class="stage-empty"><p>Noch keine Vorschau. Sobald die rot markierten Punkte behoben sind, erscheint hier der Adapter.</p></div>
+      <div class="stage-empty"><p>{t('Noch keine Vorschau. Sobald die rot markierten Punkte behoben sind, erscheint hier der Adapter.', 'No preview yet. The adapter appears here as soon as the points marked in red have been fixed.')}</p></div>
     {:else if !everShown}
-      <div class="stage-empty"><p>{app.status === 'start' ? 'CAD-Kern wird geladen\u00a0…' : 'Vorschau wird berechnet\u00a0…'}</p></div>
+      <div class="stage-empty"><p>{app.status === 'start' ? t('CAD-Kern wird geladen\u00a0…', 'Loading CAD kernel\u00a0…') : t('Vorschau wird berechnet\u00a0…', 'Calculating preview\u00a0…')}</p></div>
     {/if}
 
     <header class="stage-head">
       <h1 class="code" class:free={app.kind.freeform || app.kind.gate || app.kind.magnet} aria-live="polite">{app.code}</h1>
-      <p class="kind-line">{app.kind.magnet ? `Magnet-Schnellkupplung Ø100 · ${app.kind.title}` : app.kind.bleed ? app.kind.title : app.kind.nozzle ? freeSummary(app.free).sub.replace(/^Freiform/, 'Saugdüse') : app.kind.freeform ? freeSummary(app.free).sub : app.kind.title}</p>
-      {#if app.status !== 'ready'}<p class="status status-m" data-s={app.status} aria-hidden="true">{app.status === 'todo' ? 'Kontur fehlt noch' : app.status === 'error' ? 'Fehler beim Berechnen' : app.status === 'start' ? 'CAD-Kern wird geladen\u00a0…' : busyText}</p>{/if}
+      <p class="kind-line">{app.kind.magnet ? `${t('Magnet-Schnellkupplung', 'Magnetic quick coupling')} Ø100 · ${app.kind.title}` : app.kind.bleed ? app.kind.title : app.kind.nozzle ? freeSummary(app.free).sub.replace(/^(Freiform|Freeform)/, t('Saugdüse', 'Nozzle')) : app.kind.freeform ? freeSummary(app.free).sub : app.kind.title}</p>
+      {#if app.status !== 'ready'}<p class="status status-m" data-s={app.status} aria-hidden="true">{app.status === 'todo' ? t('Kontur fehlt noch', 'Contour still missing') : app.status === 'error' ? t('Fehler beim Berechnen', 'Calculation error') : app.status === 'start' ? t('CAD-Kern wird geladen\u00a0…', 'Loading CAD kernel\u00a0…') : busyText}</p>{/if}
     </header>
 
     <div class="stage-tools">
-      <button class="tool" class:on={section} aria-pressed={section} onclick={() => { section = !section; viewer?.setSection(section); }}>Schnitt</button>
+      <button class="tool" class:on={section} aria-pressed={section} onclick={() => { section = !section; viewer?.setSection(section); }}>{t('Schnitt', 'Section')}</button>
       {#if app.hasSupport}
-        <button class="tool" class:on={app.supports} aria-pressed={app.supports} onclick={() => (app.supports = !app.supports)}>Druckhilfe</button>
+        <button class="tool" class:on={app.supports} aria-pressed={app.supports} onclick={() => (app.supports = !app.supports)}>{t('Druckhilfe', 'Print aid')}</button>
       {/if}
-      <button class="tool" onclick={() => viewer?.resetView()}>Ansicht zurücksetzen</button>
+      <button class="tool" onclick={() => viewer?.resetView()}>{t('Ansicht zurücksetzen', 'Reset view')}</button>
     </div>
 
     <footer class="stage-foot">
       <dl class="dims">
-        <div><dt>Höhe</dt><dd>{app.dims ? fmt(app.dims.height) : '–'}<span>mm</span></dd></div>
+        <div><dt>{t('Höhe', 'Height')}</dt><dd>{app.dims ? fmt(app.dims.height) : '–'}<span>mm</span></dd></div>
         {#if app.kind.freeform || app.kind.gate || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
-          <div><dt>Breite</dt><dd>{app.dims ? fmt(app.dims.width) : '–'}<span>mm</span></dd></div>
+          <div><dt>{t('Breite', 'Width')}</dt><dd>{app.dims ? fmt(app.dims.width) : '–'}<span>mm</span></dd></div>
         {:else}
-          <div><dt>Größter Ø</dt><dd>{app.dims ? fmt(app.dims.diameter) : '–'}<span>mm</span></dd></div>
+          <div><dt>{t('Größter Ø', 'Largest Ø')}</dt><dd>{app.dims ? fmt(app.dims.diameter) : '–'}<span>mm</span></dd></div>
         {/if}
-        <div><dt>PETG ca.</dt><dd>{app.gramsText}<span>g</span></dd></div>
+        <div><dt>{t('PETG ca.', 'PETG approx.')}</dt><dd>{app.gramsText}<span>g</span></dd></div>
       </dl>
       <p class="status" data-s={app.layoutError ? 'error' : app.status} role="status">
-        {#if app.status === 'start'}CAD-Kern wird geladen&nbsp;…
+        {#if app.status === 'start'}{t('CAD-Kern wird geladen\u00a0…', 'Loading CAD kernel\u00a0…')}
         {:else if app.status === 'preview' || app.status === 'detail'}{busyText}
-        {:else if app.status === 'ready' && app.layoutError}So nicht druckbar, Hinweis rechts
-        {:else if app.status === 'ready'}Bereit zum Download
-        {:else if app.status === 'todo'}Kontur fehlt noch, Hinweis rechts
-        {:else}Fehler beim Berechnen, Hinweis rechts{/if}
+        {:else if app.status === 'ready' && app.layoutError}{t('So nicht druckbar, Hinweis rechts', 'Not printable like this, see note on the right')}
+        {:else if app.status === 'ready'}{t('Bereit zum Download', 'Ready to download')}
+        {:else if app.status === 'todo'}{t('Kontur fehlt noch, Hinweis rechts', 'Contour still missing, see note on the right')}
+        {:else}{t('Fehler beim Berechnen, Hinweis rechts', 'Calculation error, see note on the right')}{/if}
       </p>
     </footer>
   </section>
@@ -307,7 +329,7 @@
             class:done={i < app.step}
             aria-current={app.step === i ? 'step' : undefined}
             disabled={i === app.lastStep && app.blocked}
-            title={i === app.lastStep && app.blocked ? (app.waiting ? 'Erst die Kontur anlegen' : 'Erst die rot markierten Punkte beheben') : undefined}
+            title={i === app.lastStep && app.blocked ? (app.waiting ? t('Erst die Kontur anlegen', 'Create the contour first') : t('Erst die rot markierten Punkte beheben', 'Fix the points marked in red first')) : undefined}
             onclick={() => (app.step = i)}
           >
             <span class="num">{i + 1}</span><span class="label">{s}</span>
@@ -329,7 +351,7 @@
       {:else if app.step === 1 && app.kind.nozzle}
         <StepNozzle {printNote} />
       {:else if app.step === 1 && app.kind.freeform}
-        <h2>Aufbau</h2>
+        <h2>{t('Aufbau', 'Layout')}</h2>
         <FreeformEditor bind:spec={app.free} bind:open={app.freeOpen} bind:template={app.freeTemplate} issues={[...app.freeIssues, ...app.buildNotes.map((text) => ({ level: 'warn' as const, text }))]} {printNote} />
       {:else if app.step === 1}
         <StepSizes />
@@ -341,15 +363,15 @@
     </div>
 
     {#if app.blocked && app.step === app.lastStep - 1}
-      <p class="nav-hint" role="status">{app.waiting ? 'Bitte zuerst die Kontur anlegen.' : 'Bitte zuerst die rot markierten Punkte beheben.'} Danach geht es zum Download.</p>
+      <p class="nav-hint" role="status">{app.waiting ? t('Bitte zuerst die Kontur anlegen.', 'Please create the contour first.') : t('Bitte zuerst die rot markierten Punkte beheben.', 'Please fix the points marked in red first.')} {t('Danach geht es zum Download.', 'Then you can go on to the download.')}</p>
     {/if}
     <nav class="step-nav">
       <!-- Beschriftung = Ziel-Schritt mit Pfeil; im ersten Schritt bleibt der Platz des Zurück-Knopfs frei -->
-      <button class="ghost" class:hidden={app.step === 0} disabled={app.step === 0} aria-label={app.step > 0 ? `Zurück zu ${app.steps[app.step - 1]}` : undefined} onclick={() => (app.step = Math.max(0, app.step - 1))}>
+      <button class="ghost" class:hidden={app.step === 0} disabled={app.step === 0} aria-label={app.step > 0 ? t(`Zurück zu ${app.steps[app.step - 1]}`, `Back to ${app.steps[app.step - 1]}`) : undefined} onclick={() => (app.step = Math.max(0, app.step - 1))}>
         <svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" /></svg>{app.step > 0 ? app.steps[app.step - 1] : ''}
       </button>
       {#if app.step < app.lastStep}
-        <button class="next" aria-label="Weiter zu {app.steps[app.step + 1]}" disabled={app.step + 1 === app.lastStep && app.blocked} onclick={() => (app.step = app.step + 1)}>
+        <button class="next" aria-label={t(`Weiter zu ${app.steps[app.step + 1]}`, `On to ${app.steps[app.step + 1]}`)} disabled={app.step + 1 === app.lastStep && app.blocked} onclick={() => (app.step = app.step + 1)}>
           {app.steps[app.step + 1]}<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
       {/if}

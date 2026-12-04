@@ -1,5 +1,6 @@
 import type { OsvacInput } from '../osvac/params';
 import type { BuildOptions } from '../osvac/assemblies';
+import type { Lang } from '../i18n';
 
 /** Was gebaut werden soll (ganzer Adapter). */
 export interface BuildRequest {
@@ -34,6 +35,8 @@ export interface PartRef {
   input: OsvacInput;
   options: BuildOptions;
   index: number;
+  /** Sprache der Meldungen und Namen aus dem Worker */
+  lang?: Lang;
 }
 
 export type WorkerRequest =

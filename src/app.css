@@ -114,6 +114,9 @@ html, body { margin: 0; height: 100%; }
 .theme-btn { flex: none; margin-left: 16px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
 .theme-btn:hover { border-color: #fff; background: rgba(255, 255, 255, 0.14); }
 .theme-btn svg { width: 20px; height: 20px; }
+/* Sprache: Flagge der aktuellen Sprache, links neben dem Farbschema */
+.lang-btn { margin-left: 10px; }
+.lang-btn + .theme-btn { margin-left: 10px; }
 /* Wortmarke: Symbol (Bausteine mit Luftweg) + zweizeilig „osVAC neo“ / „BAUKASTEN“ */
 .wordmark { margin: 0; display: flex; align-items: center; gap: 12px; color: #fff; white-space: nowrap; }
 .wordmark .wm-logo { display: block; width: 34px; height: 34px; }
