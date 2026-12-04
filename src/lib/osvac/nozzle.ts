@@ -3,6 +3,7 @@
  * Freiform-Kette (Anschluss A unten, Übergang, Gerade, ggf. Bogen, Gerade, Düsenspitze als Ende B), die genauso
  * gebaut und geprüft wird wie jeder Freiform-Adapter und sich in der Freiform weiterbearbeiten lässt.
  */
+import { t as tr, getLang } from '../i18n';
 import { newBlock, sec, tipGeom, DEFAULT_DEVICE, DEFAULT_TIP, NOZZLE, type Block, type FreeSpec, type OsvacEnd, type Section } from './freeform';
 
 export type NozzleKind = 'round' | 'crevice' | 'bent' | 'wide' | 'upholstery';
@@ -29,11 +30,11 @@ export interface NozzleSpec {
 /** Werte, die eine Düsenart setzt (Anschluss, Wand und Extras bleiben) */
 type Preset = Pick<NozzleSpec, 'd' | 'w' | 'h' | 'length' | 'bend' | 'tip'>;
 export const NOZZLE_KINDS: { id: NozzleKind; title: string; hint: string; values: Preset }[] = [
-  { id: 'round', title: 'Rundrohr', hint: 'Dünn, für Löcher', values: { d: 14, w: 30, h: 9, length: 160, bend: 0, tip: 0 } },
-  { id: 'crevice', title: 'Fugendüse', hint: 'Schmal, schräge Spitze', values: { d: 14, w: 30, h: 9, length: 185, bend: 0, tip: 45 } },
-  { id: 'bent', title: 'Fugendüse gebogen', hint: 'Für Ecken und Spalten', values: { d: 14, w: 28, h: 10, length: 180, bend: 35, tip: 35 } },
-  { id: 'wide', title: 'Breitdüse', hint: 'Flach, für Flächen', values: { d: 14, w: 90, h: 8, length: 95, bend: 0, tip: 30 } },
-  { id: 'upholstery', title: 'Polsterdüse', hint: 'Breit, gerade Kante', values: { d: 14, w: 80, h: 14, length: 85, bend: 0, tip: 0 } },
+  { id: 'round', get title() { return tr('Rundrohr', 'Round tube'); }, get hint() { return tr('Dünn, für Löcher', 'Thin, for holes'); }, values: { d: 14, w: 30, h: 9, length: 160, bend: 0, tip: 0 } },
+  { id: 'crevice', get title() { return tr('Fugendüse', 'Crevice nozzle'); }, get hint() { return tr('Schmal, schräge Spitze', 'Narrow, angled tip'); }, values: { d: 14, w: 30, h: 9, length: 185, bend: 0, tip: 45 } },
+  { id: 'bent', get title() { return tr('Fugendüse gebogen', 'Bent crevice nozzle'); }, get hint() { return tr('Für Ecken und Spalten', 'For corners and gaps'); }, values: { d: 14, w: 28, h: 10, length: 180, bend: 35, tip: 35 } },
+  { id: 'wide', get title() { return tr('Breitdüse', 'Wide nozzle'); }, get hint() { return tr('Flach, für Flächen', 'Flat, for surfaces'); }, values: { d: 14, w: 90, h: 8, length: 95, bend: 0, tip: 30 } },
+  { id: 'upholstery', get title() { return tr('Polsterdüse', 'Upholstery nozzle'); }, get hint() { return tr('Breit, gerade Kante', 'Wide, straight edge'); }, values: { d: 14, w: 80, h: 14, length: 85, bend: 0, tip: 0 } },
 ];
 
 export const DEFAULT_NOZZLE: NozzleSpec = {
@@ -121,7 +122,7 @@ export interface NozzleIssue {
   fixes?: { label: string; fields: string[]; set: (n: NozzleSpec) => void }[];
 }
 
-const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
 
 /** Prüfung des Formulars; fields = aria-label der Zahlenfelder (Markierung) */
 export function nozzleIssues(n: NozzleSpec): NozzleIssue[] {
@@ -130,29 +131,58 @@ export function nozzleIssues(n: NozzleSpec): NozzleIssue[] {
   const lim = (k: 'd' | 'w' | 'h' | 'length' | 'bend' | 'tip' | 'wall', name: string, field: string, unit = 'mm') => {
     const [lo, hi] = NOZZLE_LIMITS[k];
     const v = n[k];
-    if (!(v >= lo)) out.push({ level: 'error', text: `${name}: mindestens ${f(lo)}${unit === '°' ? '°' : ' ' + unit}.`, fixes: [fix(`${name} auf ${f(lo)}${unit === '°' ? '°' : ' ' + unit} setzen`, field, (x) => void (x[k] = lo))] });
-    else if (v > hi) out.push({ level: 'error', text: `${name}: höchstens ${f(hi)}${unit === '°' ? '°' : ' ' + unit}.`, fixes: [fix(`${name} auf ${f(hi)}${unit === '°' ? '°' : ' ' + unit} setzen`, field, (x) => void (x[k] = hi))] });
+    const u = (x: number) => `${f(x)}${unit === '°' ? '°' : ' ' + unit}`;
+    const low = name[0].toLowerCase() + name.slice(1);
+    if (!(v >= lo)) out.push({ level: 'error', text: tr(`${name}: mindestens ${u(lo)}.`, `${name}: at least ${u(lo)}.`), fixes: [fix(tr(`${name} auf ${u(lo)} setzen`, `Set ${low} to ${u(lo)}`), field, (x) => void (x[k] = lo))] });
+    else if (v > hi) out.push({ level: 'error', text: tr(`${name}: höchstens ${u(hi)}.`, `${name}: at most ${u(hi)}.`), fixes: [fix(tr(`${name} auf ${u(hi)} setzen`, `Set ${low} to ${u(hi)}`), field, (x) => void (x[k] = hi))] });
   };
-  if (n.kind === 'round') lim('d', 'Ø der Öffnung', 'Ø der Öffnung');
+  const F = nozzleFields();
+  if (n.kind === 'round') lim('d', F.d, F.d);
   else {
-    lim('w', 'Breite der Öffnung', 'Öffnung breit');
-    lim('h', 'Höhe der Öffnung', 'Öffnung hoch');
-    if (n.h > n.w) out.push({ level: 'warn', text: 'Die Öffnung ist höher als breit. Breite und Höhe vertauscht?', fixes: [{ label: 'Breite und Höhe tauschen', fields: ['Öffnung breit', 'Öffnung hoch'], set: (x) => void ([x.w, x.h] = [x.h, x.w]) }] });
+    lim('w', tr('Breite der Öffnung', 'Opening width'), F.w);
+    lim('h', tr('Höhe der Öffnung', 'Opening height'), F.h);
+    if (n.h > n.w)
+      out.push({
+        level: 'warn',
+        text: tr('Die Öffnung ist höher als breit. Breite und Höhe vertauscht?', 'The opening is higher than it is wide. Width and height swapped?'),
+        fixes: [{ label: tr('Breite und Höhe tauschen', 'Swap width and height'), fields: [F.w, F.h], set: (x) => void ([x.w, x.h] = [x.h, x.w]) }],
+      });
   }
-  lim('bend', 'Biegung', 'Biegung', '°');
-  lim('tip', 'Schräge an der Spitze', 'Schräge an der Spitze', '°');
-  lim('wall', 'Wandstärke', 'Wandstärke der Düse');
-  if (!(n.a.d >= 15 && n.a.d <= 60)) out.push({ level: 'error', text: 'Anschluss: Ø zwischen 15 und 60 mm.' });
+  lim('bend', F.bend, F.bend, '°');
+  lim('tip', F.tip, F.tip, '°');
+  lim('wall', tr('Wandstärke', 'Wall thickness'), F.wall);
+  if (!(n.a.d >= 15 && n.a.d <= 60)) out.push({ level: 'error', text: tr('Anschluss: Ø zwischen 15 und 60 mm.', 'Connection: Ø between 15 and 60 mm.') });
   if (out.some((x) => x.level === 'error')) return out;
   const L = nozzleLayout(n);
   if (n.length < L.minLength)
     out.push({
       level: 'error',
-      text: `Für diese Öffnung${n.bend > 0 ? ', die Biegung' : ''}${L.tip.ring || L.tip.brush ? ' und die Extras' : ''} muss die Düse mindestens ${f(L.minLength)} mm lang sein.`,
-      fixes: [fix(`Länge auf ${f(L.minLength)} mm setzen`, 'Länge der Düse', (x) => void (x.length = L.minLength))],
+      text: tr(
+        `Für diese Öffnung${n.bend > 0 ? ', die Biegung' : ''}${L.tip.ring || L.tip.brush ? ' und die Extras' : ''} muss die Düse mindestens ${f(L.minLength)} mm lang sein.`,
+        `For this opening${n.bend > 0 ? ', the bend' : ''}${L.tip.ring || L.tip.brush ? ' and the extras' : ''} the nozzle must be at least ${f(L.minLength)} mm long.`,
+      ),
+      fixes: [fix(tr(`Länge auf ${f(L.minLength)} mm setzen`, `Set length to ${f(L.minLength)} mm`), F.length, (x) => void (x.length = L.minLength))],
     });
   const area = (s: Section) => (s.shape === 'circle' ? (Math.PI * s.d * s.d) / 4 : s.w * s.h - (4 - Math.PI) * Math.min(s.h / 2, s.shape === 'rect' ? s.r : s.h / 2) ** 2);
   const ratio = area(L.s) / ((Math.PI * n.a.d * n.a.d) / 4);
-  if (ratio < 0.12) out.push({ level: 'warn', text: `Die Öffnung ist sehr klein (${Math.round(ratio * 100)} % des Anschlusses). Die Düse saugt an der Spitze kräftig, lässt aber wenig Luft durch und verstopft leicht.` });
+  if (ratio < 0.12)
+    out.push({
+      level: 'warn',
+      text: tr(
+        `Die Öffnung ist sehr klein (${Math.round(ratio * 100)} % des Anschlusses). Die Düse saugt an der Spitze kräftig, lässt aber wenig Luft durch und verstopft leicht.`,
+        `The opening is very small (${Math.round(ratio * 100)} % of the connection). The nozzle sucks hard at the tip but lets little air through and clogs easily.`,
+      ),
+    });
   return out;
 }
+
+/** aria-label der Zahlenfelder im Düsen-Formular (auch für die Markierung aus den Meldungen) */
+export const nozzleFields = () => ({
+  d: tr('Ø der Öffnung', 'Opening Ø'),
+  w: tr('Öffnung breit', 'Opening width'),
+  h: tr('Öffnung hoch', 'Opening height'),
+  bend: tr('Biegung', 'Bend'),
+  tip: tr('Schräge an der Spitze', 'Tip slope'),
+  wall: tr('Wandstärke der Düse', 'Nozzle wall thickness'),
+  length: tr('Länge der Düse', 'Nozzle length'),
+});
