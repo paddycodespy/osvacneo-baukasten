@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../lib/i18n';
   /** Schritt 2: Durchmesser, bei den Stutzen-Adaptern zusätzlich die Maße am Gerät */
   import { app, LABELS, fmt } from '../../lib/app.svelte';
   import NumberField from '../NumberField.svelte';
@@ -14,56 +15,56 @@
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
 
   /** Erklärung je Halter */
-  const HOLDER_HINTS: Record<HolderType, string> = {
-    female: 'Kupplungen auf einer Wandplatte, hinten geschlossen. Ein Schlauchende oder eine Düse mit Stecker wird eingesteckt und verriegelt wie an einem Gerät.',
-    male: 'Stecker auf einer Wandplatte, Spitze vorne, hinten geschlossen. Für Schlauchenden und Teile mit Kupplung.',
-    quiver: 'Oben offene Röhren für Düsen und Rohre, hinten eine Wandplatte. Im Boden ein Loch, damit Staub durchfällt.',
-    hook: 'Haken für den aufgerollten Schlauch. Die Ablage ist so lang wie die gewählte Zahl Windungen, vorne hält ein Rand den Schlauch.',
+  const HOLDER_HINTS: Record<HolderType, () => string> = {
+    female: () => t('Kupplungen auf einer Wandplatte, hinten geschlossen. Ein Schlauchende oder eine Düse mit Stecker wird eingesteckt und verriegelt wie an einem Gerät.', 'Couplings on a wall plate, closed at the back. A hose end or a nozzle with a plug is plugged in and locked as on a device.'),
+    male: () => t('Stecker auf einer Wandplatte, Spitze vorne, hinten geschlossen. Für Schlauchenden und Teile mit Kupplung.', 'Plugs on a wall plate, tip at the front, closed at the back. For hose ends and parts with a coupling.'),
+    quiver: () => t('Oben offene Röhren für Düsen und Rohre, hinten eine Wandplatte. Im Boden ein Loch, damit Staub durchfällt.', 'Tubes open at the top for nozzles and pipes, with a wall plate at the back. A hole in the bottom lets dust fall through.'),
+    hook: () => t('Haken für den aufgerollten Schlauch. Die Ablage ist so lang wie die gewählte Zahl Windungen, vorne hält ein Rand den Schlauch.', 'Hook for the coiled hose. The rest is as long as the chosen number of coils; a rim at the front holds the hose.'),
   };
 
   // Felder markieren, die ein Hinweis zum Stutzen betrifft
   setContext('fieldFlag', (label: string) => (app.machineWarnings.some((w) => w.fixes?.some((fx) => fx.fields.includes(label))) ? 'warn' : null));
 </script>
 
-<h2>{app.kind.holder ? 'Halter' : 'Größen'}</h2>
+<h2>{app.kind.holder ? t('Halter', 'Holder') : t('Größen', 'Sizes')}</h2>
 {#if app.kind.gate}
   {@const g = app.gate}
-  <p class="lead">Das Rohr wird auf beiden Seiten in eine Muffe gesteckt. Die Zahl ist der Außendurchmesser des Rohrs in Millimetern.</p>
+  <p class="lead">{t('Das Rohr wird auf beiden Seiten in eine Muffe gesteckt. Die Zahl ist der Außendurchmesser des Rohrs in Millimetern.', 'The pipe is pushed into a sleeve on both sides. The number is the outer diameter of the pipe in millimetres.')}</p>
   <GateFigure mount={g.mount !== 'none'} />
   <fieldset class="dia">
-    <legend>Rohr (außen)</legend>
+    <legend>{t('Rohr (außen)', 'Pipe (outside)')}</legend>
     <div class="dia-row">
       <div class="chips">
         {#each [32, 40, 50] as v}
           <button class="chip" class:sel={g.d === v} onclick={() => (app.gate.d = v)}>{v}</button>
         {/each}
       </div>
-      <NumberField bind:value={app.gate.d} min={15} max={60} step={0.1} label="Außendurchmesser des Rohrs" />
+      <NumberField bind:value={app.gate.d} min={15} max={60} step={0.1} label={t('Außendurchmesser des Rohrs', 'Outer diameter of the pipe')} />
     </div>
   </fieldset>
   <div class="grid2">
-    <Field label="Tiefe der Muffen" help="So weit steckt das Rohr auf jeder Seite im Schieber. 20 mm halten gut, kürzer spart Material.">
-      <NumberField bind:value={app.gate.depth} min={10} max={50} step={1} label="Tiefe der Muffen" />
+    <Field label={t('Tiefe der Muffen', 'Sleeve depth')} help={t('So weit steckt das Rohr auf jeder Seite im Schieber. 20 mm halten gut, kürzer spart Material.', 'How far the pipe goes into the gate on each side. 20 mm hold well; shorter saves material.')}>
+      <NumberField bind:value={app.gate.depth} min={10} max={50} step={1} label={t('Tiefe der Muffen', 'Sleeve depth')} />
     </Field>
   </div>
-  <h3 class="sub">Befestigung</h3>
-  <div class="seg wide" role="radiogroup" aria-label="Befestigung">
+  <h3 class="sub">{t('Befestigung', 'Mounting')}</h3>
+  <div class="seg wide" role="radiogroup" aria-label={t('Befestigung', 'Mounting')}>
     {#each Object.entries(MOUNT_LABELS) as [m, label]}
       <button role="radio" aria-checked={g.mount === m} class:sel={g.mount === m} onclick={() => (app.gate.mount = m as GateMount)}>{label}</button>
     {/each}
   </div>
   <p class="hint">
     {g.mount === 'none'
-      ? 'Der Schieber hängt nur am Rohr.'
+      ? t('Der Schieber hängt nur am Rohr.', 'The gate hangs on the pipe only.')
       : g.mount === 'plate'
-      ? 'Platte hinten am Schieber mit vier Löchern für Senkkopfschrauben (Ø4 mm), je Seite unten und oben. Hält am festesten.'
+      ? t('Platte hinten am Schieber mit vier Löchern für Senkkopfschrauben (Ø4 mm), je Seite unten und oben. Hält am festesten.', 'Plate at the back of the gate with four holes for countersunk screws (Ø4 mm), top and bottom on each side. Holds most firmly.')
       : g.mount === 'keyhole'
-      ? 'Zwei Schlüssellöcher: Schrauben in die Wand drehen, Schieber einhängen. Schnell wieder abzunehmen.'
-      : 'Eigenes kleines Teil, das an die Wand geschraubt wird. Das Rohr neben dem Schieber wird hineingedrückt.'}
+      ? t('Zwei Schlüssellöcher: Schrauben in die Wand drehen, Schieber einhängen. Schnell wieder abzunehmen.', 'Two keyholes: drive screws into the wall, hang the gate on them. Quick to take off again.')
+      : t('Eigenes kleines Teil, das an die Wand geschraubt wird. Das Rohr neben dem Schieber wird hineingedrückt.', 'A separate small part screwed to the wall. The pipe next to the gate is pressed into it.')}
   </p>
   {#if g.mount === 'keyhole'}
-    <Field label="Lage an der Wand" help={app.helpTexts.orient}>
-      <div class="seg wide" role="radiogroup" aria-label="Lage an der Wand">
+    <Field label={t('Lage an der Wand', 'Position on the wall')} help={app.helpTexts.orient}>
+      <div class="seg wide" role="radiogroup" aria-label={t('Lage an der Wand', 'Position on the wall')}>
         {#each Object.entries(ORIENT_LABELS) as [o, label]}
           <button role="radio" aria-checked={g.orient === o} class:sel={g.orient === o} onclick={() => (app.gate.orient = o as GateOrient)}>{label}</button>
         {/each}
@@ -71,52 +72,52 @@
     </Field>
   {/if}
   {#if g.mount === 'plate' || g.mount === 'clip'}
-    <p class="hint">Passt für senkrechtes und waagerechtes Rohr: einfach entsprechend gedreht anschrauben.</p>
+    <p class="hint">{t('Passt für senkrechtes und waagerechtes Rohr: einfach entsprechend gedreht anschrauben.', 'Works for vertical and horizontal pipes: just screw it on rotated accordingly.')}</p>
   {/if}
   {#if g.mount !== 'none'}
     <div class="grid2">
-      <Field label="Wand bis Rohrmitte" help={app.helpTexts.wallDist}>
-        <NumberField value={app.gateLay.A} min={Math.ceil(app.gateLay.minA * 10) / 10} max={Math.floor(app.gateLay.maxA * 10) / 10} step={0.5} label="Abstand Wand bis Rohrmitte" oncommit={(v) => app.setWallDist(v)} />
+      <Field label={t('Wand bis Rohrmitte', 'Wall to pipe axis')} help={app.helpTexts.wallDist}>
+        <NumberField value={app.gateLay.A} min={Math.ceil(app.gateLay.minA * 10) / 10} max={Math.floor(app.gateLay.maxA * 10) / 10} step={0.5} label={t('Abstand Wand bis Rohrmitte', 'Distance from wall to pipe axis')} oncommit={(v) => app.setWallDist(v)} />
       </Field>
     </div>
-    <p class="hint">Die Rohrmitte liegt {fmt(app.gateLay.A)} mm vor der Wand{g.wallDist ? '' : `, ${g.mount === 'clip' ? 'der Wandhalter sitzt' : 'der Schieber sitzt'} direkt an der Wand`}. {app.gatePitch}.</p>
+    <p class="hint">{t(`Die Rohrmitte liegt ${fmt(app.gateLay.A)} mm vor der Wand${g.wallDist ? '' : `, ${g.mount === 'clip' ? 'der Wandhalter sitzt' : 'der Schieber sitzt'} direkt an der Wand`}.`, `The pipe axis is ${fmt(app.gateLay.A)} mm from the wall${g.wallDist ? '' : `; the ${g.mount === 'clip' ? 'wall bracket' : 'gate'} sits directly on the wall`}.`)} {app.gatePitch}.</p>
   {/if}
-  <ResetLink show={!app.gateIsDefault} label="Schieber auf Standard zurücksetzen" onclick={() => app.resetGate()} />
+  <ResetLink show={!app.gateIsDefault} label={t('Schieber auf Standard zurücksetzen', 'Reset gate to default')} onclick={() => app.resetGate()} />
 {:else if app.kind.holder}
   {@const h = app.holder}
-  <p class="lead">Halter für die Wand, zum Anschrauben mit Senkkopfschrauben (Ø4 mm).</p>
-  <div class="seg wide holder-type" role="radiogroup" aria-label="Art des Halters">
-    {#each Object.entries(HOLDER_LABELS) as [t, label]}
-      <button role="radio" aria-checked={h.type === t} class:sel={h.type === t} onclick={() => app.setHolderType(t as HolderType)}>{label}</button>
+  <p class="lead">{t('Halter für die Wand, zum Anschrauben mit Senkkopfschrauben (Ø4 mm).', 'Holders for the wall, to be screwed on with countersunk screws (Ø4 mm).')}</p>
+  <div class="seg wide holder-type" role="radiogroup" aria-label={t('Art des Halters', 'Type of holder')}>
+    {#each Object.entries(HOLDER_LABELS) as [ty, label]}
+      <button role="radio" aria-checked={h.type === ty} class:sel={h.type === ty} onclick={() => app.setHolderType(ty as HolderType)}>{label}</button>
     {/each}
   </div>
-  <p class="hint">{HOLDER_HINTS[h.type]}</p>
+  <p class="hint">{HOLDER_HINTS[h.type]()}</p>
   {#if h.type === 'quiver'}
     <div class="grid2">
-      <Field label="Innen-Ø" help="Weite einer Röhre. So weit wie das breiteste Teil, das hinein soll, plus ein paar Millimeter.">
-        <NumberField bind:value={app.holder.quiverD} min={HOLDER_LIMITS.quiverD[0]} max={HOLDER_LIMITS.quiverD[1]} step={1} label="Innen-Ø der Röhre" />
+      <Field label={t('Innen-Ø', 'Inner Ø')} help={t('Weite einer Röhre. So weit wie das breiteste Teil, das hinein soll, plus ein paar Millimeter.', 'Width of a tube. As wide as the widest part that should go in, plus a few millimetres.')}>
+        <NumberField bind:value={app.holder.quiverD} min={HOLDER_LIMITS.quiverD[0]} max={HOLDER_LIMITS.quiverD[1]} step={1} label={t('Innen-Ø der Röhre', 'Inner Ø of the tube')} />
       </Field>
-      <Field label="Höhe" help="Etwa halb so hoch wie die längste Düse, dann kippt sie nicht heraus.">
-        <NumberField bind:value={app.holder.quiverH} min={HOLDER_LIMITS.quiverH[0]} max={HOLDER_LIMITS.quiverH[1]} step={5} label="Höhe der Röhre" />
+      <Field label={t('Höhe', 'Height')} help={t('Etwa halb so hoch wie die längste Düse, dann kippt sie nicht heraus.', 'About half as high as the longest nozzle, so it doesn\'t tip out.')}>
+        <NumberField bind:value={app.holder.quiverH} min={HOLDER_LIMITS.quiverH[0]} max={HOLDER_LIMITS.quiverH[1]} step={5} label={t('Höhe der Röhre', 'Height of the tube')} />
       </Field>
     </div>
   {:else if h.type === 'hook'}
     <div class="grid2">
-      <Field label="Schlauch außen" help="Außendurchmesser des Saugschlauchs, mit dem Messschieber an der dicksten Stelle gemessen.">
-        <NumberField bind:value={app.holder.hoseOD} min={HOLDER_LIMITS.hoseOD[0]} max={HOLDER_LIMITS.hoseOD[1]} step={1} label="Außendurchmesser des Schlauchs" />
+      <Field label={t('Schlauch außen', 'Hose outside')} help={t('Außendurchmesser des Saugschlauchs, mit dem Messschieber an der dicksten Stelle gemessen.', 'Outer diameter of the suction hose, measured with calipers at the thickest point.')}>
+        <NumberField bind:value={app.holder.hoseOD} min={HOLDER_LIMITS.hoseOD[0]} max={HOLDER_LIMITS.hoseOD[1]} step={1} label={t('Außendurchmesser des Schlauchs', 'Outer diameter of the hose')} />
       </Field>
-      <Field label="Windungen" help="So viele Lagen Schlauch passen nebeneinander auf die Ablage.">
-        <NumberField bind:value={app.holder.coils} min={HOLDER_LIMITS.coils[0]} max={HOLDER_LIMITS.coils[1]} step={1} unit="" label="Windungen" />
+      <Field label={t('Windungen', 'Coils')} help={t('So viele Lagen Schlauch passen nebeneinander auf die Ablage.', 'This many turns of hose fit side by side on the rest.')}>
+        <NumberField bind:value={app.holder.coils} min={HOLDER_LIMITS.coils[0]} max={HOLDER_LIMITS.coils[1]} step={1} unit="" label={t('Windungen', 'Coils')} />
       </Field>
-      <Field label="Breite" help="Breiter verteilt das Gewicht und knickt den Schlauch weniger. 30 mm reichen für die meisten Schläuche.">
-        <NumberField bind:value={app.holder.hookW} min={HOLDER_LIMITS.hookW[0]} max={HOLDER_LIMITS.hookW[1]} step={1} label="Breite des Hakens" />
+      <Field label={t('Breite', 'Width')} help={t('Breiter verteilt das Gewicht und knickt den Schlauch weniger. 30 mm reichen für die meisten Schläuche.', 'Wider spreads the weight and kinks the hose less. 30 mm is enough for most hoses.')}>
+        <NumberField bind:value={app.holder.hookW} min={HOLDER_LIMITS.hookW[0]} max={HOLDER_LIMITS.hookW[1]} step={1} label={t('Breite des Hakens', 'Width of the hook')} />
       </Field>
     </div>
   {/if}
   {#if h.type !== 'hook'}
     {@const lim = HOLDER_LIMITS.count[h.type]}
-    <Field label={h.type === 'quiver' ? 'Röhren nebeneinander' : 'Docks nebeneinander'}>
-      <div class="seg" role="radiogroup" aria-label="Anzahl">
+    <Field label={h.type === 'quiver' ? t('Röhren nebeneinander', 'Tubes side by side') : t('Docks nebeneinander', 'Docks side by side')}>
+      <div class="seg" role="radiogroup" aria-label={t('Anzahl', 'Count')}>
         {#each Array.from({ length: lim[1] - lim[0] + 1 }, (_, i) => lim[0] + i) as c}
           <button role="radio" aria-checked={h.count === c} class:sel={h.count === c} onclick={() => (app.holder.count = c)}>{c}</button>
         {/each}
@@ -125,22 +126,22 @@
   {/if}
   {#if app.holderDock && h.count > 1}
     <div class="grid2">
-      <Field label="Platz zwischen den Docks" help="Abstand von Anschluss zu Anschluss. Für dicke Schlauchenden (mit Drehring) oder breite Düsen größer stellen, damit sie nebeneinander Platz haben.">
-        <NumberField bind:value={app.holder.space} min={HOLDER_LIMITS.space[0]} max={HOLDER_LIMITS.space[1]} step={1} label="Platz zwischen den Docks" />
+      <Field label={t('Platz zwischen den Docks', 'Space between the docks')} help={t('Abstand von Anschluss zu Anschluss. Für dicke Schlauchenden (mit Drehring) oder breite Düsen größer stellen, damit sie nebeneinander Platz haben.', 'Distance from connection to connection. Set it larger for thick hose ends (with swivel ring) or wide nozzles so they fit side by side.')}>
+        <NumberField bind:value={app.holder.space} min={HOLDER_LIMITS.space[0]} max={HOLDER_LIMITS.space[1]} step={1} label={t('Platz zwischen den Docks', 'Space between the docks')} />
       </Field>
     </div>
   {/if}
   <p class="hint">{app.holderSize}.</p>
-  <ResetLink show={!app.holderIsDefault} label="Maße auf Standard zurücksetzen" onclick={() => app.resetHolder()} />
+  <ResetLink show={!app.holderIsDefault} label={t('Maße auf Standard zurücksetzen', 'Reset sizes to default')} onclick={() => app.resetHolder()} />
 {:else if app.kind.helper}
-  <p class="lead">Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern. <HelpToggle id="helperLabel" /></p>
+  <p class="lead">{t('Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern.', 'The release tool holds the coupling or plug of a hose adapter so you can turn the hose part firmly. The number is the inner diameter in millimetres.')} <HelpToggle id="helperLabel" /></p>
   <HelpText id="helperLabel" />
   <div class="checks helper-parts">
-    <label><input type="checkbox" checked={app.helper.forF} disabled={app.helper.forF && !app.helper.forM} onchange={() => app.toggleHelper('forF')} /> Für Kupplungen (FxxHyy): Block mit Stutzen</label>
-    <label><input type="checkbox" checked={app.helper.forM} disabled={app.helper.forM && !app.helper.forF} onchange={() => app.toggleHelper('forM')} /> Für Stecker (MxxHyy): Block mit Bohrung</label>
+    <label><input type="checkbox" checked={app.helper.forF} disabled={app.helper.forF && !app.helper.forM} onchange={() => app.toggleHelper('forF')} /> {t('Für Kupplungen (FxxHyy): Block mit Stutzen', 'For couplings (FxxHyy): block with spigot')}</label>
+    <label><input type="checkbox" checked={app.helper.forM} disabled={app.helper.forM && !app.helper.forF} onchange={() => app.toggleHelper('forM')} /> {t('Für Stecker (MxxHyy): Block mit Bohrung', 'For plugs (MxxHyy): block with bore')}</label>
   </div>
 {:else}
-<p class="lead">Die Zahl ist der Innendurchmesser in Millimetern. Die meisten Geräte und Schläuche nutzen 32.</p>
+<p class="lead">{t('Die Zahl ist der Innendurchmesser in Millimetern. Die meisten Geräte und Schläuche nutzen 32.', 'The number is the inner diameter in millimetres. Most devices and hoses use 32.')}</p>
 {/if}
 {#each app.sizeKeys as k}
   <fieldset class="dia">
@@ -161,24 +162,24 @@
 
 {#if app.kind.machine}
   {@const m = app.machine}
-  <h3 class="sub">Stutzen am Gerät</h3>
-  <div class="seg wide" role="radiogroup" aria-label="Befestigung">
-    <button role="radio" aria-checked={m.mode === 'over'} class:sel={m.mode === 'over'} onclick={() => app.setMode('over')}>Adapter kommt über den Stutzen</button>
-    <button role="radio" aria-checked={m.mode === 'into'} class:sel={m.mode === 'into'} onclick={() => app.setMode('into')}>Adapter kommt in die Öffnung</button>
+  <h3 class="sub">{t('Stutzen am Gerät', 'Port on the device')}</h3>
+  <div class="seg wide" role="radiogroup" aria-label={t('Befestigung', 'Mounting')}>
+    <button role="radio" aria-checked={m.mode === 'over'} class:sel={m.mode === 'over'} onclick={() => app.setMode('over')}>{t('Adapter kommt über den Stutzen', 'Adapter goes over the port')}</button>
+    <button role="radio" aria-checked={m.mode === 'into'} class:sel={m.mode === 'into'} onclick={() => app.setMode('into')}>{t('Adapter kommt in die Öffnung', 'Adapter goes into the opening')}</button>
   </div>
   <MeasureFigure mode={m.mode} />
   <p class="hint">
     {m.mode === 'over'
-      ? 'Mit dem Messschieber außen messen: einmal vorne und einmal dort, wo der Adapter enden soll.'
-      : 'Mit dem Messschieber innen messen: einmal vorne an der Kante und einmal dort, wo der Adapter enden soll.'}
+      ? t('Mit dem Messschieber außen messen: einmal vorne und einmal dort, wo der Adapter enden soll.', 'Measure the outside with calipers: once at the front and once where the adapter should end.')
+      : t('Mit dem Messschieber innen messen: einmal vorne an der Kante und einmal dort, wo der Adapter enden soll.', 'Measure the inside with calipers: once at the front edge and once where the adapter should end.')}
   </p>
   <div class="grid2">
-    <Field label="Ø vorne"><NumberField bind:value={app.machine.dOpen} step={0.1} min={8} max={120} label="Ø vorne" /></Field>
-    <Field label="Ø in der Tiefe" help="Stutzen und Öffnungen sind oft leicht konisch. Sind beide Maße gleich, einfach denselben Wert eintragen.">
-      <NumberField bind:value={app.machine.dDepth} step={0.1} min={8} max={120} label="Ø in der Tiefe" />
+    <Field label={t('Ø vorne', 'Ø at front')}><NumberField bind:value={app.machine.dOpen} step={0.1} min={8} max={120} label={t('Ø vorne', 'Ø at front')} /></Field>
+    <Field label={t('Ø in der Tiefe', 'Ø at depth')} help={t('Stutzen und Öffnungen sind oft leicht konisch. Sind beide Maße gleich, einfach denselben Wert eintragen.', 'Ports and openings are often slightly conical. If both sizes are the same, simply enter the same value.')}>
+      <NumberField bind:value={app.machine.dDepth} step={0.1} min={8} max={120} label={t('Ø in der Tiefe', 'Ø at depth')} />
     </Field>
-    <Field label="Tiefe" help={`Wie weit der Adapter ${m.mode === 'over' ? 'über den Stutzen geht' : 'in die Öffnung reicht'}. 20 bis 30 mm halten gut.`}>
-      <NumberField bind:value={app.machine.length} step={1} min={5} max={100} label="Tiefe (Steckweg)" />
+    <Field label={t('Tiefe', 'Depth')} help={t(`Wie weit der Adapter ${m.mode === 'over' ? 'über den Stutzen geht' : 'in die Öffnung reicht'}. 20 bis 30 mm halten gut.`, `How far the adapter ${m.mode === 'over' ? 'goes over the port' : 'reaches into the opening'}. 20 to 30 mm hold well.`)}>
+      <NumberField bind:value={app.machine.length} step={1} min={5} max={100} label={t('Tiefe (Steckweg)', 'Depth (insertion)')} />
     </Field>
   </div>
   {#if app.machineWarnings.length}
@@ -194,39 +195,39 @@
     </ul>
   {/if}
   <details class="more">
-    <summary>Feineinstellungen <small>meist nicht nötig</small></summary>
+    <summary>{t('Feineinstellungen', 'Fine settings')} <small>{t('meist nicht nötig', 'rarely needed')}</small></summary>
     <div class="more-body">
       <div class="grid2">
-        <Field label="Luft (Zugabe)" help={`Etwas Spiel, damit der Adapter passt. Geht er nicht ${m.mode === 'over' ? 'drauf' : 'hinein'}: Wert erhöhen. Sitzt er zu locker: verringern, bis 0.`}>
-          <NumberField bind:value={app.machine.allowance} step={0.05} min={0} max={2} label="Zugabe für den Sitz" />
+        <Field label={t('Luft (Zugabe)', 'Play (allowance)')} help={t(`Etwas Spiel, damit der Adapter passt. Geht er nicht ${m.mode === 'over' ? 'drauf' : 'hinein'}: Wert erhöhen. Sitzt er zu locker: verringern, bis 0.`, `A little clearance so the adapter fits. If it won't go ${m.mode === 'over' ? 'on' : 'in'}: increase the value. If it is too loose: decrease it, down to 0.`)}>
+          <NumberField bind:value={app.machine.allowance} step={0.05} min={0} max={2} label={t('Zugabe für den Sitz', 'Allowance for the fit')} />
         </Field>
-        <Field label="Wandstärke" help="Dicke der Wand am Rohrteil. 3 mm sind stabil.">
-          <NumberField bind:value={app.machine.wall} step={0.5} min={2} max={8} label="Wandstärke" />
+        <Field label={t('Wandstärke', 'Wall thickness')} help={t('Dicke der Wand am Rohrteil. 3 mm sind stabil.', 'Thickness of the wall on the pipe section. 3 mm is sturdy.')}>
+          <NumberField bind:value={app.machine.wall} step={0.5} min={2} max={8} label={t('Wandstärke', 'Wall thickness')} />
         </Field>
-        <Field label="Übergangslänge" help={`Länge des schrägen Stücks zwischen ${app.kind.id === 'MACHINE_M' ? 'Stecker' : 'Kupplung'} und Rohrteil. Länger ist flacher und lässt sich besser drucken, der Adapter wird dafür länger. Standard: 8 mm.`}>
-          <NumberField bind:value={app.machine.transition} step={1} min={2} max={40} label="Übergangslänge" />
+        <Field label={t('Übergangslänge', 'Transition length')} help={t(`Länge des schrägen Stücks zwischen ${app.kind.id === 'MACHINE_M' ? 'Stecker' : 'Kupplung'} und Rohrteil. Länger ist flacher und lässt sich besser drucken, der Adapter wird dafür länger. Standard: 8 mm.`, `Length of the sloped section between ${app.kind.id === 'MACHINE_M' ? 'plug' : 'coupling'} and pipe section. Longer is flatter and prints better, but makes the adapter longer. Default: 8 mm.`)}>
+          <NumberField bind:value={app.machine.transition} step={1} min={2} max={40} label={t('Übergangslänge', 'Transition length')} />
         </Field>
       </div>
       <div class="x-list">
         <div class="x-item">
-          <label class="inline-check"><input type="checkbox" bind:checked={app.machine.holes} /> 3 Löcher für Schrauben (Ø4 mm)</label>
-          <p class="hint">Mit kleinen Senkkopfschrauben hält der Adapter zusätzlich am Stutzen.</p>
+          <label class="inline-check"><input type="checkbox" bind:checked={app.machine.holes} /> {t('3 Löcher für Schrauben (Ø4 mm)', '3 holes for screws (Ø4 mm)')}</label>
+          <p class="hint">{t('Mit kleinen Senkkopfschrauben hält der Adapter zusätzlich am Stutzen.', 'With small countersunk screws, the adapter is additionally held on the port.')}</p>
         </div>
         <div class="x-item">
-          <label class="inline-check"><input type="checkbox" bind:checked={app.machine.ribs} /> Klemmrippen für festen Sitz</label>
-          <p class="hint">Schmale Rippen {m.mode === 'over' ? 'innen' : 'außen'}, die sich beim {m.mode === 'over' ? 'Aufstecken' : 'Einstecken'} etwas zusammendrücken. Hilft, wenn der {m.mode === 'over' ? 'Stutzen' : 'Rand der Öffnung'} nicht genau rund ist oder der Adapter sonst wackelt.</p>
+          <label class="inline-check"><input type="checkbox" bind:checked={app.machine.ribs} /> {t('Klemmrippen für festen Sitz', 'Crush ribs for a tight fit')}</label>
+          <p class="hint">{t(`Schmale Rippen ${m.mode === 'over' ? 'innen' : 'außen'}, die sich beim ${m.mode === 'over' ? 'Aufstecken' : 'Einstecken'} etwas zusammendrücken. Hilft, wenn der ${m.mode === 'over' ? 'Stutzen' : 'Rand der Öffnung'} nicht genau rund ist oder der Adapter sonst wackelt.`, `Narrow ribs on the ${m.mode === 'over' ? 'inside' : 'outside'} that compress slightly when ${m.mode === 'over' ? 'pushed on' : 'pushed in'}. Helps if the ${m.mode === 'over' ? 'port' : 'edge of the opening'} isn't perfectly round or the adapter would otherwise wobble.`)}</p>
         </div>
         {#if m.mode === 'over'}
           <div class="x-item">
-            <label class="inline-check"><input type="checkbox" bind:checked={app.machine.slots} /> Schlitze für eine Schlauchschelle</label>
-            <p class="hint">Zwei Schlitze vom offenen Rand her, Größe passend zum Adapter. Eine Schelle außen drückt den Adapter dann fest auf den Stutzen.</p>
+            <label class="inline-check"><input type="checkbox" bind:checked={app.machine.slots} /> {t('Schlitze für eine Schlauchschelle', 'Slots for a hose clamp')}</label>
+            <p class="hint">{t('Zwei Schlitze vom offenen Rand her, Größe passend zum Adapter. Eine Schelle außen drückt den Adapter dann fest auf den Stutzen.', 'Two slots from the open edge, sized to suit the adapter. A clamp on the outside then presses the adapter firmly onto the port.')}</p>
           </div>
         {/if}
       </div>
       <div class="pipe-sum">
         <table>
-          <caption>So wird das Rohrteil des Adapters</caption>
-          <thead><tr><th></th><th>vorne</th><th>in der Tiefe</th></tr></thead>
+          <caption>{t('So wird das Rohrteil des Adapters', 'This is how the adapter\'s pipe section turns out')}</caption>
+          <thead><tr><th></th><th>{t('vorne', 'front')}</th><th>{t('in der Tiefe', 'at depth')}</th></tr></thead>
           <tbody>
             <!-- das Maß, auf das es ankommt, zuerst: aufgesteckt innen, eingesteckt außen -->
             {#each m.mode === 'over' ? app.pipeRows : [...app.pipeRows].reverse() as r}
@@ -237,7 +238,7 @@
       </div>
     </div>
   </details>
-  <ResetLink show={!app.machineIsDefault} label="Stutzen-Maße auf Standard zurücksetzen" onclick={() => app.resetMachine()} />
+  <ResetLink show={!app.machineIsDefault} label={t('Stutzen-Maße auf Standard zurücksetzen', 'Reset port sizes to default')} onclick={() => app.resetMachine()} />
 {/if}
 
 <style>
