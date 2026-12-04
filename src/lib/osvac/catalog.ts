@@ -3,6 +3,8 @@
  * Jeder Eintrag beschreibt, welche Durchmesser abgefragt werden und wie gebaut wird.
  */
 import type { OsvacParams } from './params';
+import { t, getLang } from '../i18n';
+import { exportName } from '../partnames';
 import * as asm from './assemblies';
 import { DEFAULT_FREE, freeSummary } from './freeform';
 import { DEFAULT_GATE, gateName } from './gate';
@@ -50,13 +52,13 @@ export interface AdapterKind {
 
 export type KindGroup = 'osvac' | 'hose' | 'machine' | 'magnet' | 'accessory' | 'custom';
 /** Überschriften der Gruppen in Schritt 1, in dieser Reihenfolge */
-export const KIND_GROUPS: { id: KindGroup; title: string }[] = [
-  { id: 'osvac', title: 'osVAC neo untereinander' },
-  { id: 'hose', title: 'An den Schlauch' },
-  { id: 'machine', title: 'An ein Gerät' },
-  { id: 'custom', title: 'Eigener Aufbau' },
-  { id: 'accessory', title: 'Zubehör' },
-  { id: 'magnet', title: 'Magnet-Schnellkupplung Ø100' },
+export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
+  { id: 'osvac', get title() { return t('osVAC neo untereinander', 'osVAC neo to osVAC neo'); } },
+  { id: 'hose', get title() { return t('An den Schlauch', 'To the hose'); } },
+  { id: 'machine', get title() { return t('An ein Gerät', 'To a machine'); } },
+  { id: 'custom', get title() { return t('Eigener Aufbau', 'Custom layout'); } },
+  { id: 'accessory', get title() { return t('Zubehör', 'Accessories'); } },
+  { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
 export type EndType = 'female' | 'male' | 'hose' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
@@ -68,15 +70,16 @@ function pipeName(o?: asm.BuildOptions): string {
   return `${r(s.d2Inner)}-${r(s.d1Inner)}x${r(s.length)}`;
 }
 
-const n = (v: number) => (Number.isInteger(v) ? String(v) : String(v).replace('.', ','));
+/** Zahl im Dateinamen: Komma (Deutsch) bzw. Punkt (Englisch) */
+const n = (v: number) => (Number.isInteger(v) ? String(v) : getLang() === 'en' ? String(v) : String(v).replace('.', ','));
 
 export const KINDS: AdapterKind[] = [
   {
     id: 'MF',
     group: 'osvac',
     code: 'MxxFyy',
-    title: 'Stecker ↔ Kupplung',
-    description: 'Verbindet zwei Größen von osVAC neo, z. B. M25 auf F32.',
+    get title() { return t('Stecker ↔ Kupplung', 'Plug ↔ coupling'); },
+    get description() { return t('Verbindet zwei Größen von osVAC neo, z. B. M25 auf F32.', 'Connects two osVAC neo sizes, e.g. M25 to F32.'); },
     ends: { top: 'female', bottom: 'male' },
     diameters: ['femaleDiameterInner', 'maleDiameterInner'],
     available: true,
@@ -88,8 +91,8 @@ export const KINDS: AdapterKind[] = [
     id: 'F',
     group: 'osvac',
     code: 'Fxx',
-    title: 'Kupplung einzeln',
-    description: 'Nur der Bajonett-Ring, zum Einbau in eigene Konstruktionen.',
+    get title() { return t('Kupplung einzeln', 'Coupling only'); },
+    get description() { return t('Nur der Bajonett-Ring, zum Einbau in eigene Konstruktionen.', 'Just the bayonet ring, for building into your own designs.'); },
     ends: { top: 'female', bottom: null },
     diameters: ['femaleDiameterInner'],
     available: true,
@@ -101,8 +104,8 @@ export const KINDS: AdapterKind[] = [
     id: 'M',
     group: 'osvac',
     code: 'Mxx',
-    title: 'Stecker einzeln',
-    description: 'Nur der Stecker mit Bajonettnasen und Druckhilfe.',
+    get title() { return t('Stecker einzeln', 'Plug only'); },
+    get description() { return t('Nur der Stecker mit Bajonettnasen und Druckhilfe.', 'Just the plug with bayonet lugs and print aid.'); },
     ends: { top: 'male', bottom: null },
     diameters: ['maleDiameterInner'],
     available: true,
@@ -114,8 +117,8 @@ export const KINDS: AdapterKind[] = [
     id: 'FH',
     group: 'hose',
     code: 'FxxHyy',
-    title: 'Kupplung ↔ Schlauch',
-    description: 'Kupplung mit Drehring und Schlauchgewinde, z. B. für den Saugschlauch.',
+    get title() { return t('Kupplung ↔ Schlauch', 'Coupling ↔ hose'); },
+    get description() { return t('Kupplung mit Drehring und Schlauchgewinde, z. B. für den Saugschlauch.', 'Coupling with swivel ring and hose thread, e.g. for the suction hose.'); },
     ends: { top: 'female', bottom: 'hose' },
     diameters: ['femaleDiameterInner', 'hoseDiameterInner'],
     available: true,
@@ -127,8 +130,8 @@ export const KINDS: AdapterKind[] = [
     id: 'MH',
     group: 'hose',
     code: 'MxxHyy',
-    title: 'Stecker ↔ Schlauch',
-    description: 'Stecker mit Drehring und Schlauchgewinde.',
+    get title() { return t('Stecker ↔ Schlauch', 'Plug ↔ hose'); },
+    get description() { return t('Stecker mit Drehring und Schlauchgewinde.', 'Plug with swivel ring and hose thread.'); },
     ends: { top: 'male', bottom: 'hose' },
     diameters: ['maleDiameterInner', 'hoseDiameterInner'],
     available: true,
@@ -139,37 +142,37 @@ export const KINDS: AdapterKind[] = [
   {
     id: 'MACHINE_F',
     group: 'machine',
-    code: 'Fxx-Rohr',
-    title: 'Kupplung → Stutzen',
-    description: 'Kupplung auf einen gemessenen Stutzen, gerade oder konisch.',
+    get code() { return t('Fxx-Rohr', 'Fxx-Pipe'); },
+    get title() { return t('Kupplung → Stutzen', 'Coupling → port'); },
+    get description() { return t('Kupplung auf einen gemessenen Stutzen, gerade oder konisch.', 'Coupling onto a measured port, straight or tapered.'); },
     ends: { top: 'female', bottom: 'machine' },
     diameters: ['femaleDiameterInner'],
     machine: true,
     available: true,
     build: asm.buildMachineF,
     parts: asm.partsMachineF,
-    fileName: (p, o) => `osVAC neo F${n(p.femaleDiameterInner)}-Rohr${pipeName(o)}`,
+    fileName: (p, o) => `osVAC neo F${n(p.femaleDiameterInner)}-${t('Rohr', 'Pipe')}${pipeName(o)}`,
   },
   {
     id: 'MACHINE_M',
     group: 'machine',
-    code: 'Mxx-Rohr',
-    title: 'Stecker → Stutzen',
-    description: 'Stecker auf einen gemessenen Stutzen, gerade oder konisch.',
+    get code() { return t('Mxx-Rohr', 'Mxx-Pipe'); },
+    get title() { return t('Stecker → Stutzen', 'Plug → port'); },
+    get description() { return t('Stecker auf einen gemessenen Stutzen, gerade oder konisch.', 'Plug onto a measured port, straight or tapered.'); },
     ends: { top: 'male', bottom: 'machine' },
     diameters: ['maleDiameterInner'],
     machine: true,
     available: true,
     build: asm.buildMachineM,
     parts: asm.partsMachineM,
-    fileName: (p, o) => `osVAC neo M${n(p.maleDiameterInner)}-Rohr${pipeName(o)}`,
+    fileName: (p, o) => `osVAC neo M${n(p.maleDiameterInner)}-${t('Rohr', 'Pipe')}${pipeName(o)}`,
   },
   {
     id: 'MAGNET',
     group: 'magnet',
     code: 'Magnet',
-    title: 'Gerät ↔ Schlauch',
-    description: 'Adapter am Gerät und Kupplung für den Schlauch: Ø100 oder ein bis zwei kleinere Schläuche mit Drehring, gehalten von eingedruckten Neodym-Magneten. Umstecken in Sekunden.',
+    get title() { return t('Gerät ↔ Schlauch', 'Machine ↔ hose'); },
+    get description() { return t('Adapter am Gerät und Kupplung für den Schlauch: Ø100 oder ein bis zwei kleinere Schläuche mit Drehring, gehalten von eingedruckten Neodym-Magneten. Umstecken in Sekunden.', 'Adapter on the machine and coupling for the hose: Ø100 or one or two smaller hoses with swivel, held by neodymium magnets printed in. Swap in seconds.'); },
     ends: { top: 'magnet', bottom: null },
     diameters: [],
     magnet: true,
@@ -182,8 +185,8 @@ export const KINDS: AdapterKind[] = [
     id: 'MAGNET_OSVAC',
     group: 'magnet',
     code: 'Magnet',
-    title: 'Gerät ↔ Kupplung/Stecker',
-    description: 'Adapter am Gerät und eine Platte mit ein oder zwei Anschlüssen (Kupplung oder Stecker), wahlweise mit Verschlusskappe.',
+    get title() { return t('Gerät ↔ Kupplung/Stecker', 'Machine ↔ coupling/plug'); },
+    get description() { return t('Adapter am Gerät und eine Platte mit ein oder zwei Anschlüssen (Kupplung oder Stecker), wahlweise mit Verschlusskappe.', 'Adapter on the machine and a plate with one or two connections (coupling or plug), optionally with a cap.'); },
     ends: { top: 'magnet-plate', bottom: null },
     diameters: [],
     magnet: true,
@@ -196,9 +199,9 @@ export const KINDS: AdapterKind[] = [
   {
     id: 'NOZZLE',
     group: 'accessory',
-    code: 'Düse',
-    title: 'Saugdüse',
-    description: 'Eigene Düse zum Aufstecken: Fugen-, Breit- oder Polsterdüse, gerade oder gebogen, mit schräger Spitze.',
+    get code() { return t('Düse', 'Nozzle'); },
+    get title() { return t('Saugdüse', 'Nozzle'); },
+    get description() { return t('Eigene Düse zum Aufstecken: Fugen-, Breit- oder Polsterdüse, gerade oder gebogen, mit schräger Spitze.', 'Your own push-on nozzle: crevice, wide or upholstery nozzle, straight or bent, with an angled tip.'); },
     ends: { top: 'nozzle', bottom: 'male' },
     diameters: [],
     freeform: true,
@@ -206,14 +209,14 @@ export const KINDS: AdapterKind[] = [
     available: true,
     build: asm.buildFree,
     parts: asm.partsFree,
-    fileName: (_p, o) => `osVAC neo ${freeSummary(o?.free ?? DEFAULT_FREE).file.replace(' Freiform', '').replace(' Duese ', ' Saugduese ')}`,
+    fileName: (_p, o) => `osVAC neo ${freeSummary(o?.free ?? DEFAULT_FREE).file.replace(/ (Freiform|Freeform)/, '').replace(' Duese ', ' Saugduese ')}`,
   },
   {
     id: 'BLEED',
     group: 'accessory',
-    code: 'NL',
-    title: 'Nebenluft-Regler',
-    description: 'Kommt direkt auf den Schlauch: unten Schlauchgewinde, oben Kupplung oder Stecker. Am Drehring Nebenluft stufenlos auf und zu.',
+    get code() { return t('NL', 'AB'); },
+    get title() { return t('Nebenluft-Regler', 'Air bleed valve'); },
+    get description() { return t('Kommt direkt auf den Schlauch: unten Schlauchgewinde, oben Kupplung oder Stecker. Am Drehring Nebenluft stufenlos auf und zu.', 'Goes straight onto the hose: hose thread below, coupling or plug on top. Turn the ring to open and close the bleed air steplessly.'); },
     ends: { top: 'bleed', bottom: 'hose' },
     diameters: [],
     bleed: true,
@@ -222,15 +225,15 @@ export const KINDS: AdapterKind[] = [
     parts: asm.partsBleed,
     fileName: (p, o) => {
       const s = { ...asm.DEFAULT_BLEED, ...o?.bleed };
-      return `osVAC neo Nebenluft ${s.top === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`}H${n(p.hoseDiameterInner)}`;
+      return `osVAC neo ${t('Nebenluft', 'Air bleed')} ${s.top === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`}H${n(p.hoseDiameterInner)}`;
     },
   },
   {
     id: 'GATE',
     group: 'accessory',
-    code: 'Schieber',
-    title: 'Schieber einzeln',
-    description: 'Absperrschieber für Rohre, zwei Teile zum Verschrauben: das Rohr wird beidseitig eingesteckt. Mit Wandbefestigung.',
+    get code() { return t('Schieber', 'Gate'); },
+    get title() { return t('Schieber einzeln', 'Blast gate'); },
+    get description() { return t('Absperrschieber für Rohre, zwei Teile zum Verschrauben: das Rohr wird beidseitig eingesteckt. Mit Wandbefestigung.', 'Blast gate for pipes, two parts screwed together: the pipe is pushed in on both sides. With wall mounting.'); },
     ends: { top: 'gate', bottom: null },
     diameters: [],
     gate: true,
@@ -242,9 +245,9 @@ export const KINDS: AdapterKind[] = [
   {
     id: 'HELPER',
     group: 'accessory',
-    code: 'Lösehilfe',
-    title: 'Drehring-Lösehilfe',
-    description: 'Hält Kupplung oder Stecker fest, damit sich ein festsitzender Drehring am Schlauchadapter lösen lässt.',
+    get code() { return t('Lösehilfe', 'Release'); },
+    get title() { return t('Drehring-Lösehilfe', 'Swivel release tool'); },
+    get description() { return t('Hält Kupplung oder Stecker fest, damit sich ein festsitzender Drehring am Schlauchadapter lösen lässt.', 'Holds a coupling or plug so a stuck swivel ring on a hose adapter can be freed.'); },
     ends: { top: 'helper', bottom: null },
     diameters: ['femaleDiameterInner', 'maleDiameterInner'],
     helper: true,
@@ -255,15 +258,15 @@ export const KINDS: AdapterKind[] = [
       const s = { ...asm.DEFAULT_HELPER, ...o?.helper };
       const both = s.forF === s.forM;
       // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
-      return `osVAC neo Loesehilfe${both || s.forF ? ` M${n(p.femaleDiameterInner)}` : ''}${both || s.forM ? ` F${n(p.maleDiameterInner)}` : ''}`;
+      return `osVAC neo ${t('Loesehilfe', 'Release tool')}${both || s.forF ? ` M${n(p.femaleDiameterInner)}` : ''}${both || s.forM ? ` F${n(p.maleDiameterInner)}` : ''}`;
     },
   },
   {
     id: 'HOLDER',
     group: 'accessory',
-    code: 'Halter',
-    title: 'Docks und Halter',
-    description: 'Für die Wand: Docks für Schlauchenden und Düsen (Kupplung oder Stecker auf einer Platte), Düsenköcher und Schlauchhaken.',
+    get code() { return t('Halter', 'Holder'); },
+    get title() { return t('Docks und Halter', 'Docks and holders'); },
+    get description() { return t('Für die Wand: Docks für Schlauchenden und Düsen (Kupplung oder Stecker auf einer Platte), Düsenköcher und Schlauchhaken.', 'For the wall: docks for hose ends and nozzles (coupling or plug on a plate), nozzle quiver and hose hook.'); },
     ends: { top: 'holder', bottom: null },
     diameters: [],
     holder: true,
@@ -278,9 +281,9 @@ export const KINDS: AdapterKind[] = [
   {
     id: 'FREE',
     group: 'custom',
-    code: 'Freiform',
-    title: 'Freiform',
-    description: 'Eigener Adapter aus Bausteinen: Bogen, Übergang, eckige Haube, Versatz. Für Geräte ohne runden Stutzen.',
+    get code() { return t('Freiform', 'Freeform'); },
+    get title() { return t('Freiform', 'Freeform'); },
+    get description() { return t('Eigener Adapter aus Bausteinen: Bogen, Übergang, eckige Haube, Versatz. Für Geräte ohne runden Stutzen.', 'Your own adapter from building blocks: bend, transition, rectangular hood, offset. For machines without a round port.'); },
     ends: { top: 'female', bottom: 'free' },
     diameters: [],
     freeform: true,
@@ -298,14 +301,14 @@ export const KINDS: AdapterKind[] = [
 export const SEAL_RING_KIND: AdapterKind = {
   id: 'SEAL',
   group: 'accessory',
-  code: 'Lippendichtung',
-  title: 'Lippendichtung',
-  description: 'Lippendichtung aus TPU für die Dichtnut der Kupplung.',
+  get code() { return t('Lippendichtung', 'Lip seal'); },
+  get title() { return t('Lippendichtung', 'Lip seal'); },
+  get description() { return t('Lippendichtung aus TPU für die Dichtnut der Kupplung.', 'TPU lip seal for the seal groove of the coupling.'); },
   ends: { top: 'female', bottom: null },
   diameters: ['femaleDiameterInner'],
   available: true,
   parts: asm.partsSealRing,
-  fileName: (p, o) => `osVAC neo Lippendichtung ${(o?.sealRing?.rings ?? [{ d: p.femaleDiameterInner }]).map((q) => `F${n(q.d)}`).join(' ')} Vorspannung ${n(o?.sealRing?.squeeze ?? 0.5)}`,
+  fileName: (p, o) => `osVAC neo ${t('Lippendichtung', 'Lip seal')} ${(o?.sealRing?.rings ?? [{ d: p.femaleDiameterInner }]).map((q) => `F${n(q.d)}`).join(' ')} ${t('Vorspannung', 'Preload')} ${n(o?.sealRing?.squeeze ?? 0.5)}`,
 };
 
 /**
@@ -315,9 +318,9 @@ export const SEAL_RING_KIND: AdapterKind = {
 export const PROBE_KIND: AdapterKind = {
   id: 'PROBE',
   group: 'accessory',
-  code: 'Probestück',
-  title: 'Probestück',
-  description: 'Probestücke zum Einstellen der Passung.',
+  get code() { return t('Probestück', 'Test piece'); },
+  get title() { return t('Probestück', 'Test piece'); },
+  get description() { return t('Probestücke zum Einstellen der Passung.', 'Test pieces for adjusting the fit.'); },
   ends: { top: 'female', bottom: null },
   diameters: [],
   available: true,
@@ -327,10 +330,10 @@ export const PROBE_KIND: AdapterKind = {
     const bay = items.some((q) => q.t === 'F' || q.t === 'M');
     const sw = items.find((q) => q.t === 'S');
     return [
-      'osVAC neo Probestueck',
-      ...items.map((q) => probeCode(q)),
-      ...(bay ? [`Spiel ${n(p.maleFemaleGapSize)}`] : []),
-      ...(sw ? [`Drehring ${n(probeSwivelGap(p, sw.housed, !!sw.orig))}`] : []),
+      `osVAC neo ${t('Probestueck', 'Test piece')}`,
+      ...items.map((q) => exportName(probeCode(q))),
+      ...(bay ? [`${t('Spiel', 'Clearance')} ${n(p.maleFemaleGapSize)}`] : []),
+      ...(sw ? [`${t('Drehring', 'Swivel')} ${n(probeSwivelGap(p, sw.housed, !!sw.orig))}`] : []),
     ].join(' ');
   },
 };
