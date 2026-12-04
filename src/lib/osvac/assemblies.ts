@@ -264,7 +264,7 @@ function swivelParts(p: OsvacParams, o: BuildOptions, zO: number, housed: boolea
   }
   const zI = zO - SWIVEL.innerBelowOuter;
   return [
-    part('Drehring außen', 0.1, { ...dH(p), z: zO, ...v }, () => t(swivelOuter(p, housed), zO)),
+    part('Drehring außen', 0.1, { ...dH(p), z: zO, ...v }, () => t(swivelOuter(p, housed), zO), { probe: { t: 'S', d: p.hoseDiameterInner, housed, orig: true } }),
     part('Drehring innen', 0.1, { ...dH(p), z: zI, ...v }, () => t(swivelInner(p, housed), zI)),
   ];
 }
@@ -768,10 +768,10 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
     if (r.t === 'F') out.push(part(name, 4, { kind: 'probeF', d: r.d, ...base, x: at }, () => mv(femaleProbe(pq)), ex()));
     else if (r.t === 'M') out.push(part(name, 4, { kind: 'probeM', d: r.d, ...base, x: at }, () => mv(maleProbe(pq)), ex()));
     else if (r.t === 'S') {
-      const k = { kind: 'probeS', ...dH(pq), housed: r.housed, x: at };
+      const k = { kind: 'probeS', ...dH(pq), housed: r.housed, x: at, ...(r.orig ? { orig: true } : {}) };
       out.push(
-        part(`${name} oben`, 0.3, k, () => mv(swivelProbe(pq, r.housed).top), ex()),
-        part(`${name} unten`, 1, k, () => mv(swivelProbe(pq, r.housed).bottom), ex()),
+        part(`${name} oben`, 0.3, k, () => mv(swivelProbe(pq, r.housed, r.orig).top), ex()),
+        part(`${name} unten`, 1, k, () => mv(swivelProbe(pq, r.housed, r.orig).bottom), ex()),
       );
     } else {
       // wie im Adapter: offenes Ende (gerundet) unten; Unterkante auf z = 0

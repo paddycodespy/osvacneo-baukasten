@@ -11,9 +11,8 @@
   import HelpText from '../HelpText.svelte';
   import SealFigure from '../SealFigure.svelte';
   import { SEAL_RING, sealRing, type SealGroove } from '../../lib/osvac/seal';
-  import { PROBE, probeKey, type ProbeRef } from '../../lib/osvac/probe';
+  import { PROBE, probeKey, probeSwivelGap, type ProbeRef } from '../../lib/osvac/probe';
   import { HOLDER_LABELS, holderName } from '../../lib/osvac/holder';
-  import { SWIVEL_PRINT } from '../../lib/osvac/hose';
 
   const canPick = isDesktop || canPickWeb;
   /** Datei noch einmal speichern (in den jetzt gewählten Ordner; im Browser ohne Ordner: normaler Download) */
@@ -53,11 +52,11 @@
   const probeText = (r: ProbeRef) => {
     if (r.t === 'F') return `Kupplung F${fmt(r.d)}: unterer Teil mit Bajonett und Dichtnut, ${PROBE.femaleH}\u00a0mm hoch`;
     if (r.t === 'M') return `Stecker M${fmt(r.d)}: vorderer Teil mit den Nasen, ${PROBE.maleH}\u00a0mm hoch, Spitze oben`;
-    if (r.t === 'S') return `Drehring für Schlauch H${fmt(r.d)}${r.housed ? ' (im Gehäuse des Steckers)' : ''}: beide Ringe, unten Sockel, oben Bund zum Anfassen`;
+    if (r.t === 'S') return `Drehring ${r.orig ? 'wie im Original' : 'druckoptimiert'} für Schlauch H${fmt(r.d)}${r.housed ? ' (im Gehäuse des Steckers)' : ''}: beide Ringe, unten Sockel, oben Bund zum Anfassen`;
     return `Rohrteil am Stutzen: innen Ø${fmt(r.pipe.d1Inner, 2)}–${fmt(r.pipe.d2Inner, 2)} mm, ${fmt(r.pipe.length)} mm tief, ohne Anschluss`;
   };
   const probeBay = $derived(app.probes.some((r) => r.t === 'F' || r.t === 'M'));
-  const probeSwivel = $derived(app.probes.some((r) => r.t === 'S'));
+  const probeSwivel = $derived(app.probes.find((r) => r.t === 'S'));
   const probePipe = $derived(app.probes.some((r) => r.t === 'P'));
   const range = (a: number, b: number) => (Math.abs(a - b) < 0.05 ? mm(a, 1) : `${mm(a, 1)}–${mm(b, 1)}`);
 
@@ -162,8 +161,9 @@
     {/if}
     {#if probeSwivel}
       <p class="hint">
-        Drehring: gedruckt wie im Adapter, mit {fmt(Math.min(app.input.slipRingGapSize, SWIVEL_PRINT.gapMax), 2)} mm Spiel. Nach dem Druck Sockel festhalten und den Bund drehen:
-        Löst er sich mit einem leichten Ruck und läuft dann frei, passt das Spiel. Klebt er fest: Spiel größer. Auch hier meldet der Slicer schwebende Bereiche; das ist gewollt.
+        Drehring: gedruckt wie im Adapter, mit {fmt(probeSwivelGap(app.params, probeSwivel.housed, !!probeSwivel.orig), 2)} mm Spiel. Nach dem Druck Sockel festhalten und den Bund drehen:
+        {#if probeSwivel.orig}In der Form des Originals sitzt er mit PETG oft fest und braucht Kraft; läuft er danach frei, passt das Spiel. Lässt er sich gar nicht lösen: Spiel größer oder die druckoptimierte Form wählen.{:else}Löst er sich mit einem leichten Ruck und läuft dann frei, passt das Spiel. Klebt er fest: Spiel größer.{/if}
+        Auch hier meldet der Slicer schwebende Bereiche; das ist gewollt.
       </p>
     {/if}
     {#if probePipe}

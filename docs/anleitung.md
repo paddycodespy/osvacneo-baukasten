@@ -483,7 +483,7 @@ Bevor du einen ganzen Adapter druckst, kannst du nur die Stellen drucken, auf di
 
 - **Kupplung:** der untere Teil der Kupplung mit Bajonett und Dichtnut, 18 mm hoch.
 - **Stecker:** der vordere Teil des Steckers mit den Nasen, 16 mm hoch, Spitze oben. Kupplung und Stecker gibt es immer beide in derselben Größe, damit du sie ineinanderdrehen kannst.
-- **Drehring** (nur beim druckoptimierten Drehring): beide Ringe wie im Adapter, unten ein Sockel, oben ein Bund zum Anfassen.
+- **Drehring:** beide Ringe wie im Adapter, unten ein Sockel, oben ein Bund zum Anfassen. Es gilt die Bauart, die in [Passung](#passung) gewählt ist, druckoptimiert oder wie im Original.
 - **Rohrteil am Stutzen:** das Rohrteil eines [Stutzen-Adapters](#stutzen) ohne Anschluss, zum Ausprobieren am Gerät.
 
 Häkchen setzen, dann *Probestück herunterladen*. Alle gewählten Stücke kommen nebeneinander in eine Datei. Auf jedem Stück steht das Spiel (beim Rohrteil die Maße), so lassen sich mehrere Versuche auseinanderhalten. Passt etwas nicht, in [Passung](#passung) das Spiel ändern und noch einmal probieren.

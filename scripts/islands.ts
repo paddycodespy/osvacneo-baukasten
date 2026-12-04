@@ -5,7 +5,7 @@
  * beginnen; erlaubt ist nur die unterste Schicht des mitgedruckten Drehrings. Offene Netzkanten sind immer ein Fehler.
  */
 import opencascade from 'replicad-opencascadejs';
-import { setOC, type Shape3D } from 'replicad';
+import { setOC, measureVolume, type Shape3D } from 'replicad';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -103,6 +103,8 @@ const others: [string, string, object, RegExp, object?][] = [
   // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Muffe am Stutzen
   ['probe-F32-M32-drehring', 'PROBE', { probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36, housed: false }, { t: 'S', d: 27, housed: true }] } }, /^$/, { slipRingGapSize: 0.35 }],
   ['probe-F15-M50-W9', 'PROBE', { probe: { items: [{ t: 'F', d: 15 }, { t: 'M', d: 15 }, { t: 'F', d: 50 }, { t: 'M', d: 50 }, { t: 'S', d: 50, housed: false }] } }, /^$/, { generalMaterialWidth: 9, maleFemaleGapSize: 0.4, slipRingGapSize: 0.5 }],
+  ['probe-drehring-original', 'PROBE', { probe: { items: [{ t: 'S', d: 36, housed: false, orig: true }, { t: 'S', d: 27, housed: true, orig: true }, { t: 'S', d: 50, housed: false, orig: true }] } }, /^$/, { slipRingGapSize: 0.3 }],
+  ['probe-drehring-original-W9', 'PROBE', { probe: { items: [{ t: 'S', d: 32, housed: false, orig: true }, { t: 'S', d: 32, housed: true, orig: true }] } }, /^$/, { generalMaterialWidth: 9, slipRingGapSize: 0.5 }],
   ['probe-muffe', 'PROBE', { probe: { items: [{ t: 'P', pipe: { ...DEFAULT_PIPE, d1Inner: 32.2, d2Inner: 33.2, mode: 'over', ribs: true, slots: true } }] } }, /^$/],
   ['magnet-osvac-M50-15x3', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, adapter: false, magnet: '15x3', ports: [{ t: 'M', d: 50, cap: true }] } as MagnetSpec }, /^$/],
 ];
@@ -143,6 +145,7 @@ for (const [id, spec] of cases) {
   claim.set(id, overhangArea(meshes, (n) => COUNTED.test(n) || tilted(n)));
   fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, allow: ['Drehring'], bodies }));
 }
+let overlapFail = 0;
 for (const [id, kind, o, counted, input] of others) {
   if (only.length && !only.some((x) => id.startsWith(x))) continue;
   const parts = kindById(kind).parts!(input ? deriveParams(input) : p, { text: true, knurl: true, supports: true, ...o });
@@ -157,6 +160,17 @@ for (const [id, kind, o, counted, input] of others) {
     meshes.push({ name: q.name, helper, positions: m.vertices, normals: m.normals, indices: m.triangles });
   }
   claim.set(id, overhangArea(meshes, counted, 25));
+  // Probestück Drehring: die beiden Ringe (mit Sockel und Bund) dürfen sich nirgends durchdringen, sonst wachsen sie zusammen
+  if (kind === 'PROBE')
+    for (const q of parts.filter((x) => x.name.endsWith(' oben'))) {
+      const u = parts.find((x) => x.name === q.name.replace(/ oben$/, ' unten'));
+      if (!u) continue;
+      const v = measureVolume(q.make().intersect(u.make()) as Shape3D);
+      if (v > 0.001) {
+        console.log(`FEHLER ${id}: ${q.name} und unten durchdringen sich (${v.toFixed(2)} mm³)`);
+        overlapFail++;
+      }
+    }
   fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, allow: allowFor(kind), bodies }));
 }
 /**
@@ -191,5 +205,6 @@ for (const line of py.stdout.trim().split('\n')) {
   if (bad.length) fail++;
   console.log(`${bad.length ? 'FEHLER' : 'ok    '} ${r.id.padEnd(30)} Überhang ${ov.toFixed(0).padStart(5)} mm², ${isl.length} schwebend${bad.length ? ' — ' + bad.join(' | ') : ''}`);
 }
+fail += overlapFail;
 console.log(fail ? `${fail} Fälle fehlerhaft` : 'Alle Fälle in Ordnung');
 process.exit(fail ? 1 : 0);

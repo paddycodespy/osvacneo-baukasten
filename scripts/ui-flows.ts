@@ -602,12 +602,22 @@ await withPreview(4180, async (url, browser) => {
     const box = pg.locator('details.probe');
     if ((await box.getAttribute('open')) === null) await box.locator('summary').click();
     const t = await box.innerText();
-    for (const x of ['Kupplung F32', 'Stecker M32', 'Drehring für Schlauch H36']) expect(t.includes(x), `Probestück „${x}“ fehlt`);
+    for (const x of ['Kupplung F32', 'Stecker M32', 'Drehring druckoptimiert für Schlauch H36']) expect(t.includes(x), `Probestück „${x}“ fehlt`);
     // Drehring abwählen: Datei nur mit den Bajonett-Ringen
-    await box.getByLabel(/Drehring für Schlauch/).uncheck();
+    await box.getByLabel(/Drehring druckoptimiert für Schlauch/).uncheck();
     const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), box.locator('.plate-dl button', { hasText: 'STL' }).click()]);
     expect(d.suggestedFilename() === 'osVAC neo Probestueck F32 M32 Spiel 0,2.stl', 'Dateiname Probestück: ' + d.suggestedFilename());
-    await box.getByLabel(/Drehring für Schlauch/).check();
+    await box.getByLabel(/Drehring druckoptimiert für Schlauch/).check();
+    // Drehring wie im Original: eigenes Probestück
+    await step(pg, 'Passung');
+    await pg.getByRole('radio', { name: 'Wie Original' }).click();
+    await ready(pg);
+    await step(pg, 'Download');
+    if ((await box.getAttribute('open')) === null) await box.locator('summary').click();
+    expect((await box.innerText()).includes('Drehring wie im Original für Schlauch H36'), 'Probestück Drehring wie im Original fehlt');
+    await step(pg, 'Passung');
+    await pg.getByRole('radio', { name: 'Druckoptimiert' }).click();
+    await ready(pg);
   });
 
   await test('Magnet-Schnellkupplung: Teile, Magnete, Druckpause', pg, async () => {

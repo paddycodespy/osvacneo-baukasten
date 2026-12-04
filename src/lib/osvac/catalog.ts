@@ -7,9 +7,8 @@ import * as asm from './assemblies';
 import { DEFAULT_FREE, freeSummary } from './freeform';
 import { DEFAULT_GATE, gateName } from './gate';
 import { DEFAULT_MAGNET, magnetName } from './magnet';
-import { probeCode } from './probe';
+import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
-import { SWIVEL_PRINT } from './hose';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -326,12 +325,12 @@ export const PROBE_KIND: AdapterKind = {
   fileName: (p, o) => {
     const items = o?.probe?.items ?? [];
     const bay = items.some((q) => q.t === 'F' || q.t === 'M');
-    const sw = items.some((q) => q.t === 'S');
+    const sw = items.find((q) => q.t === 'S');
     return [
       'osVAC neo Probestueck',
       ...items.map((q) => probeCode(q)),
       ...(bay ? [`Spiel ${n(p.maleFemaleGapSize)}`] : []),
-      ...(sw ? [`Drehring ${n(Math.min(p.slipRingGapSize, SWIVEL_PRINT.gapMax))}`] : []),
+      ...(sw ? [`Drehring ${n(probeSwivelGap(p, sw.housed, !!sw.orig))}`] : []),
     ].join(' ');
   },
 };
