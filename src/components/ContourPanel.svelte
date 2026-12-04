@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, getLang } from '../lib/i18n';
   /**
    * Eigene Kontur: laden (SVG/DXF), am Foto nachzeichnen oder selbst zeichnen; danach Skizze mit Maßen, drehen,
    * spiegeln, auf ein gemessenes Maß bringen und eine kurze Prüfliste.
@@ -23,8 +24,8 @@
   let draw = $state<null | 'photo' | 'grid'>(null);
   let input: HTMLInputElement | undefined = $state();
 
-  const fmt = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
-  const what = $derived(measure === 'over' ? 'das Außenmaß des Stutzens' : measure === 'into' ? 'das Innenmaß der Öffnung' : 'die lichte Weite (innen)');
+  const fmt = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
+  const what = $derived(measure === 'over' ? t('das Außenmaß des Stutzens', 'the outer size of the port') : measure === 'into' ? t('das Innenmaß der Öffnung', 'the inner size of the opening') : t('die lichte Weite (innen)', 'the clear width (inside)'));
 
   /** Kontur übernehmen (aufbereiten, Maße setzen) */
   function apply(raw: P2[], src: string, drawn?: [number, number, number][]) {
@@ -55,7 +56,7 @@
       if (r.loops.length === 1) apply(r.loops[0].pts, f.name);
       else if (r.loops.length > 1) found = r.loops.slice(0, 8);
     } catch {
-      notes = ['Die Datei ließ sich nicht lesen.'];
+      notes = [t('Die Datei ließ sich nicht lesen.', 'The file could not be read.')];
     } finally {
       busy = false;
     }
@@ -83,12 +84,12 @@
     const b = bbox(pts);
     const out: { ok: boolean | 'warn'; text: string }[] = [];
     const cross = selfIntersects(pts);
-    out.push({ ok: !cross, text: cross ? 'Die Kontur überschneidet sich selbst' : 'Kontur ist geschlossen und überschneidet sich nicht' });
+    out.push({ ok: !cross, text: cross ? t('Die Kontur überschneidet sich selbst', 'The contour intersects itself') : t('Kontur ist geschlossen und überschneidet sich nicht', 'Contour is closed and does not intersect itself') });
     const size = Math.min(b.w, b.h) >= CONTOUR_MIN && Math.max(b.w, b.h) <= CONTOUR_MAX;
-    out.push({ ok: size, text: size ? `Größe passt (${CONTOUR_MIN} bis ${CONTOUR_MAX} mm)` : `Größe muss zwischen ${CONTOUR_MIN} und ${CONTOUR_MAX} mm liegen` });
-    if (section.rounded) out.push({ ok: 'warn', text: `${section.rounded} spitze Ecke${section.rounded > 1 ? 'n' : ''} auf R0,5 gerundet` });
+    out.push({ ok: size, text: size ? t(`Größe passt (${CONTOUR_MIN} bis ${CONTOUR_MAX} mm)`, `Size fits (${CONTOUR_MIN} to ${CONTOUR_MAX} mm)`) : t(`Größe muss zwischen ${CONTOUR_MIN} und ${CONTOUR_MAX} mm liegen`, `Size must be between ${CONTOUR_MIN} and ${CONTOUR_MAX} mm`) });
+    if (section.rounded) out.push({ ok: 'warn', text: t(`${section.rounded} spitze Ecke${section.rounded > 1 ? 'n' : ''} auf R0,5 gerundet`, `${section.rounded} sharp corner${section.rounded > 1 ? 's' : ''} rounded to R0.5`) });
     const n = straightSides(pts);
-    out.push({ ok: true, text: n ? `${n} gerade Seite${n > 1 ? 'n' : ''} ab 14 mm: Schraubenlöcher sitzen dort mittig` : 'Keine langen geraden Seiten: Schraubenlöcher werden gleichmäßig verteilt' });
+    out.push({ ok: true, text: n ? t(`${n} gerade Seite${n > 1 ? 'n' : ''} ab 14 mm: Schraubenlöcher sitzen dort mittig`, `${n} straight side${n > 1 ? 's' : ''} of 14 mm or more: screw holes are centred there`) : t('Keine langen geraden Seiten: Schraubenlöcher werden gleichmäßig verteilt', 'No long straight sides: screw holes are spread evenly') });
     return out;
   });
 
@@ -123,59 +124,59 @@
 
 <!-- Im Browser ohne Dateifilter: manche Browser unter Linux öffnen mit „.dxf“ im Filter gar kein Fenster.
      Die Endung wird beim Lesen geprüft (readContourFile). -->
-<input bind:this={input} type="file" accept={isDesktop ? '.svg,.dxf,image/svg+xml' : undefined} class="hidden-file" onchange={onFile} aria-label="{label}: Kontur-Datei" />
+<input bind:this={input} type="file" accept={isDesktop ? '.svg,.dxf,image/svg+xml' : undefined} class="hidden-file" onchange={onFile} aria-label={t(`${label}: Kontur-Datei`, `${label}: contour file`)} />
 
 {#if found}
   <div class="pick">
-    <p><span class="chip2">📄 {fileName}</span> {found.length} geschlossene Umrisse gefunden. Welcher ist {what}?</p>
+    <p><span class="chip2">📄 {fileName}</span> {t(`${found.length} geschlossene Umrisse gefunden. Welcher ist ${what}?`, `Found ${found.length} closed outlines. Which one is ${what}?`)}</p>
     <div class="thumbs">
       {#each found as l, i}
         {@const b = bbox(l.pts)}
-        <button type="button" class="th" onclick={() => apply(l.pts, fileName)} aria-label="Umriss {i + 1}: {fmt(b.w)} × {fmt(b.h)} mm">
+        <button type="button" class="th" onclick={() => apply(l.pts, fileName)} aria-label={t(`Umriss ${i + 1}: ${fmt(b.w)} × ${fmt(b.h)} mm`, `Outline ${i + 1}: ${fmt(b.w)} × ${fmt(b.h)} mm`)}>
           <svg viewBox="0 0 64 42" aria-hidden="true"><path d={thumb(l.pts)} /></svg>
           <span>{fmt(b.w)} × {fmt(b.h)}</span>
         </button>
       {/each}
     </div>
-    <button type="button" class="link" onclick={() => (found = null)}>Abbrechen</button>
+    <button type="button" class="link" onclick={() => (found = null)}>{t('Abbrechen', 'Cancel')}</button>
   </div>
 {:else if !fig}
   <div class="three">
     <div class="src">
       <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M8 3h20l8 8v20H8z" class="doc" /><path d="M28 3v8h8" class="docl" /><path d="M13 24c3-9 14-9 18 0" class="red" /></svg>
-      <b>Datei laden</b>
-      <span>SVG oder DXF, z. B. aus Inkscape, Fusion oder FreeCAD. Maße in mm.</span>
-      <button type="button" class="ghost sm" disabled={busy} onclick={() => input?.click()}>{busy ? 'Wird gelesen\u00a0…' : 'Datei wählen\u00a0…'}</button>
+      <b>{t('Datei laden', 'Load file')}</b>
+      <span>{t('SVG oder DXF, z. B. aus Inkscape, Fusion oder FreeCAD. Maße in mm.', 'SVG or DXF, e.g. from Inkscape, Fusion or FreeCAD. Sizes in mm.')}</span>
+      <button type="button" class="ghost sm" disabled={busy} onclick={() => input?.click()}>{busy ? t('Wird gelesen\u00a0…', 'Reading\u00a0…') : t('Datei wählen\u00a0…', 'Choose file\u00a0…')}</button>
     </div>
     <div class="src">
       <svg viewBox="0 0 44 34" aria-hidden="true"><rect x="3" y="7" width="38" height="24" rx="4" class="doc" /><circle cx="22" cy="19" r="7" class="docl" /><rect x="15" y="3" width="14" height="5" rx="1.5" class="cam" /></svg>
-      <b>Am Foto nachzeichnen</b>
-      <span>Stutzen von oben fotografieren, Lineal daneben, Umriss anklicken.</span>
-      <button type="button" class="ghost sm" onclick={() => (draw = 'photo')}>Foto wählen&nbsp;…</button>
+      <b>{t('Am Foto nachzeichnen', 'Trace on a photo')}</b>
+      <span>{t('Stutzen von oben fotografieren, Lineal daneben, Umriss anklicken.', 'Photograph the port from above with a ruler next to it, then click around the outline.')}</span>
+      <button type="button" class="ghost sm" onclick={() => (draw = 'photo')}>{t('Foto wählen&nbsp;…', 'Choose photo&nbsp;…')}</button>
     </div>
     <div class="src">
       <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 9h38M3 17h38M3 25h38M11 3v28M22 3v28M33 3v28" class="grd" /><path d="M8 27 14 8l18 3 4 15z" class="red" /></svg>
-      <b>Selbst zeichnen</b>
-      <span>Punkte auf ein Millimeterraster setzen, z. B. nach Messschieber.</span>
-      <button type="button" class="ghost sm" onclick={() => (draw = 'grid')}>Zeichnen&nbsp;…</button>
+      <b>{t('Selbst zeichnen', 'Draw it yourself')}</b>
+      <span>{t('Punkte auf ein Millimeterraster setzen, z. B. nach Messschieber.', 'Place points on a millimetre grid, e.g. from caliper readings.')}</span>
+      <button type="button" class="ghost sm" onclick={() => (draw = 'grid')}>{t('Zeichnen&nbsp;…', 'Draw&nbsp;…')}</button>
     </div>
   </div>
   <p class="note">
-    Die Kontur ist hier <b>{what}</b>, gesehen mit Blick auf den Stutzen (von vorne), wie bei den anderen Formen. {measure === 'inner' ? 'Die Wand kommt außen dazu.' : 'Zugabe und Wand rechnet der Baukasten selbst dazu.'}
+    {t('Die Kontur ist hier', 'The contour here is')} <b>{what}</b>{t(', gesehen mit Blick auf den Stutzen (von vorne), wie bei den anderen Formen.', ', seen looking at the port (from the front), as with the other shapes.')} {measure === 'inner' ? t('Die Wand kommt außen dazu.', 'The wall is added on the outside.') : t('Zugabe und Wand rechnet der Baukasten selbst dazu.', 'The kit adds the allowance and wall itself.')}
   </p>
 {:else}
   <div class="row">
     {#if section.src}<span class="chip2" title={section.src}>{section.draw ? '✏️' : '📄'} {section.src}</span>{/if}
-    <button type="button" class="link" onclick={() => input?.click()}>Andere Datei&nbsp;…</button>
-    <button type="button" class="link" onclick={() => (draw = section.draw ? 'grid' : 'photo')}>{section.draw ? 'Bearbeiten' : 'Nachzeichnen\u00a0…'}</button>
-    {#if !section.draw}<button type="button" class="link" onclick={() => (draw = 'grid')}>Selbst zeichnen</button>{/if}
+    <button type="button" class="link" onclick={() => input?.click()}>{t('Andere Datei&nbsp;…', 'Other file&nbsp;…')}</button>
+    <button type="button" class="link" onclick={() => (draw = section.draw ? 'grid' : 'photo')}>{section.draw ? t('Bearbeiten', 'Edit') : t('Nachzeichnen\u00a0…', 'Trace\u00a0…')}</button>
+    {#if !section.draw}<button type="button" class="link" onclick={() => (draw = 'grid')}>{t('Selbst zeichnen', 'Draw it yourself')}</button>{/if}
   </div>
-  <svg class="fig" viewBox="0 0 {VW} {VH}" role="img" aria-label="Skizze der Kontur mit Maßen">
+  <svg class="fig" viewBox="0 0 {VW} {VH}" role="img" aria-label={t('Skizze der Kontur mit Maßen', 'Sketch of the contour with sizes')}>
     <path d={fig.d} class="outline" />
     <line x1={fig.L} y1={fig.B + 12} x2={fig.R} y2={fig.B + 12} class="dim" />
     <line x1={fig.L} y1={fig.B + 7} x2={fig.L} y2={fig.B + 17} class="dim" />
     <line x1={fig.R} y1={fig.B + 7} x2={fig.R} y2={fig.B + 17} class="dim" />
-    <text x={(fig.L + fig.R) / 2} y={fig.B + 28} class="lt" text-anchor="middle">B {fmt(section.w)}</text>
+    <text x={(fig.L + fig.R) / 2} y={fig.B + 28} class="lt" text-anchor="middle">{t('B', 'W')} {fmt(section.w)}</text>
     <line x1={fig.L - 12} y1={fig.T} x2={fig.L - 12} y2={fig.B} class="dim" />
     <line x1={fig.L - 17} y1={fig.T} x2={fig.L - 7} y2={fig.T} class="dim" />
     <line x1={fig.L - 17} y1={fig.B} x2={fig.L - 7} y2={fig.B} class="dim" />
@@ -184,15 +185,15 @@
     <circle cx={fig.cx} cy={fig.cy} r="2.5" class="mid" />
   </svg>
   <div class="row">
-    <button type="button" class="ghost sm" onclick={turn}>↻ 90° drehen</button>
-    <button type="button" class="ghost sm" onclick={mirror} title="Seitenverkehrt? Zum Beispiel, wenn die Zeichnung von der anderen Seite gesehen ist.">⇋ Spiegeln</button>
+    <button type="button" class="ghost sm" onclick={turn}>{t('↻ 90° drehen', '↻ Rotate 90°')}</button>
+    <button type="button" class="ghost sm" onclick={mirror} title={t('Seitenverkehrt? Zum Beispiel, wenn die Zeichnung von der anderen Seite gesehen ist.', 'Mirrored? For example, if the drawing is seen from the other side.')}>{t('⇋ Spiegeln', '⇋ Mirror')}</button>
   </div>
   <div class="grid2">
-    <Field label="B · Breite" help="Mit dem Messschieber nachmessen. Weicht das Maß ab (z. B. Datei in Zoll oder Foto ungenau), hier eintragen: die Kontur wird gleichmäßig vergrößert oder verkleinert.">
-      <NumberField value={section.w} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label="{label}: Breite" oncommit={(v) => scaleTo('w', v)} />
+    <Field label={t('B · Breite', 'W · Width')} help={t('Mit dem Messschieber nachmessen. Weicht das Maß ab (z. B. Datei in Zoll oder Foto ungenau), hier eintragen: die Kontur wird gleichmäßig vergrößert oder verkleinert.', 'Check with calipers. If the size differs (e.g. file in inches or an inaccurate photo), enter it here: the contour is scaled up or down evenly.')}>
+      <NumberField value={section.w} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label={`${label}: ${t('Breite', 'Width')}`} oncommit={(v) => scaleTo('w', v)} />
     </Field>
-    <Field label="H · Höhe" help="Ändert die Größe gleichmäßig, wie bei der Breite.">
-      <NumberField value={section.h} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label="{label}: Höhe" oncommit={(v) => scaleTo('h', v)} />
+    <Field label={t('H · Höhe', 'H · Height')} help={t('Ändert die Größe gleichmäßig, wie bei der Breite.', 'Changes the size evenly, as with the width.')}>
+      <NumberField value={section.h} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label={`${label}: ${t('Höhe', 'Height')}`} oncommit={(v) => scaleTo('h', v)} />
     </Field>
   </div>
   <ul class="checks">

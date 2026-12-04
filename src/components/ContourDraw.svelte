@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, getLang } from '../lib/i18n';
   /**
    * Umriss zeichnen: auf Millimeterraster oder über einem Foto (mit Maßstab aus zwei Punkten auf einem Lineal).
    * Klick setzt einen Punkt (hinten angehängt), Punkte lassen sich ziehen, Doppelklick auf eine Linie fügt einen Punkt
@@ -56,7 +57,7 @@
     else oncancel();
   }
 
-  const fmt = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('de-DE');
+  const fmt = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
 
   function fit(x0: number, y0: number, x1: number, y1: number, m = 0.15) {
     const w = Math.max(x1 - x0, 10), h = Math.max(y1 - y0, 10);
@@ -244,11 +245,11 @@
   const result = $derived(verts.length >= 3 ? prepare(fromVertices(upVerts)) : null);
   const resB = $derived(result ? bbox(result.pts) : null);
   const problems = $derived.by(() => {
-    if (!result || !resB) return ['Mindestens drei Punkte setzen.'];
+    if (!result || !resB) return [t('Mindestens drei Punkte setzen.', 'Place at least three points.')];
     const p: string[] = [];
-    if (selfIntersects(result.pts)) p.push('Die Linien kreuzen sich. Punkte so verschieben, dass der Umriss einmal rundherum läuft.');
-    if (Math.min(resB.w, resB.h) < CONTOUR_MIN) p.push(`Der Umriss ist zu klein (mindestens ${CONTOUR_MIN} mm).`);
-    if (Math.max(resB.w, resB.h) > CONTOUR_MAX) p.push(`Der Umriss ist zu groß (höchstens ${CONTOUR_MAX} mm).${img ? ' Stimmt der Maßstab?' : ''}`);
+    if (selfIntersects(result.pts)) p.push(t('Die Linien kreuzen sich. Punkte so verschieben, dass der Umriss einmal rundherum läuft.', 'The lines cross. Move the points so that the outline runs once all the way round.'));
+    if (Math.min(resB.w, resB.h) < CONTOUR_MIN) p.push(t(`Der Umriss ist zu klein (mindestens ${CONTOUR_MIN} mm).`, `The outline is too small (at least ${CONTOUR_MIN} mm).`));
+    if (Math.max(resB.w, resB.h) > CONTOUR_MAX) p.push(t(`Der Umriss ist zu groß (höchstens ${CONTOUR_MAX} mm).${img ? ' Stimmt der Maßstab?' : ''}`, `The outline is too large (at most ${CONTOUR_MAX} mm).${img ? ' Is the scale right?' : ''}`));
     return p;
   });
   function toCheck() {
@@ -284,24 +285,24 @@
 </script>
 
 <svelte:window onkeydown={keys} />
-<input bind:this={fileIn} type="file" accept="image/*" class="hidden-file" onchange={onPhoto} aria-label="Foto wählen" />
+<input bind:this={fileIn} type="file" accept="image/*" class="hidden-file" onchange={onPhoto} aria-label={t('Foto wählen', 'Choose photo')} />
 
 <div class="backdrop" role="presentation">
-  <div class="dlg" role="dialog" aria-modal="true" aria-label={photo ? 'Stutzen am Foto nachzeichnen' : 'Umriss zeichnen'}>
+  <div class="dlg" role="dialog" aria-modal="true" aria-label={photo ? t('Stutzen am Foto nachzeichnen', 'Trace the port on a photo') : t('Umriss zeichnen', 'Draw outline')}>
     <div class="head">
-      <h3>{photo ? 'Stutzen am Foto nachzeichnen' : 'Umriss zeichnen'}</h3>
-      <button type="button" class="x" aria-label="Schließen" onclick={close}>✕</button>
+      <h3>{photo ? t('Stutzen am Foto nachzeichnen', 'Trace the port on a photo') : t('Umriss zeichnen', 'Draw outline')}</h3>
+      <button type="button" class="x" aria-label={t('Schließen', 'Close')} onclick={close}>✕</button>
     </div>
     <div class="steps">
-      {#if photo}<span class:on={step === 'scale'} class:done={step !== 'scale'}>{step !== 'scale' ? '✓ ' : ''}1 Maßstab</span>{/if}
-      <span class:on={step === 'outline'} class:done={step === 'check'}>{step === 'check' ? '✓ ' : ''}{photo ? '2' : '1'} Umriss anklicken</span>
-      <span class:on={step === 'check'}>{photo ? '3' : '2'} Prüfen</span>
+      {#if photo}<span class:on={step === 'scale'} class:done={step !== 'scale'}>{step !== 'scale' ? '✓ ' : ''}1 {t('Maßstab', 'Scale')}</span>{/if}
+      <span class:on={step === 'outline'} class:done={step === 'check'}>{step === 'check' ? '✓ ' : ''}{photo ? '2' : '1'} {t('Umriss anklicken', 'Click the outline')}</span>
+      <span class:on={step === 'check'}>{photo ? '3' : '2'} {t('Prüfen', 'Check')}</span>
     </div>
     {#if askClose}
-      <div class="ask" role="alertdialog" aria-label="Zeichnung verwerfen?">
-        <span>Die gesetzten Punkte gehen verloren. Wirklich schließen?</span>
-        <button type="button" class="ghost sm" onclick={() => (askClose = false)}>Weiter zeichnen</button>
-        <button type="button" class="ghost sm danger" onclick={oncancel}>Verwerfen</button>
+      <div class="ask" role="alertdialog" aria-label={t('Zeichnung verwerfen?', 'Discard drawing?')}>
+        <span>{t('Die gesetzten Punkte gehen verloren. Wirklich schließen?', 'The points you placed will be lost. Really close?')}</span>
+        <button type="button" class="ghost sm" onclick={() => (askClose = false)}>{t('Weiter zeichnen', 'Keep drawing')}</button>
+        <button type="button" class="ghost sm danger" onclick={oncancel}>{t('Verwerfen', 'Discard')}</button>
       </div>
     {/if}
     <div class="body">
@@ -352,10 +353,10 @@
         {/if}
       </svg>
       <div class="zoom">
-        <button type="button" aria-label="Vergrößern" onclick={() => zoomBtn(1 / 1.4)}>+</button>
-        <button type="button" aria-label="Verkleinern" onclick={() => zoomBtn(1.4)}>−</button>
-        <button type="button" aria-label="Alles zeigen" title="Alles zeigen" onclick={showAll}>⤢</button>
-        {#if step === 'outline'}<button type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled={!history.length} onclick={undo}>↶</button>{/if}
+        <button type="button" aria-label={t('Vergrößern', 'Zoom in')} onclick={() => zoomBtn(1 / 1.4)}>+</button>
+        <button type="button" aria-label={t('Verkleinern', 'Zoom out')} onclick={() => zoomBtn(1.4)}>−</button>
+        <button type="button" aria-label={t('Alles zeigen', 'Show all')} title={t('Alles zeigen', 'Show all')} onclick={showAll}>⤢</button>
+        {#if step === 'outline'}<button type="button" aria-label={t('Rückgängig', 'Undo')} title={t('Rückgängig (Strg+Z)', 'Undo (Ctrl+Z)')} disabled={!history.length} onclick={undo}>↶</button>{/if}
       </div>
       </div>
 
@@ -363,56 +364,56 @@
         {#if step === 'scale'}
           <div class="tip">
             {#if !img}
-              <b>Foto wählen</b><br />Von vorne auf den Stutzen fotografieren (Blick auf die Öffnung), genau gerade, ein Lineal auf Höhe der Stutzenkante daneben legen.
-              <button type="button" class="ghost sm" onclick={() => fileIn?.click()}>Foto wählen&nbsp;…</button>
+              <b>{t('Foto wählen', 'Choose photo')}</b><br />{t('Von vorne auf den Stutzen fotografieren (Blick auf die Öffnung), genau gerade, ein Lineal auf Höhe der Stutzenkante daneben legen.', 'Photograph the port from the front (looking into the opening), perfectly straight, with a ruler next to it at the height of the port edge.')}
+              <button type="button" class="ghost sm" onclick={() => fileIn?.click()}>{t('Foto wählen&nbsp;…', 'Choose photo&nbsp;…')}</button>
             {:else}
-              <b>Maßstab</b><br />Auf zwei Marken des Lineals klicken (z. B. 0 und 5 cm). Die Punkte lassen sich verschieben; Mausrad oder zwei Finger zoomen.
-              <button type="button" class="link" onclick={() => fileIn?.click()}>Anderes Foto&nbsp;…</button>
+              <b>{t('Maßstab', 'Scale')}</b><br />{t('Auf zwei Marken des Lineals klicken (z. B. 0 und 5 cm). Die Punkte lassen sich verschieben; Mausrad oder zwei Finger zoomen.', 'Click two marks on the ruler (e.g. 0 and 5 cm). The points can be moved; zoom with the mouse wheel or two fingers.')}
+              <button type="button" class="link" onclick={() => fileIn?.click()}>{t('Anderes Foto&nbsp;…', 'Other photo&nbsp;…')}</button>
             {/if}
           </div>
           {#if img}
-            <span class="fl">Abstand der beiden Punkte</span>
-            <NumberField bind:value={scaleLen} min={5} max={1000} step={1} label="Abstand der Maßstab-Punkte" />
-            <p class="small">{ppm ? `${fmt(ppm, 2)} Pixel je mm` : s1 ? 'Noch den zweiten Punkt setzen.' : 'Ersten Punkt setzen.'}</p>
-            {#if s1}<button type="button" class="link" onclick={() => (s1 = s2 = null)}>Punkte neu setzen</button>{/if}
+            <span class="fl">{t('Abstand der beiden Punkte', 'Distance between the two points')}</span>
+            <NumberField bind:value={scaleLen} min={5} max={1000} step={1} label={t('Abstand der Maßstab-Punkte', 'Distance of the scale points')} />
+            <p class="small">{ppm ? t(`${fmt(ppm, 2)} Pixel je mm`, `${fmt(ppm, 2)} pixels per mm`) : s1 ? t('Noch den zweiten Punkt setzen.', 'Now place the second point.') : t('Ersten Punkt setzen.', 'Place the first point.')}</p>
+            {#if s1}<button type="button" class="link" onclick={() => (s1 = s2 = null)}>{t('Punkte neu setzen', 'Place points again')}</button>{/if}
           {/if}
         {:else if step === 'outline'}
           <div class="tip">
-            <b>So geht's</b><br />Rund um den Stutzen auf jede Ecke klicken. Punkte lassen sich ziehen, Doppelklick auf eine Linie fügt einen Punkt ein. Runde Stellen: mehrere Punkte setzen oder einer Ecke einen Radius geben. Leere Fläche ziehen verschiebt, Mausrad oder zwei Finger zoomen. Strg+Z macht den letzten Schritt rückgängig.
+            <b>{t('So geht’s', 'How it works')}</b><br />{t('Rund um den Stutzen auf jede Ecke klicken. Punkte lassen sich ziehen, Doppelklick auf eine Linie fügt einen Punkt ein. Runde Stellen: mehrere Punkte setzen oder einer Ecke einen Radius geben. Leere Fläche ziehen verschiebt, Mausrad oder zwei Finger zoomen. Strg+Z macht den letzten Schritt rückgängig.', 'Click on every corner around the port. Points can be dragged; double-click on a line to insert a point. Round areas: place several points or give a corner a radius. Drag on empty space to pan; zoom with the mouse wheel or two fingers. Ctrl+Z undoes the last step.')}
           </div>
           {#if sel !== null && verts[sel]}
             <div class="selbox">
-              <b>Punkt {sel + 1}</b>
+              <b>{t('Punkt', 'Point')} {sel + 1}</b>
               <div class="g3">
-                <div><span class="fl">X</span><NumberField bind:value={verts[sel][0]} step={0.1} label="X des Punkts" /></div>
-                <div><span class="fl">Y</span><NumberField bind:value={verts[sel][1]} step={0.1} label="Y des Punkts" /></div>
-                <div><span class="fl">Ecke runden R</span><NumberField bind:value={verts[sel][2]} min={0} max={100} step={0.5} label="Eckradius des Punkts" /></div>
+                <div><span class="fl">X</span><NumberField bind:value={verts[sel][0]} step={0.1} label={t('X des Punkts', 'X of the point')} /></div>
+                <div><span class="fl">Y</span><NumberField bind:value={verts[sel][1]} step={0.1} label={t('Y des Punkts', 'Y of the point')} /></div>
+                <div><span class="fl">{t('Ecke runden R', 'Round corner R')}</span><NumberField bind:value={verts[sel][2]} min={0} max={100} step={0.5} label={t('Eckradius des Punkts', 'Corner radius of the point')} /></div>
               </div>
-              <button type="button" class="link" onclick={remove}>Punkt löschen</button>
+              <button type="button" class="link" onclick={remove}>{t('Punkt löschen', 'Delete point')}</button>
             </div>
           {/if}
-          <p class="small">{verts.length} Punkte{resB ? ` · ${fmt(resB.w)} × ${fmt(resB.h)} mm` : ''}</p>
-          {#if verts.length}<button type="button" class="link" onclick={() => (snap0(), (verts = []), (sel = null))}>Alle Punkte löschen</button>{/if}
+          <p class="small">{verts.length} {t('Punkte', 'points')}{resB ? ` · ${fmt(resB.w)} × ${fmt(resB.h)} mm` : ''}</p>
+          {#if verts.length}<button type="button" class="link" onclick={() => (snap0(), (verts = []), (sel = null))}>{t('Alle Punkte löschen', 'Delete all points')}</button>{/if}
         {:else}
           <div class="tip">
-            <b>Gemessen:</b> {resB ? `${fmt(resB.w)} × ${fmt(resB.h)} mm` : '–'}<br />
-            Zum Vergleich mit dem Messschieber die Breite messen. Weicht sie ab, hier eintragen (die Kontur wird gleichmäßig angepasst):
+            <b>{t('Gemessen:', 'Measured:')}</b> {resB ? `${fmt(resB.w)} × ${fmt(resB.h)} mm` : '–'}<br />
+            {t('Zum Vergleich mit dem Messschieber die Breite messen. Weicht sie ab, hier eintragen (die Kontur wird gleichmäßig angepasst):', 'Measure the width with calipers to compare. If it differs, enter it here (the contour is adjusted evenly):')}
           </div>
-          <span class="fl">Breite laut Messschieber</span>
-          <NumberField bind:value={measured} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label="Breite laut Messschieber" />
-          {#if result?.rounded}<p class="small">{result.rounded} spitze Ecke{result.rounded > 1 ? 'n werden' : ' wird'} auf R0,5 gerundet.</p>{/if}
-          {#if img}<p class="warnbox">Foto möglichst <b>genau von oben</b> und mit etwas Abstand (Zoom) machen. Schräg fotografiert wird die Kontur verzerrt; dann die Breite hier korrigieren.</p>{/if}
+          <span class="fl">{t('Breite laut Messschieber', 'Width per calipers')}</span>
+          <NumberField bind:value={measured} min={CONTOUR_MIN} max={CONTOUR_MAX} step={0.1} label={t('Breite laut Messschieber', 'Width per calipers')} />
+          {#if result?.rounded}<p class="small">{t(`${result.rounded} spitze Ecke${result.rounded > 1 ? 'n werden' : ' wird'} auf R0,5 gerundet.`, `${result.rounded} sharp corner${result.rounded > 1 ? 's are' : ' is'} rounded to R0.5.`)}</p>{/if}
+          {#if img}<p class="warnbox">{t('Foto möglichst', 'Take the photo')} <b>{t('genau von oben', 'straight from above')}</b> {t('und mit etwas Abstand (Zoom) machen. Schräg fotografiert wird die Kontur verzerrt; dann die Breite hier korrigieren.', 'and from some distance (zoom). Taken at an angle, the contour is distorted; then correct the width here.')}</p>{/if}
         {/if}
         {#if step !== 'scale' && problems.length && verts.length >= 3}<ul class="probs">{#each problems as p}<li>{p}</li>{/each}</ul>{/if}
         <div class="btns">
-          {#if step === 'outline' && photo}<button type="button" class="ghost" onclick={() => (step = 'scale')}>Zurück</button>{/if}
-          {#if step === 'check'}<button type="button" class="ghost" onclick={() => (step = 'outline')}>Zurück</button>{/if}
+          {#if step === 'outline' && photo}<button type="button" class="ghost" onclick={() => (step = 'scale')}>{t('Zurück', 'Back')}</button>{/if}
+          {#if step === 'check'}<button type="button" class="ghost" onclick={() => (step = 'outline')}>{t('Zurück', 'Back')}</button>{/if}
           {#if step === 'scale'}
-            <button type="button" class="next" disabled={!ppm} onclick={toOutline}>Weiter: Umriss ›</button>
+            <button type="button" class="next" disabled={!ppm} onclick={toOutline}>{t('Weiter: Umriss ›', 'Next: outline ›')}</button>
           {:else if step === 'outline'}
-            <button type="button" class="next" disabled={problems.length > 0} onclick={toCheck}>Weiter: Prüfen ›</button>
+            <button type="button" class="next" disabled={problems.length > 0} onclick={toCheck}>{t('Weiter: Prüfen ›', 'Next: check ›')}</button>
           {:else}
-            <button type="button" class="next" disabled={problems.length > 0 || !(measured > 0)} onclick={finish}>Übernehmen</button>
+            <button type="button" class="next" disabled={problems.length > 0 || !(measured > 0)} onclick={finish}>{t('Übernehmen', 'Apply')}</button>
           {/if}
         </div>
       </div>
