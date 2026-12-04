@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../lib/i18n';
   /** Schritt 2 bei der Saugdüse: Düsenart, Anschluss, Maße, Spitze und Extras. Gebaut wird daraus eine Freiform-Kette. */
   import { setContext } from 'svelte';
   import { app, fmt } from '../../lib/app.svelte';
@@ -6,7 +7,7 @@
   import Field from '../Field.svelte';
   import ResetLink from '../ResetLink.svelte';
   import { reveal } from '../../lib/reveal';
-  import { DEFAULT_NOZZLE, NOZZLE_KINDS, nozzleLayout, type NozzleIssue } from '../../lib/osvac/nozzle';
+  import { DEFAULT_NOZZLE, NOZZLE_KINDS, nozzleLayout, nozzleFields, type NozzleIssue } from '../../lib/osvac/nozzle';
   import { NOZZLE } from '../../lib/osvac/freeform';
 
   let { printNote = null }: { printNote?: { text: string; level: 'ok' | 'warn' | 'error' } | null } = $props();
@@ -35,6 +36,8 @@
   const apply = (fx: NonNullable<NozzleIssue['fixes']>[number]) => fx.set(app.nozzle);
 
   const lay = $derived(nozzleLayout(n));
+  /** Beschriftung der Zahlenfelder, gleich wie in den Meldungen (Markierung) */
+  const NF = $derived(nozzleFields());
   const isDefault = $derived(JSON.stringify(n) === JSON.stringify(DEFAULT_NOZZLE));
   function reset() {
     Object.assign(app.nozzle, structuredClone(DEFAULT_NOZZLE));
@@ -53,13 +56,13 @@
   }
 </script>
 
-<h2>Düse</h2>
-<p class="lead">Wähle eine Düsenart und passe die Maße an. Gedruckt wird die Düse stehend, mit dem Anschluss unten.</p>
+<h2>{t('Düse', 'Nozzle')}</h2>
+<p class="lead">{t('Wähle eine Düsenart und passe die Maße an. Gedruckt wird die Düse stehend, mit dem Anschluss unten.', 'Choose a nozzle type and adjust the sizes. The nozzle is printed standing, with the connection at the bottom.')}</p>
 
-<div class="tpl-label">Düsenart</div>
+<div class="tpl-label">{t('Düsenart', 'Nozzle type')}</div>
 <div class="tpl">
   <!-- Radiogruppe nur mit den Düsenarten; „Eigene Form“ ist ein Knopf (wechselt in die Freiform) -->
-  <div class="tpl-group" role="radiogroup" aria-label="Düsenart">
+  <div class="tpl-group" role="radiogroup" aria-label={t('Düsenart', 'Nozzle type')}>
   {#each NOZZLE_KINDS as k}
     <button type="button" role="radio" class="tpl-btn" class:sel={n.kind === k.id} aria-checked={n.kind === k.id} onclick={() => app.setNozzleKind(k.id)}>
       <svg viewBox="0 0 40 40" aria-hidden="true"><path d={ICONS[k.id]} class="ic" /><rect x="13" y="31" width="14" height="6" rx="1.5" class="ic-m" /></svg>
@@ -67,68 +70,68 @@
     </button>
   {/each}
   </div>
-  <button type="button" class="tpl-btn" onclick={() => toFree('top')} title="Übernimmt die Düse als Bausteine in die Freiform">
+  <button type="button" class="tpl-btn" onclick={() => toFree('top')} title={t('Übernimmt die Düse als Bausteine in die Freiform', 'Takes the nozzle into the freeform as blocks')}>
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d={ICONS.free} class="ic" /><rect x="13" y="31" width="14" height="6" rx="1.5" class="ic-m" /></svg>
-    <span><strong>Eigene Form</strong><small>Weiter in der Freiform</small></span>
+    <span><strong>{t('Eigene Form', 'Own shape')}</strong><small>{t('Weiter in der Freiform', 'Continue in freeform')}</small></span>
   </button>
 </div>
 {#if confirmFree === 'top'}{@render confirm()}{/if}
 
-<h3 class="sub">Anschluss</h3>
-<div class="seg wide" role="radiogroup" aria-label="Anschluss der Düse">
-  <button type="button" role="radio" aria-checked={n.a.type === 'male'} class:sel={n.a.type === 'male'} onclick={() => (n.a.type = 'male')}>Stecker (M)</button>
-  <button type="button" role="radio" aria-checked={n.a.type === 'female'} class:sel={n.a.type === 'female'} onclick={() => (n.a.type = 'female')}>Kupplung (F)</button>
+<h3 class="sub">{t('Anschluss', 'Connection')}</h3>
+<div class="seg wide" role="radiogroup" aria-label={t('Anschluss der Düse', 'Nozzle connection')}>
+  <button type="button" role="radio" aria-checked={n.a.type === 'male'} class:sel={n.a.type === 'male'} onclick={() => (n.a.type = 'male')}>{t('Stecker (M)', 'Plug (M)')}</button>
+  <button type="button" role="radio" aria-checked={n.a.type === 'female'} class:sel={n.a.type === 'female'} onclick={() => (n.a.type = 'female')}>{t('Kupplung (F)', 'Coupling (F)')}</button>
 </div>
 <div class="dia-row">
   <div class="chips">{#each SIZES as v}<button type="button" class="chip" class:sel={n.a.d === v} onclick={() => (n.a.d = v)}>{v}</button>{/each}</div>
-  <NumberField bind:value={n.a.d} min={15} max={60} step={0.1} label="Innendurchmesser des Anschlusses" />
+  <NumberField bind:value={n.a.d} min={15} max={60} step={0.1} label={t('Innendurchmesser des Anschlusses', 'Inner diameter of the connection')} />
 </div>
 <p class="hint">
   {n.a.type === 'male'
-    ? 'Die Düse wird mit dem Stecker in den Saugschlauch oder ein Rohr mit Kupplung gesteckt.'
-    : 'Mit Kupplung steckt die Düse auf einem Stecker. Beim Drucken steht sie dann auf der Öffnung der Kupplung und braucht dort Stützen.'}
+    ? t('Die Düse wird mit dem Stecker in den Saugschlauch oder ein Rohr mit Kupplung gesteckt.', 'The nozzle is plugged into the suction hose or a pipe with a coupling.')
+    : t('Mit Kupplung steckt die Düse auf einem Stecker. Beim Drucken steht sie dann auf der Öffnung der Kupplung und braucht dort Stützen.', 'With a coupling, the nozzle goes onto a plug. When printing, it then stands on the coupling opening and needs supports there.')}
 </p>
 
-<h3 class="sub">Maße</h3>
+<h3 class="sub">{t('Maße', 'Sizes')}</h3>
 <div class="grid2">
-  <Field label="Länge" help="Vom Anschluss bis zur Spitze (an der längsten Stelle), ohne Stecker bzw. Kupplung.">
-    <NumberField bind:value={n.length} min={20} max={300} step={5} label="Länge der Düse" />
+  <Field label={t('Länge', 'Length')} help={t('Vom Anschluss bis zur Spitze (an der längsten Stelle), ohne Stecker bzw. Kupplung.', 'From the connection to the tip (at the longest point), without plug or coupling.')}>
+    <NumberField bind:value={n.length} min={20} max={300} step={5} label={NF.length} />
   </Field>
-  <Field label="Biegung" help="Knick kurz vor der Spitze, für Ecken und schwer erreichbare Stellen. 0° ist gerade. Bis 45° druckt die Düse ohne Stützen. Flache Düsen biegen sich über die schmale Seite.">
-    <NumberField bind:value={n.bend} min={0} max={45} step={5} unit="°" label="Biegung" />
+  <Field label={t('Biegung', 'Bend')} help={t('Knick kurz vor der Spitze, für Ecken und schwer erreichbare Stellen. 0° ist gerade. Bis 45° druckt die Düse ohne Stützen. Flache Düsen biegen sich über die schmale Seite.', 'Kink just before the tip, for corners and hard-to-reach spots. 0° is straight. Up to 45° the nozzle prints without supports. Flat nozzles bend over the narrow side.')}>
+    <NumberField bind:value={n.bend} min={0} max={45} step={5} unit="°" label={NF.bend} />
   </Field>
   {#if n.kind === 'round'}
-    <Field label="Ø Öffnung" help="Innendurchmesser an der Spitze.">
-      <NumberField bind:value={n.d} min={6} max={60} step={1} label="Ø der Öffnung" />
+    <Field label={t('Ø Öffnung', 'Opening Ø')} help={t('Innendurchmesser an der Spitze.', 'Inner diameter at the tip.')}>
+      <NumberField bind:value={n.d} min={6} max={60} step={1} label={NF.d} />
     </Field>
   {:else}
-    <Field label="Öffnung breit" help="Lichte Weite an der Spitze, die lange Seite.">
-      <NumberField bind:value={n.w} min={6} max={150} step={1} label="Öffnung breit" />
+    <Field label={t('Öffnung breit', 'Opening width')} help={t('Lichte Weite an der Spitze, die lange Seite.', 'Clear width at the tip, the long side.')}>
+      <NumberField bind:value={n.w} min={6} max={150} step={1} label={NF.w} />
     </Field>
-    <Field label="Öffnung hoch" help="Lichte Weite an der Spitze, die kurze Seite.">
-      <NumberField bind:value={n.h} min={4} max={60} step={0.5} label="Öffnung hoch" />
+    <Field label={t('Öffnung hoch', 'Opening height')} help={t('Lichte Weite an der Spitze, die kurze Seite.', 'Clear width at the tip, the short side.')}>
+      <NumberField bind:value={n.h} min={4} max={60} step={0.5} label={NF.h} />
     </Field>
   {/if}
 </div>
 
-<h3 class="sub">Spitze</h3>
+<h3 class="sub">{t('Spitze', 'Tip')}</h3>
 <div class="grid2">
-  <Field label="Schräge" help={`Wie schräg die Spitze abgeschnitten ist. 0° ist gerade, 30 bis 45° sind üblich für Fugendüsen. Höchstens ${NOZZLE.maxAngle}°.`}>
-    <NumberField bind:value={n.tip} min={0} max={NOZZLE.maxAngle} step={5} unit="°" label="Schräge an der Spitze" />
+  <Field label={t('Schräge', 'Slope')} help={t(`Wie schräg die Spitze abgeschnitten ist. 0° ist gerade, 30 bis 45° sind üblich für Fugendüsen. Höchstens ${NOZZLE.maxAngle}°.`, `How steeply the tip is cut. 0° is straight; 30 to 45° is usual for crevice nozzles. At most ${NOZZLE.maxAngle}°.`)}>
+    <NumberField bind:value={n.tip} min={0} max={NOZZLE.maxAngle} step={5} unit="°" label={NF.tip} />
   </Field>
-  <Field label="Wandstärke" help="2 mm sind stabil genug. Mit 3 Wänden im Slicer ist die Wand dann durchgehend massiv.">
-    <NumberField bind:value={n.wall} min={1.6} max={4} step={0.1} label="Wandstärke der Düse" />
+  <Field label={t('Wandstärke', 'Wall thickness')} help={t('2 mm sind stabil genug. Mit 3 Wänden im Slicer ist die Wand dann durchgehend massiv.', '2 mm is sturdy enough. With 3 walls in the slicer the wall is then solid throughout.')}>
+    <NumberField bind:value={n.wall} min={1.6} max={4} step={0.1} label={NF.wall} />
   </Field>
 </div>
 
 <div class="extras">
   <div class="x-item">
-    <label class="inline-check"><input type="checkbox" checked={n.ring} disabled={n.brush} onchange={(e) => (n.ring = e.currentTarget.checked)} /> Schutzring an der Spitze</label>
-    <p class="hint">Dickerer Rand ({fmt(NOZZLE.ringE)} mm mehr) an der Spitze. Schont Möbel und bricht nicht so leicht ab.</p>
+    <label class="inline-check"><input type="checkbox" checked={n.ring} disabled={n.brush} onchange={(e) => (n.ring = e.currentTarget.checked)} /> {t('Schutzring an der Spitze', 'Protective rim at the tip')}</label>
+    <p class="hint">{t(`Dickerer Rand (${fmt(NOZZLE.ringE)} mm mehr) an der Spitze. Schont Möbel und bricht nicht so leicht ab.`, `Thicker rim (${fmt(NOZZLE.ringE)} mm more) at the tip. Protects furniture and doesn't break off as easily.`)}</p>
   </div>
   <div class="x-item">
-    <label class="inline-check"><input type="checkbox" checked={n.brush} onchange={(e) => setBrush(e.currentTarget.checked)} /> Nut für eine Bürstenleiste</label>
-    <p class="hint">Rille rundum im Rand der Spitze ({fmt(NOZZLE.brushW)} mm breit, {fmt(NOZZLE.brushDepth)} mm tief) zum Einkleben einer Streifenbürste. Der Rand wird dafür dicker.</p>
+    <label class="inline-check"><input type="checkbox" checked={n.brush} onchange={(e) => setBrush(e.currentTarget.checked)} /> {t('Nut für eine Bürstenleiste', 'Groove for a brush strip')}</label>
+    <p class="hint">{t(`Rille rundum im Rand der Spitze (${fmt(NOZZLE.brushW)} mm breit, ${fmt(NOZZLE.brushDepth)} mm tief) zum Einkleben einer Streifenbürste. Der Rand wird dafür dicker.`, `Groove all round the rim of the tip (${fmt(NOZZLE.brushW)} mm wide, ${fmt(NOZZLE.brushDepth)} mm deep) for gluing in a strip brush. The rim becomes thicker for this.`)}</p>
   </div>
 </div>
 
@@ -145,27 +148,27 @@
 {/if}
 
 <p class="hint sum">
-  {lay.trans ? `Übergang ${fmt(lay.trans)} mm, ` : ''}{n.bend > 0 ? `Bogen ${fmt(n.bend)}° mit Radius ${fmt(lay.radius)} mm, ` : ''}gerades Stück bis zur Spitze {fmt(lay.s2)} mm.
+  {lay.trans ? t(`Übergang ${fmt(lay.trans)} mm, `, `Transition ${fmt(lay.trans)} mm, `) : ''}{n.bend > 0 ? t(`Bogen ${fmt(n.bend)}° mit Radius ${fmt(lay.radius)} mm, `, `bend ${fmt(n.bend)}° with radius ${fmt(lay.radius)} mm, `) : ''}{t(`gerades Stück bis zur Spitze ${fmt(lay.s2)} mm.`, `straight section to the tip ${fmt(lay.s2)} mm.`)}
 </p>
 {#if printNote}<p class="print-note {printNote.level}" role="status">{printNote.text}</p>{/if}
 
 <p class="to-free">
-  <button type="button" class="link" onclick={() => toFree('bottom')}>In der Freiform weiterbauen ›</button>
-  <span class="hint">Übernimmt die Düse als Bausteine (Übergang, Gerade, Bogen, Spitze), z. B. für einen Versatz oder eine eigene Form. Das Formular hier bleibt, wie es ist.</span>
+  <button type="button" class="link" onclick={() => toFree('bottom')}>{t('In der Freiform weiterbauen ›', 'Continue building in freeform ›')}</button>
+  <span class="hint">{t('Übernimmt die Düse als Bausteine (Übergang, Gerade, Bogen, Spitze), z. B. für einen Versatz oder eine eigene Form. Das Formular hier bleibt, wie es ist.', 'Takes the nozzle over as blocks (transition, straight, bend, tip), e.g. for an offset or your own shape. The form here stays as it is.')}</span>
 </p>
 {#if confirmFree === 'bottom'}{@render confirm()}{/if}
 
 {#snippet confirm()}
-  <div class="confirm" role="alertdialog" aria-label="Freiform ersetzen?" use:reveal>
-    <p>In der Freiform liegt schon ein eigener Aufbau. Er wird durch die Düse ersetzt.</p>
+  <div class="confirm" role="alertdialog" aria-label={t('Freiform ersetzen?', 'Replace freeform?')} use:reveal>
+    <p>{t('In der Freiform liegt schon ein eigener Aufbau. Er wird durch die Düse ersetzt.', 'There is already a custom layout in the freeform. It will be replaced by the nozzle.')}</p>
     <div class="confirm-btns">
-      <button type="button" class="ghost sm" onclick={() => (confirmFree = '')}>Abbrechen</button>
-      <button type="button" class="next sm" onclick={() => ((confirmFree = ''), app.toFreeform())}>Ersetzen und weiterbauen</button>
+      <button type="button" class="ghost sm" onclick={() => (confirmFree = '')}>{t('Abbrechen', 'Cancel')}</button>
+      <button type="button" class="next sm" onclick={() => ((confirmFree = ''), app.toFreeform())}>{t('Ersetzen und weiterbauen', 'Replace and continue')}</button>
     </div>
   </div>
 {/snippet}
 
-<ResetLink show={!isDefault} label="Düse auf Standard zurücksetzen" onclick={reset} />
+<ResetLink show={!isDefault} label={t('Düse auf Standard zurücksetzen', 'Reset nozzle to default')} onclick={reset} />
 
 <style>
   .tpl-group { display: contents; }
