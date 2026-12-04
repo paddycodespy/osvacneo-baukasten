@@ -10,6 +10,9 @@
  * Dieses Modul plant die Kette rein rechnerisch (Prüfungen laufen auch in der Oberfläche, ohne OpenCascade);
  * erst make() der einzelnen Körper ruft replicad auf.
  */
+import { t as tr, getLang } from '../i18n';
+/** Zahlenformat der Texte (Komma bzw. Punkt) */
+const numLoc = () => (getLang() === 'en' ? 'en-GB' : 'de-DE');
 import { loft, assembleWire, makeFace, cast, getOC, Edge, Vector, makeLine, makeThreePointArc, makeCircle, makeEllipse, makeBSplineApproximation, basicFaceExtrusion, revolution, makeCompound, makeCylinder, makePolygon, makeBox, measureVolume, type Shape3D, type Point, type Wire } from 'replicad';
 import { UserError, partLabel, partNotes } from '../errors';
 import { offset as offsetContour, bbox as bboxOf, runs as contourRuns, denseAll, contourKey, selfIntersects, mirrorX, narrowLoss, CONTOUR_MIN, CONTOUR_MAX } from './contour';
@@ -190,16 +193,18 @@ export interface FreeSpec {
   bleedGap?: number;
 }
 
-export const SECTION_LABELS: Record<SectionShape, string> = {
-  circle: 'Kreis',
-  ellipse: 'Ellipse',
-  slot: 'Langloch',
-  rect: 'Rechteck',
-  dshape: 'D-Form',
-  trapezoid: 'Trapez',
-  tri: 'Dreieck',
-  contour: 'Eigene',
+const SECTION_DE: Record<SectionShape, [string, string]> = {
+  circle: ['Kreis', 'Circle'],
+  ellipse: ['Ellipse', 'Ellipse'],
+  slot: ['Langloch', 'Slot'],
+  rect: ['Rechteck', 'Rectangle'],
+  dshape: ['D-Form', 'D shape'],
+  trapezoid: ['Trapez', 'Trapezoid'],
+  tri: ['Dreieck', 'Triangle'],
+  contour: ['Eigene', 'Custom'],
 };
+/** Namen der Querschnittsformen in der gewählten Sprache */
+export const SECTION_LABELS = new Proxy({} as Record<SectionShape, string>, { get: (_o, k: string) => tr(...(SECTION_DE[k as SectionShape] ?? [k, k])) });
 
 /** Welche Felder eine Form braucht (Reihenfolge = Reihenfolge in der Oberfläche). */
 /** Zahlenfelder eines Querschnitts */
@@ -215,6 +220,10 @@ export const SECTION_FIELDS: Record<SectionShape, SecNum[]> = {
   contour: [],
 };
 
+/** Bausteine in der gewählten Sprache (Oberfläche, Meldungen) */
+export const blockLabel = (t: BlockType): string =>
+  tr(BLOCK_LABELS[t], { straight: 'Straight', bend: 'Bend', transition: 'Transition', step: 'Step', branch: 'Branch', gate: 'Blast gate', bleed: 'Air bleed' }[t]);
+/** Bausteine intern (Körpernamen „Formstück 2 · Bogen“, deutsch) */
 export const BLOCK_LABELS: Record<BlockType, string> = {
   straight: 'Gerade',
   bend: 'Bogen',
@@ -385,11 +394,11 @@ export const testHooks: { ribFail: ((i: number) => boolean) | null; noFoldCheck?
 const RIB_CRUSH = 0.3;
 
 /** Vorlagen als Startpunkt (nach den Vorbildern auf Thingiverse). */
-export const TEMPLATES: { id: string; title: string; hint: string; make: () => FreeSpec }[] = [
+export const TEMPLATES: { id: string; readonly title: string; readonly hint: string; make: () => FreeSpec }[] = [
   {
     id: 'elbow',
-    title: 'Winkel 90°',
-    hint: 'Kupplung, Bogen, Stecker',
+    get title() { return tr('Winkel 90°', 'Elbow 90°'); },
+    get hint() { return tr('Kupplung, Bogen, Stecker', 'Coupling, bend, plug'); },
     make: () => ({
       a: { type: 'female', d: 32 },
       wall: 3,
@@ -400,8 +409,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'hood',
-    title: 'Rechteckige Haube',
-    hint: 'Für eckige Auslässe',
+    get title() { return tr('Rechteckige Haube', 'Rectangular hood'); },
+    get hint() { return tr('Für eckige Auslässe', 'For angular outlets'); },
     make: () => ({
       a: { type: 'male', d: 25 },
       wall: 2.5,
@@ -417,8 +426,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'offset',
-    title: 'Versatz mit Knick',
-    hint: 'Geschwungen, mit Anschlag',
+    get title() { return tr('Versatz mit Knick', 'Offset with kink'); },
+    get hint() { return tr('Geschwungen, mit Anschlag', 'Curved, with stop'); },
     make: () => ({
       a: { type: 'male', d: 32 },
       wall: 2.5,
@@ -437,8 +446,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'straight',
-    title: 'Gerade auf Stutzen',
-    hint: 'Einfacher Anfang',
+    get title() { return tr('Gerade auf Stutzen', 'Straight onto a port'); },
+    get hint() { return tr('Einfacher Anfang', 'Simple start'); },
     make: () => ({
       a: { type: 'female', d: 32 },
       wall: 3,
@@ -449,8 +458,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'flange',
-    title: 'Flansch am Gehäuse',
-    hint: 'Zum Anschrauben',
+    get title() { return tr('Flansch am Gehäuse', 'Flange on a housing'); },
+    get hint() { return tr('Zum Anschrauben', 'For screwing on'); },
     make: () => ({
       a: { type: 'female', d: 32 },
       wall: 3,
@@ -461,8 +470,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'y',
-    title: 'Y-Abzweig 45°',
-    hint: 'Zwei Abgänge an einem Anschluss',
+    get title() { return tr('Y-Abzweig 45°', 'Y branch 45°'); },
+    get hint() { return tr('Zwei Abgänge an einem Anschluss', 'Two outlets on one connection'); },
     make: () => ({
       a: { type: 'male', d: 32 },
       wall: 3,
@@ -474,8 +483,8 @@ export const TEMPLATES: { id: string; title: string; hint: string; make: () => F
   },
   {
     id: 'gate',
-    title: 'Absperrschieber',
-    hint: 'Schieber zwischen zwei Steckern, in zwei Teilen gedruckt',
+    get title() { return tr('Absperrschieber', 'Blast gate'); },
+    get hint() { return tr('Schieber zwischen zwei Steckern, in zwei Teilen gedruckt', 'Blast gate between two plugs, printed in two parts'); },
     make: () => ({
       a: { type: 'male', d: 32 },
       wall: 3,
@@ -800,12 +809,12 @@ function extent(s: Section, rotDeg: number, deg: number): number {
 
 /** Kennmaß für Texte: „62 × 38“, „Ø32“ */
 export function sectionText(s: Section): string {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
   if (s.shape === 'circle') return `Ø${f(s.d)}`;
   if (s.shape === 'dshape') return `D ${f(s.d)}/${f(s.h)}`;
   if (s.shape === 'trapezoid') return `${f(s.w)}/${f(s.w2)} × ${f(s.h)}`;
-  if (s.shape === 'tri') return `Dreieck ${f(s.d)}`;
-  if (s.shape === 'contour') return `Kontur ${f(s.w)} × ${f(s.h)}`;
+  if (s.shape === 'tri') return `${tr('Dreieck', 'Triangle')} ${f(s.d)}`;
+  if (s.shape === 'contour') return `${tr('Kontur', 'Contour')} ${f(s.w)} × ${f(s.h)}`;
   return `${f(s.w)} × ${f(s.h)}`;
 }
 
@@ -838,10 +847,11 @@ export interface Issue {
   todo?: boolean;
 }
 
-const fmtV = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+const fmtV = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
 /** Vorschlag für ein Feld: name wie in der Oberfläche, field = aria-label des Zahlenfelds */
 function fixTo(name: string, field: string, value: number, set: (s: FreeSpec, v: number) => void, unit = 'mm'): Fix {
-  return { label: `${name} auf ${fmtV(value)}${unit === '°' || !unit ? unit : ' ' + unit} setzen`, fields: [field], set: (s) => set(s, value) };
+  const v = `${fmtV(value)}${unit === '°' || !unit ? unit : ' ' + unit}`;
+  return { label: tr(`${name} auf ${v} setzen`, `Set ${/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name} to ${v}`), fields: [field], set: (s) => set(s, value) };
 }
 /** auf 0,5 mm aufrunden (Vorschläge sollen glatte Werte sein und die Grenze sicher einhalten) */
 const upHalf = (v: number) => Math.ceil(v * 2 - 1e-9) / 2;
@@ -855,35 +865,36 @@ interface SecAt {
   /** Kreis mit „Ø vorne“/„Ø in der Tiefe“ (Gerät aufgesteckt/eingesteckt) */
   front?: boolean;
 }
-const SEC_NAMES: Partial<Record<SecNum, string>> = { d: 'Durchmesser', w: 'Breite', h: 'Höhe', w2: 'Breite oben' };
+/** Beschriftung der Maße im Querschnitt-Editor (auch aria-label der Felder, siehe SectionEditor) */
+export const secName = (k: SecNum): string => ({ d: tr('Durchmesser', 'Diameter'), w: tr('Breite', 'Width'), h: tr('Höhe', 'Height'), w2: tr('Breite oben', 'Width at top'), r: tr('Eckradius', 'Corner radius'), r2: tr('Eckradius unten', 'Bottom corner radius') } as Record<string, string>)[k] ?? k;
 
 function checkSection(s: Section, what: string, out: Issue[], at?: SecAt) {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
   const fields = SECTION_FIELDS[s.shape];
-  const name = (k: SecNum) => (k === 'd' && at?.front ? 'Ø vorne' : k === 'w' && s.shape === 'trapezoid' ? 'Breite unten' : SEC_NAMES[k]!);
+  const name = (k: SecNum) => (k === 'd' && at?.front ? tr('Ø vorne', 'Ø front') : k === 'w' && s.shape === 'trapezoid' ? tr('Breite unten', 'Width at bottom') : secName(k));
   const fx = (k: SecNum, v: number): Fix[] | undefined =>
     at ? [fixTo(name(k), `${at.label}: ${name(k)}`, v, (sp, x) => void (at.get(sp)[k] = x))] : undefined;
   if (s.shape === 'contour') {
     const p = s.pts ?? [];
-    if (p.length < 3) return void out.push({ level: 'error', todo: true, text: `${what}: Noch keine Kontur. Lade oben eine Datei, zeichne am Foto nach oder zeichne selbst. Danach erscheint der Adapter in der Vorschau.` });
+    if (p.length < 3) return void out.push({ level: 'error', todo: true, text: tr(`${what}: Noch keine Kontur. Lade oben eine Datei, zeichne am Foto nach oder zeichne selbst. Danach erscheint der Adapter in der Vorschau.`, `${what}: No contour yet. Load a file above, trace over a photo or draw it yourself. The adapter then appears in the preview.`) });
     const b = bboxOf(p);
-    if (Math.min(b.w, b.h) < CONTOUR_MIN) out.push({ level: 'error', text: `${what}: Die Kontur muss mindestens ${CONTOUR_MIN} mm breit und hoch sein (jetzt ${f(b.w)} × ${f(b.h)} mm).` });
-    if (Math.max(b.w, b.h) > CONTOUR_MAX) out.push({ level: 'error', text: `${what}: Die Kontur darf höchstens ${CONTOUR_MAX} mm groß sein (jetzt ${f(b.w)} × ${f(b.h)} mm).` });
-    if (selfIntersects(p)) out.push({ level: 'error', text: `${what}: Die Kontur überschneidet sich selbst. Bitte die Punkte prüfen.` });
+    if (Math.min(b.w, b.h) < CONTOUR_MIN) out.push({ level: 'error', text: tr(`${what}: Die Kontur muss mindestens ${CONTOUR_MIN} mm breit und hoch sein (jetzt ${f(b.w)} × ${f(b.h)} mm).`, `${what}: The contour must be at least ${CONTOUR_MIN} mm wide and high (now ${f(b.w)} × ${f(b.h)} mm).`) });
+    if (Math.max(b.w, b.h) > CONTOUR_MAX) out.push({ level: 'error', text: tr(`${what}: Die Kontur darf höchstens ${CONTOUR_MAX} mm groß sein (jetzt ${f(b.w)} × ${f(b.h)} mm).`, `${what}: The contour may be at most ${CONTOUR_MAX} mm in size (now ${f(b.w)} × ${f(b.h)} mm).`) });
+    if (selfIntersects(p)) out.push({ level: 'error', text: tr(`${what}: Die Kontur überschneidet sich selbst. Bitte die Punkte prüfen.`, `${what}: The contour intersects itself. Please check the points.`) });
     return;
   }
-  for (const k of fields) if (!(s[k] >= 0) || !Number.isFinite(s[k])) out.push({ level: 'error', text: `${what}: Bitte alle Maße eingeben.` });
-  if (fields.includes('d') && s.d < 6) out.push({ level: 'error', text: `${what}: Der Durchmesser muss mindestens 6 mm betragen.`, fixes: fx('d', 6) });
-  if (fields.includes('w') && s.w < 6) out.push({ level: 'error', text: `${what}: Die Breite muss mindestens 6 mm betragen.`, fixes: fx('w', 6) });
-  if (fields.includes('h') && s.h < 4) out.push({ level: 'error', text: `${what}: Die Höhe muss mindestens 4 mm betragen.`, fixes: fx('h', 4) });
-  if (s.shape === 'slot' && s.w < s.h) out.push({ level: 'warn', text: `${what}: Beim Langloch ist die Breite kleiner als die Höhe, es steht also hochkant. Das ist in Ordnung, falls so gewollt.` });
+  for (const k of fields) if (!(s[k] >= 0) || !Number.isFinite(s[k])) out.push({ level: 'error', text: tr(`${what}: Bitte alle Maße eingeben.`, `${what}: Please enter all dimensions.`) });
+  if (fields.includes('d') && s.d < 6) out.push({ level: 'error', text: tr(`${what}: Der Durchmesser muss mindestens 6 mm betragen.`, `${what}: The diameter must be at least 6 mm.`), fixes: fx('d', 6) });
+  if (fields.includes('w') && s.w < 6) out.push({ level: 'error', text: tr(`${what}: Die Breite muss mindestens 6 mm betragen.`, `${what}: The width must be at least 6 mm.`), fixes: fx('w', 6) });
+  if (fields.includes('h') && s.h < 4) out.push({ level: 'error', text: tr(`${what}: Die Höhe muss mindestens 4 mm betragen.`, `${what}: The height must be at least 4 mm.`), fixes: fx('h', 4) });
+  if (s.shape === 'slot' && s.w < s.h) out.push({ level: 'warn', text: tr(`${what}: Beim Langloch ist die Breite kleiner als die Höhe, es steht also hochkant. Das ist in Ordnung, falls so gewollt.`, `${what}: The width of the slot is smaller than its height, so it stands upright. That's fine if intended.`) });
   if (s.shape === 'dshape') {
-    if (s.h >= s.d) out.push({ level: 'error', text: `${what}: Bei der D-Form muss die Höhe kleiner sein als der Durchmesser (${f(s.d)} mm), sonst gibt es keine flache Seite.`, fixes: fx('h', downHalf(s.d - 1)) });
-    if (s.h <= s.d / 2 + 1) out.push({ level: 'error', text: `${what}: Bei der D-Form muss die Höhe größer als ${f(s.d / 2 + 1)} mm sein (gut die Hälfte des Durchmessers).`, fixes: fx('h', upHalf(s.d / 2 + 1.5)) });
+    if (s.h >= s.d) out.push({ level: 'error', text: tr(`${what}: Bei der D-Form muss die Höhe kleiner sein als der Durchmesser (${f(s.d)} mm), sonst gibt es keine flache Seite.`, `${what}: For the D shape the height must be smaller than the diameter (${f(s.d)} mm), otherwise there is no flat side.`), fixes: fx('h', downHalf(s.d - 1)) });
+    if (s.h <= s.d / 2 + 1) out.push({ level: 'error', text: tr(`${what}: Bei der D-Form muss die Höhe größer als ${f(s.d / 2 + 1)} mm sein (gut die Hälfte des Durchmessers).`, `${what}: For the D shape the height must be greater than ${f(s.d / 2 + 1)} mm (a bit more than half the diameter).`), fixes: fx('h', upHalf(s.d / 2 + 1.5)) });
   }
-  if (s.shape === 'trapezoid' && s.w2 < 4) out.push({ level: 'error', text: `${what}: Die obere Breite des Trapezes muss mindestens 4 mm betragen.`, fixes: fx('w2', 4) });
+  if (s.shape === 'trapezoid' && s.w2 < 4) out.push({ level: 'error', text: tr(`${what}: Die obere Breite des Trapezes muss mindestens 4 mm betragen.`, `${what}: The top width of the trapezoid must be at least 4 mm.`), fixes: fx('w2', 4) });
   if (s.shape === 'rect' && (s.r > Math.min(s.w, s.h) / 2 || s.r2 > Math.min(s.w, s.h) / 2))
-    out.push({ level: 'warn', text: `${what}: Die Eckrundung ist größer als die halbe Seite. Sie wird auf ${f(Math.min(s.w, s.h) / 2)} mm verkleinert.` });
+    out.push({ level: 'warn', text: tr(`${what}: Die Eckrundung ist größer als die halbe Seite. Sie wird auf ${f(Math.min(s.w, s.h) / 2)} mm verkleinert.`, `${what}: The corner radius is larger than half the side. It is reduced to ${f(Math.min(s.w, s.h) / 2)} mm.`) });
 }
 
 // ---------------------------------------------------------------- Planung
@@ -966,7 +977,7 @@ function wire3(f: Frame, pts: P2[]) {
   const h = new oc.NCollection_HArray1_gp_Pnt(arr);
   const ip = new oc.GeomAPI_Interpolate(h, true, 1e-7);
   ip.Perform();
-  if (!ip.IsDone()) throw new UserError('Eine Form ließ sich nicht berechnen. Bitte ein Maß etwas ändern.');
+  if (!ip.IsDone()) throw new UserError(tr('Eine Form ließ sich nicht berechnen. Bitte ein Maß etwas ändern.', 'A shape could not be calculated. Please change a dimension slightly.'));
   const mk = new oc.BRepBuilderAPI_MakeEdge(ip.Curve());
   const e = new Edge(mk.Edge());
   for (const x of [mk, ip, h, arr]) x.delete();
@@ -1001,7 +1012,7 @@ function validShape(sh: Shape3D): boolean {
 function hollowLoft(frames: Frame[], inner: P2[][], outer: P2[][], ruled: boolean, name: string, poly = false): Shape3D {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const oc = getOC() as any;
-  const fail = () => new UserError(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Länge, Versatz oder Knick etwas ändern.`);
+  const fail = () => new UserError(tr(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Länge, Versatz oder Knick etwas ändern.`, `${partLabel(name)} could not be calculated with these dimensions. Please change the length, offset or kink slightly.`));
   const w3 = poly ? polyWire3 : wire3;
   return hollowLoftWires(frames.map((f, i) => w3(f, outer[i])), frames.map((f, i) => w3(f, inner[i])), ruled, name);
 }
@@ -1010,7 +1021,7 @@ function hollowLoft(frames: Frame[], inner: P2[][], outer: P2[][], ruled: boolea
 function hollowLoftWires(wo: Wire[], wi: Wire[], ruled: boolean, name: string): Shape3D {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const oc = getOC() as any;
-  const fail = () => new UserError(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Länge, Versatz oder Knick etwas ändern.`);
+  const fail = () => new UserError(tr(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Länge, Versatz oder Knick etwas ändern.`, `${partLabel(name)} could not be calculated with these dimensions. Please change the length, offset or kink slightly.`));
   const n = wo.length - 1;
   const so = loft(wo, { ruled }, true);
   const si = loft(wi, { ruled }, true);
@@ -1074,13 +1085,13 @@ function bleedUpright(spec: FreeSpec, plan: FreePlan) {
     const other: FreeSpec = { ...spec, bed: spec.bed === 'A' ? 'B' : 'A' };
     const po = planRaw(other, { delta: 0, eps: 0 });
     if (!po.issues.some((x) => x.level === 'error') && !tilted(other, po).some(Boolean))
-      fixes = [{ label: `${other.bed === 'A' ? 'Anschluss A' : 'Ende B'} nach unten legen`, fields: [], set: (sp) => void (sp.bed = other.bed) }];
+      fixes = [{ label: tr(`${other.bed === 'A' ? 'Anschluss A' : 'Ende B'} nach unten legen`, `Put ${other.bed === 'A' ? 'connection A' : 'end B'} down`), fields: [], set: (sp) => void (sp.bed = other.bed) }];
   }
   t.forEach((x, i) => {
     if (x)
       plan.issues.push({
         level: 'error',
-        text: `Nebenluft (Baustein ${i + 1}): Der Nebenluft-Regler steht beim Drucken schräg. Sein Drehring wird mitgedruckt und braucht ein senkrechtes Rohr; schräg hinge er über, und Stützen würden ihn im Spalt festschweißen. Ihn in ein gerades Stück setzen, das beim Drucken senkrecht steht (z. B. direkt an das Ende, das unten liegt)${fixes.length ? ', oder das andere Ende nach unten legen' : ''}.`,
+        text: tr(`Nebenluft (Baustein ${i + 1}): Der Nebenluft-Regler steht beim Drucken schräg. Sein Drehring wird mitgedruckt und braucht ein senkrechtes Rohr; schräg hinge er über, und Stützen würden ihn im Spalt festschweißen. Ihn in ein gerades Stück setzen, das beim Drucken senkrecht steht (z. B. direkt an das Ende, das unten liegt)${fixes.length ? ', oder das andere Ende nach unten legen' : ''}.`, `Air bleed (block ${i + 1}): the air bleed valve is tilted when printing. Its swivel ring is printed in place and needs a vertical pipe; tilted, it would overhang, and supports would weld it solid in the gap. Put it in a straight piece that stands vertically when printing (e.g. right at the end that lies at the bottom)${fixes.length ? ', or put the other end down' : ''}.`),
         fixes,
       });
   });
@@ -1096,7 +1107,7 @@ function planFreeRaw(spec: FreeSpec): FreePlan {
   if (n1 < 0.999 || n2 > -0.999) {
     p0.issues.push({
       level: 'warn',
-      text: `Schieber (Baustein ${p0.split.block + 1}): Die Trennfläche liegt beim Druck nicht waagerecht oben. Beide Teile stehen auf ihren Enden (A und B); liegt dazwischen ein Bogen, steht das Gehäuse schräg, die Dichtlippen werden ungenau und es braucht eventuell Stützen. Den Schieber besser in ein gerades Stück direkt an einem Ende setzen.`,
+      text: tr(`Schieber (Baustein ${p0.split.block + 1}): Die Trennfläche liegt beim Druck nicht waagerecht oben. Beide Teile stehen auf ihren Enden (A und B); liegt dazwischen ein Bogen, steht das Gehäuse schräg, die Dichtlippen werden ungenau und es braucht eventuell Stützen. Den Schieber besser in ein gerades Stück direkt an einem Ende setzen.`, `Blast gate (block ${p0.split.block + 1}): the split face is not horizontal on top when printing. Both parts stand on their ends (A and B); if there is a bend in between, the housing is tilted, the sealing lips become inaccurate and supports may be needed. Better put the gate in a straight piece right at one end.`),
     });
     return p0;
   }
@@ -1114,16 +1125,16 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
   const issues: Issue[] = [];
   const bodies: FreeBody[] = [];
   const w = spec.wall;
-  const wallFix = (v: number) => [fixTo('Wandstärke', 'Wandstärke der Bausteine', v, (sp, x) => void (sp.wall = x))];
-  if (!(w >= 1.6)) issues.push({ level: 'error', text: 'Die Wandstärke muss mindestens 1,6 mm sein.', fixes: wallFix(1.6) });
-  if (w > 8) issues.push({ level: 'warn', text: 'Über 8 mm Wandstärke wird der Adapter sehr schwer.', fixes: wallFix(8) });
+  const wallFix = (v: number) => [fixTo(tr('Wandstärke', 'Wall thickness'), tr('Wandstärke der Bausteine', 'Wall thickness of the blocks'), v, (sp, x) => void (sp.wall = x))];
+  if (!(w >= 1.6)) issues.push({ level: 'error', text: tr('Die Wandstärke muss mindestens 1,6 mm sein.', 'The wall thickness must be at least 1.6 mm.'), fixes: wallFix(1.6) });
+  if (w > 8) issues.push({ level: 'warn', text: tr('Über 8 mm Wandstärke wird der Adapter sehr schwer.', 'With more than 8 mm wall thickness the adapter becomes very heavy.'), fixes: wallFix(8) });
 
   const zStart = -OSVAC_HEIGHT[spec.a.type] - OSVAC_TRANSITION;
   let f: Frame = { o: [0, 0, zStart], t: [0, 0, -1], u: [1, 0, 0], v: [0, -1, 0] };
   let s: Section = sec('circle', { d: spec.a.d });
   let rotS = 0;
   const path: V3[] = [[0, 0, 0], f.o];
-  const f1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
 
   const cuts: FreePlan['cuts'] = [];
   const loose: LooseBody[] = [];
@@ -1136,7 +1147,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
   let gateAt = null as GateAt | null;
   spec.blocks.forEach((b, idx) => {
     const name = `Formstück ${idx + 1} · ${BLOCK_LABELS[b.type]}`;
-    const what = `${BLOCK_LABELS[b.type]} (Baustein ${idx + 1})`;
+    const what = tr(`${blockLabel(b.type)} (Baustein ${idx + 1})`, `${blockLabel(b.type)} (block ${idx + 1})`);
     const blk = blockById(b.id);
     const start = f, s0 = s, rot0 = rotS;
     cuts[idx] = { start, n: null };
@@ -1144,7 +1155,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
     const base = { kind: 'free', f: frameKey(start), s: secKey(s0), rot: r6(rot0), w };
     if (b.type === 'straight') {
       if (!(b.length > 0.5)) {
-        issues.push({ level: 'error', text: `${what}: Die Länge muss größer als 0,5 mm sein.`, fixes: [fixTo('Länge', 'Länge der Geraden', 1, (sp, x) => void (blk(sp).length = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Die Länge muss größer als 0,5 mm sein.`, `${what}: The length must be greater than 0.5 mm.`), fixes: [fixTo(tr('Länge', 'Length'), tr('Länge der Geraden', 'Length of the straight'), 1, (sp, x) => void (blk(sp).length = x))] });
         return;
       }
       bodies.push({ name, cost: 0.3, dep: { ...base, t: 'straight', L: b.length }, make: () => extrudeRing(start, inner0, outer0, rot0, b.length) });
@@ -1156,15 +1167,15 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       const need = extent(outer0, rot0, b.dir) + 0.5;
       if (!(b.angle > 0 && b.angle <= 180)) {
         const a = b.angle > 180 ? 180 : 1;
-        issues.push({ level: 'error', text: `${what}: Der Winkel muss zwischen 1° und 180° liegen.`, fixes: [fixTo('Winkel', 'Winkel des Bogens', a, (sp, x) => void (blk(sp).angle = x), '°')] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 1° und 180° liegen.`, `${what}: The angle must be between 1° and 180°.`), fixes: [fixTo('Winkel', tr('Winkel des Bogens', 'Angle of the bend'), a, (sp, x) => void (blk(sp).angle = x), '°')] });
         return;
       }
       if (!(b.radius > need)) {
-        issues.push({ level: 'error', text: `${what}: Der Radius ist zu klein. Er muss größer als ${f1(need)} mm sein, sonst überschneidet sich der Bogen innen.`, fixes: [fixTo('Radius', 'Radius des Bogens', upHalf(need + 0.5), (sp, x) => void (blk(sp).radius = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Radius ist zu klein. Er muss größer als ${f1(need)} mm sein, sonst überschneidet sich der Bogen innen.`, `${what}: The radius is too small. It must be greater than ${f1(need)} mm, otherwise the bend intersects itself on the inside.`), fixes: [fixTo('Radius', tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + 0.5), (sp, x) => void (blk(sp).radius = x))] });
         return;
       }
       if (b.radius < need + w * 2)
-        issues.push({ level: 'warn', text: `${what}: Sehr enger Bogen. Er bremst die Luft und braucht beim Druck meist Stützen. Ein Radius ab ${f1(upHalf(need + w * 2))} mm hilft.`, fixes: [fixTo('Radius', 'Radius des Bogens', upHalf(need + w * 2), (sp, x) => void (blk(sp).radius = x))] });
+        issues.push({ level: 'warn', text: tr(`${what}: Sehr enger Bogen. Er bremst die Luft und braucht beim Druck meist Stützen. Ein Radius ab ${f1(upHalf(need + w * 2))} mm hilft.`, `${what}: Very tight bend. It slows the air and usually needs supports when printing. A radius from ${f1(upHalf(need + w * 2))} mm helps.`), fixes: [fixTo('Radius', tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + w * 2), (sp, x) => void (blk(sp).radius = x))] });
       const axis = unit(cross(f.t, D));
       const c = add(f.o, mul(D, b.radius));
       const th = rad(b.angle);
@@ -1178,25 +1189,25 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       f = rotFrame(f, c, axis, th);
     } else if (b.type === 'branch') {
       if (branch) {
-        issues.push({ level: 'error', text: `${what}: Es geht nur ein Abzweig je Adapter. Bitte einen der beiden entfernen.` });
+        issues.push({ level: 'error', text: tr(`${what}: Es geht nur ein Abzweig je Adapter. Bitte einen der beiden entfernen.`, `${what}: Only one branch per adapter is possible. Please remove one of them.`) });
         return;
       }
       if (s0.shape !== 'circle') {
-        issues.push({ level: 'error', text: `${what}: Vor dem Abzweig muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.` });
+        issues.push({ level: 'error', text: tr(`${what}: Vor dem Abzweig muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.`, `${what}: The pipe must be round before the branch. Please insert a transition to "Circle" before it.`) });
         return;
       }
       if (!(b.angle >= 30 && b.angle <= 90)) {
-        issues.push({ level: 'error', text: `${what}: Der Winkel muss zwischen 30° und 90° liegen.`, fixes: [fixTo('Winkel', 'Winkel des Abzweigs', b.angle > 90 ? 90 : 30, (sp, x) => void (blk(sp).angle = x), '°')] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 30° und 90° liegen.`, `${what}: The angle must be between 30° and 90°.`), fixes: [fixTo('Winkel', tr('Winkel des Abzweigs', 'Angle of the branch'), b.angle > 90 ? 90 : 30, (sp, x) => void (blk(sp).angle = x), '°')] });
         return;
       }
       const bd = b.branchD;
-      const bdFix = (v: number) => [fixTo('Ø des Abzweigs', 'Innendurchmesser des Abzweigs', v, (sp, x) => void (blk(sp).branchD = x))];
+      const bdFix = (v: number) => [fixTo(tr('Ø des Abzweigs', 'Ø of the branch'), tr('Innendurchmesser des Abzweigs', 'Inner diameter of the branch'), v, (sp, x) => void (blk(sp).branchD = x))];
       if (!(bd >= 10)) {
-        issues.push({ level: 'error', text: `${what}: Der Abzweig muss innen mindestens 10 mm weit sein.`, fixes: bdFix(10) });
+        issues.push({ level: 'error', text: tr(`${what}: Der Abzweig muss innen mindestens 10 mm weit sein.`, `${what}: The branch must be at least 10 mm wide inside.`), fixes: bdFix(10) });
         return;
       }
       if (bd > s0.d + 1e-9) {
-        issues.push({ level: 'error', text: `${what}: Der Abzweig darf innen höchstens so weit sein wie das Rohr (${f1(s0.d)} mm).`, fixes: bdFix(s0.d) });
+        issues.push({ level: 'error', text: tr(`${what}: Der Abzweig darf innen höchstens so weit sein wie das Rohr (${f1(s0.d)} mm).`, `${what}: The branch may be at most as wide inside as the pipe (${f1(s0.d)} mm).`), fixes: bdFix(s0.d) });
         return;
       }
       const sweep = b.sweep && b.angle >= SWEEP_FROM;
@@ -1205,19 +1216,19 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       const g = branchGeom(s0.d, bd, w, a0);
       const L = b.length;
       if (!(L >= g.minLen - 1e-9)) {
-        issues.push({ level: 'error', text: `${what}: Das Rohr muss mindestens ${f1(upHalf(g.minLen))} mm lang sein, damit der Abzweig ganz darauf sitzt.`, fixes: [fixTo('Länge', 'Länge am Abzweig', upHalf(g.minLen), (sp, x) => void (blk(sp).length = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Das Rohr muss mindestens ${f1(upHalf(g.minLen))} mm lang sein, damit der Abzweig ganz darauf sitzt.`, `${what}: The pipe must be at least ${f1(upHalf(g.minLen))} mm long so the branch sits fully on it.`), fixes: [fixTo(tr('Länge', 'Length'), tr('Länge am Abzweig', 'Length at the branch'), upHalf(g.minLen), (sp, x) => void (blk(sp).length = x))] });
         return;
       }
       if (!(b.branchLen >= 3)) {
-        issues.push({ level: 'error', text: `${what}: Der Abzweig muss mindestens 3 mm über das Rohr hinausragen.`, fixes: [fixTo('Länge des Abzweigs', 'Länge des Abzweigs', 3, (sp, x) => void (blk(sp).branchLen = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Abzweig muss mindestens 3 mm über das Rohr hinausragen.`, `${what}: The branch must stick out at least 3 mm beyond the pipe.`), fixes: [fixTo(tr('Länge des Abzweigs', 'Length of the branch'), tr('Länge des Abzweigs', 'Length of the branch'), 3, (sp, x) => void (blk(sp).branchLen = x))] });
         return;
       }
       // Strömung: steile gerade Abzweige bremsen die Luft (Hinweis mit Vorschlägen)
       if (!sweep && b.angle >= 60)
         issues.push({
           level: 'warn',
-          text: `${what}: Bei ${f1(b.angle)}° prallt die Luft aus dem Abzweig quer auf den Hauptstrom und wird stark gebremst. Ein flacherer Winkel oder ein gebogener Abzweig saugt besser.`,
-          fixes: [fixTo('Winkel', 'Winkel des Abzweigs', 45, (sp, x) => void (blk(sp).angle = x), '°'), { label: 'Gebogenen Abzweig einschalten', fields: [], set: (sp) => void (blk(sp).sweep = true) }],
+          text: tr(`${what}: Bei ${f1(b.angle)}° prallt die Luft aus dem Abzweig quer auf den Hauptstrom und wird stark gebremst. Ein flacherer Winkel oder ein gebogener Abzweig saugt besser.`, `${what}: At ${f1(b.angle)}° the air from the branch hits the main flow at right angles and is slowed down a lot. A flatter angle or a curved branch sucks better.`),
+          fixes: [fixTo('Winkel', tr('Winkel des Abzweigs', 'Angle of the branch'), 45, (sp, x) => void (blk(sp).angle = x), '°'), { label: tr('Gebogenen Abzweig einschalten', 'Turn on curved branch'), fields: [], set: (sp) => void (blk(sp).sweep = true) }],
         });
       const D = inPlane(f, b.dir);
       const axis = unit(cross(f.t, D));
@@ -1230,7 +1241,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       // gerades Stück ab der Achse: gebogen nur bis knapp außerhalb des Rohrs, sonst mit der eingestellten Länge
       const Lb = g.out + (sweep ? 2 : b.branchLen);
       const Ro = s0.d / 2 + w, Ri = s0.d / 2, rbo = bd / 2 + w, rbi = bd / 2;
-      const note = `${what}: Die Kante, an der der Abzweig ins Rohr mündet, ließ sich bei diesen Maßen nicht ausrunden und bleibt scharf. Der Adapter funktioniert trotzdem; ein etwas anderer Ø oder Winkel hilft.`;
+      const note = tr(`${what}: Die Kante, an der der Abzweig ins Rohr mündet, ließ sich bei diesen Maßen nicht ausrunden und bleibt scharf. Der Adapter funktioniert trotzdem; ein etwas anderer Ø oder Winkel hilft.`, `${what}: The edge where the branch joins the pipe could not be rounded with these dimensions and stays sharp. The adapter still works; a slightly different Ø or angle helps.`);
       bodies.push({
         name,
         cost: 1.5,
@@ -1246,7 +1257,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
           const ring = (x: number, r: number) => assembleWire([makeCircle(r, add(P, mul(e, x)) as Point, e as Point)]);
           body = body.cut(del > 0 ? (loft([ring(0, rbi - del), ring(Lb + 1, rbi)], { ruled: true }) as unknown as Shape3D) : (makeCylinder(rbi, Lb + 1, P as Point, e as Point) as unknown as Shape3D));
           const v = measureVolume(body);
-          if (!(v > vMain * 0.98 && v < vMain + Math.PI * (rbo * rbo - rbi * rbi) * Lb)) throw new UserError(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Winkel oder Länge etwas ändern.`);
+          if (!(v > vMain * 0.98 && v < vMain + Math.PI * (rbo * rbo - rbi * rbi) * Lb)) throw new UserError(tr(`${partLabel(name)} ließ sich mit diesen Maßen nicht berechnen. Bitte Winkel oder Länge etwas ändern.`, `${partLabel(name)} could not be calculated with these dimensions. Please change the angle or length slightly.`));
           // Innenkante an der Einmündung ausrunden (weniger Ablösung der Strömung); gelingt es nicht, bleibt sie scharf
           const onBoth = (q: V3) => {
             const rMain = len(sub(sub(q, start.o), mul(start.t, dot(sub(q, start.o), start.t))));
@@ -1298,7 +1309,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
           const r = len(sub(sub(q, start.o), mul(start.t, dot(sub(q, start.o), start.t))));
           // nächster Punkt des schräg stehenden Querschnitts zur Rohrachse
           if (r - rbo * Math.abs(Math.cos(th0 + (th * k) / 8)) < Ro + 0.3) {
-            issues.push({ level: 'error', text: `${what}: Der Bogen des Abzweigs stößt ans Rohr. Bitte einen kleineren Ø für den Abzweig wählen oder den gebogenen Abzweig ausschalten.` });
+            issues.push({ level: 'error', text: tr(`${what}: Der Bogen des Abzweigs stößt ans Rohr. Bitte einen kleineren Ø für den Abzweig wählen oder den gebogenen Abzweig ausschalten.`, `${what}: The bend of the branch hits the pipe. Please choose a smaller Ø for the branch or turn off the curved branch.`) });
             return;
           }
         }
@@ -1309,14 +1320,14 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       path.push(f.o);
     } else if (b.type === 'bleed') {
       if (s0.shape !== 'circle') {
-        issues.push({ level: 'error', text: `${what}: Vor dem Nebenluft-Regler muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.` });
+        issues.push({ level: 'error', text: tr(`${what}: Vor dem Nebenluft-Regler muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.`, `${what}: The pipe must be round before the air bleed valve. Please insert a transition to "Circle" before it.`) });
         return;
       }
       const gap = bleedGapOf(spec);
       const D = bleedDims(s0.d / 2, s0.d / 2 + w, gap);
       const L = b.length;
       if (!(L >= D.minLen - 1e-9)) {
-        issues.push({ level: 'error', text: `${what}: Der Nebenluft-Regler muss mindestens ${f1(upHalf(D.minLen))} mm lang sein, sonst passen Ring und Bunde nicht aufs Rohr.`, fixes: [fixTo('Länge', 'Länge des Nebenluft-Reglers', upHalf(D.minLen), (sp, x) => void (blk(sp).length = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Nebenluft-Regler muss mindestens ${f1(upHalf(D.minLen))} mm lang sein, sonst passen Ring und Bunde nicht aufs Rohr.`, `${what}: The air bleed valve must be at least ${f1(upHalf(D.minLen))} mm long, otherwise ring and collars don't fit on the pipe.`), fixes: [fixTo(tr('Länge', 'Length'), tr('Länge des Nebenluft-Reglers', 'Length of the air bleed valve'), upHalf(D.minLen), (sp, x) => void (blk(sp).length = x))] });
         return;
       }
       const pl = localPlacement(start.o, inPlane(start, rot0), start.t);
@@ -1327,18 +1338,18 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       path.push(f.o);
     } else if (b.type === 'gate') {
       if (gateAt) {
-        issues.push({ level: 'error', text: `${what}: Es geht nur ein Schieber je Adapter (der Adapter wird am Schieber in zwei Teile geteilt). Bitte einen der beiden entfernen.` });
+        issues.push({ level: 'error', text: tr(`${what}: Es geht nur ein Schieber je Adapter (der Adapter wird am Schieber in zwei Teile geteilt). Bitte einen der beiden entfernen.`, `${what}: Only one blast gate per adapter is possible (the adapter is split into two parts at the gate). Please remove one of them.`) });
         return;
       }
       if (s0.shape !== 'circle') {
-        issues.push({ level: 'error', text: `${what}: Vor dem Schieber muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.` });
+        issues.push({ level: 'error', text: tr(`${what}: Vor dem Schieber muss das Rohr rund sein. Bitte davor einen Übergang auf „Kreis“ einfügen.`, `${what}: The pipe must be round before the blast gate. Please insert a transition to "Circle" before it.`) });
         return;
       }
       const gap = snapPlateGap(spec.gateGap ?? GATE_GAP);
       const td = tubeGateDims(s0.d / 2, s0.d / 2 + w, gap);
       const L = b.length;
       if (!(L >= td.minLen - 1e-9)) {
-        issues.push({ level: 'error', text: `${what}: Der Schieber muss mindestens ${f1(upHalf(td.minLen))} mm lang sein, sonst passt das Gehäuse mit seinen Schrägen nicht aufs Rohr.`, fixes: [fixTo('Länge', 'Länge des Schiebers', upHalf(td.minLen), (sp, x) => void (blk(sp).length = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Schieber muss mindestens ${f1(upHalf(td.minLen))} mm lang sein, sonst passt das Gehäuse mit seinen Schrägen nicht aufs Rohr.`, `${what}: The blast gate must be at least ${f1(upHalf(td.minLen))} mm long, otherwise the housing with its slopes doesn't fit on the pipe.`), fixes: [fixTo(tr('Länge', 'Length'), tr('Länge des Schiebers', 'Length of the blast gate'), upHalf(td.minLen), (sp, x) => void (blk(sp).length = x))] });
         return;
       }
       // Gehäuse im eigenen System bauen (Achse +z, Platte gleitet entlang +x = Richtung) und an den Anfang des Bausteins
@@ -1358,7 +1369,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       path.push(f.o);
         } else {
       const s1 = b.section;
-      checkSection(s1, what, issues, { label: b.type === 'step' ? 'Form nach dem Absatz' : 'Form am Ende', get: (sp) => blk(sp).section });
+      checkSection(s1, what, issues, { label: b.type === 'step' ? tr('Form nach dem Absatz', 'Shape after the step') : 'Form am Ende', get: (sp) => blk(sp).section });
       if (issues.some((x) => x.level === 'error' && x.text.startsWith(what))) return;
       const twist = b.type === 'transition' ? b.twist : 0;
       const rot1 = rot0 + twist;
@@ -1371,7 +1382,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
         let m = 0;
         for (let i = 0; i < N; i++) m = Math.max(m, Math.hypot(pi1[i][0] - pi0[i][0], pi1[i][1] - pi0[i][1]), Math.hypot(po1[i][0] - po0[i][0], po1[i][1] - po0[i][1]));
         if (m < 0.05) {
-          issues.push({ level: 'warn', text: `${what}: Die Form ändert sich nicht, der Absatz hat keine Wirkung.` });
+          issues.push({ level: 'warn', text: tr(`${what}: Die Form ändert sich nicht, der Absatz hat keine Wirkung.`, `${what}: The shape doesn't change; the step has no effect.`) });
           return;
         }
         L = Math.max(1, m);
@@ -1379,20 +1390,20 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
         L = b.length;
         offset = b.offset;
         tilt = b.tilt;
-        const lenFix = (v: number) => [fixTo('Länge', 'Länge des Übergangs', v, (sp, x) => void (blk(sp).length = x))];
+        const lenFix = (v: number) => [fixTo(tr('Länge', 'Length'), tr('Länge des Übergangs', 'Length of the transition'), v, (sp, x) => void (blk(sp).length = x))];
         if (!(L >= 2)) {
-          issues.push({ level: 'error', text: `${what}: Die Länge muss mindestens 2 mm betragen.`, fixes: lenFix(2) });
+          issues.push({ level: 'error', text: tr(`${what}: Die Länge muss mindestens 2 mm betragen.`, `${what}: The length must be at least 2 mm.`), fixes: lenFix(2) });
           return;
         }
         if (Math.abs(tilt) > 90) {
-          issues.push({ level: 'error', text: `${what}: Der Knick darf höchstens 90° sein. Für mehr einen Bogen verwenden.`, fixes: [fixTo('Knick', 'Knick des Endes', Math.sign(tilt) * 90, (sp, x) => void (blk(sp).tilt = x), '°')] });
+          issues.push({ level: 'error', text: tr(`${what}: Der Knick darf höchstens 90° sein. Für mehr einen Bogen verwenden.`, `${what}: The kink may be at most 90°. Use a bend for more.`), fixes: [fixTo('Knick', tr('Knick des Endes', 'Kink of the end'), Math.sign(tilt) * 90, (sp, x) => void (blk(sp).tilt = x), '°')] });
           return;
         }
         if (Math.abs(offset) > L)
-          issues.push({ level: 'warn', text: `${what}: Der Versatz ist größer als die Länge. Das wird sehr steil und druckt sich schlecht; den Übergang auf mindestens ${f1(upHalf(Math.abs(offset)))} mm verlängern.`, fixes: lenFix(upHalf(Math.abs(offset))) });
+          issues.push({ level: 'warn', text: tr(`${what}: Der Versatz ist größer als die Länge. Das wird sehr steil und druckt sich schlecht; den Übergang auf mindestens ${f1(upHalf(Math.abs(offset)))} mm verlängern.`, `${what}: The offset is larger than the length. That gets very steep and prints badly; lengthen the transition to at least ${f1(upHalf(Math.abs(offset)))} mm.`), fixes: lenFix(upHalf(Math.abs(offset))) });
         let m = 0;
         for (let i = 0; i < N; i++) m = Math.max(m, Math.hypot(po1[i][0] - po0[i][0], po1[i][1] - po0[i][1]));
-        if (m > L * 1.2) issues.push({ level: 'warn', text: `${what}: Die Schräge ist sehr steil. Den Übergang auf mindestens ${f1(upHalf(m / 1.2))} mm verlängern, dann geht der Druck ohne Stützen.`, fixes: lenFix(upHalf(m / 1.2)) });
+        if (m > L * 1.2) issues.push({ level: 'warn', text: tr(`${what}: Die Schräge ist sehr steil. Den Übergang auf mindestens ${f1(upHalf(m / 1.2))} mm verlängern, dann geht der Druck ohne Stützen.`, `${what}: The slope is very steep. Lengthen the transition to at least ${f1(upHalf(m / 1.2))} mm, then it prints without supports.`), fixes: lenFix(upHalf(m / 1.2)) });
       }
       // Mittellinie: kubische Kurve von der Startfläche zur versetzten, geknickten Endfläche
       const D = inPlane(start, b.dir);
@@ -1443,8 +1454,8 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
           while (need < 600 && folds(need)) need += 1;
           issues.push({
             level: 'error',
-            text: `${what}: Der Übergang ist zu stark gebogen, innen würde sich die Wand überschneiden. Den Übergang länger machen${need < 600 ? ` (mindestens ${f1(need)} mm)` : ''} oder Versatz bzw. Knick verringern.`,
-            fixes: need < 600 ? [fixTo('Länge', 'Länge des Übergangs', need, (sp, x) => void (blk(sp).length = x))] : undefined,
+            text: tr(`${what}: Der Übergang ist zu stark gebogen, innen würde sich die Wand überschneiden. Den Übergang länger machen${need < 600 ? ` (mindestens ${f1(need)} mm)` : ''} oder Versatz bzw. Knick verringern.`, `${what}: The transition is bent too much; the wall would intersect itself on the inside. Make the transition longer${need < 600 ? ` (at least ${f1(need)} mm)` : ''} or reduce the offset or kink.`),
+            fixes: need < 600 ? [fixTo(tr('Länge', 'Length'), tr('Länge des Übergangs', 'Length of the transition'), need, (sp, x) => void (blk(sp).length = x))] : undefined,
           });
           return;
         }
@@ -1531,7 +1542,7 @@ function planEnd(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: numb
     let fe = ce.frame;
     if (!sameSection(s, target) || Math.abs(rotS % 360) > 1e-9 && s.shape !== 'circle') {
       const L = spec.b.transition;
-      if (!(L >= 2)) issues.push({ level: 'error', text: 'Ende B: Die Übergangslänge muss mindestens 2 mm betragen.', fixes: [fixTo('Übergangslänge', 'Übergangslänge zu Ende B', 2, (sp, x) => void (sp.b.transition = x))] });
+      if (!(L >= 2)) issues.push({ level: 'error', text: tr('Ende B: Die Übergangslänge muss mindestens 2 mm betragen.', 'End B: The transition length must be at least 2 mm.'), fixes: [fixTo(tr('Übergangslänge', 'Transition length'), tr('Übergangslänge zu Ende B', 'Transition length to end B'), 2, (sp, x) => void (sp.b.transition = x))] });
       else {
         bodies.push(autoTransition('Übergang zu Ende B', fe, s, rotS, target, 0, L, w, { b: spec.b.d }));
         fe = advance(fe, L);
@@ -1582,12 +1593,12 @@ function planNozzle(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   const tip: NozzleTip = { ...DEFAULT_TIP, ...spec.b.tip };
   const N = NOZZLE;
   const w = spec.wall;
-  const tipFix = (v: number) => [fixTo('Schräge', 'Schräge der Spitze', v, (sp, x) => void (sp.b.tip = { ...DEFAULT_TIP, ...sp.b.tip, angle: x }), '°')];
-  if (!(tip.angle >= 0)) return void issues.push({ level: 'error', text: 'Düse: Die Schräge der Spitze darf nicht negativ sein.', fixes: tipFix(0) });
-  if (tip.angle > N.maxAngle) return void issues.push({ level: 'error', text: `Düse: Die Schräge der Spitze darf höchstens ${N.maxAngle}° betragen, sonst wird die Spitze sehr lang und spitz.`, fixes: tipFix(N.maxAngle) });
-  if (spec.bed !== 'A') issues.push({ level: 'error', text: 'Düse: Beim Drucken steht Anschluss A auf dem Bett, die Spitze zeigt nach oben.', fixes: [{ label: 'Anschluss A nach unten legen', fields: [], set: (sp) => void (sp.bed = 'A') }] });
-  if (hasSplit(spec)) return void issues.push({ level: 'error', text: 'Düse: Mit Schieber geht keine Düsenspitze. Den Schieber entfernen oder an Ende B einen Anschluss wählen.' });
-  if (spec.blocks.some((b) => b.type === 'branch')) return void issues.push({ level: 'error', text: 'Düse: Mit Abzweig geht keine Düsenspitze. Den Abzweig entfernen oder an Ende B einen Anschluss wählen.' });
+  const tipFix = (v: number) => [fixTo(tr('Schräge', 'Slope'), tr('Schräge der Spitze', 'Slope of the tip'), v, (sp, x) => void (sp.b.tip = { ...DEFAULT_TIP, ...sp.b.tip, angle: x }), '°')];
+  if (!(tip.angle >= 0)) return void issues.push({ level: 'error', text: tr('Düse: Die Schräge der Spitze darf nicht negativ sein.', 'Nozzle: The slope of the tip must not be negative.'), fixes: tipFix(0) });
+  if (tip.angle > N.maxAngle) return void issues.push({ level: 'error', text: tr(`Düse: Die Schräge der Spitze darf höchstens ${N.maxAngle}° betragen, sonst wird die Spitze sehr lang und spitz.`, `Nozzle: The slope of the tip may be at most ${N.maxAngle}°, otherwise the tip becomes very long and pointed.`), fixes: tipFix(N.maxAngle) });
+  if (spec.bed !== 'A') issues.push({ level: 'error', text: tr('Düse: Beim Drucken steht Anschluss A auf dem Bett, die Spitze zeigt nach oben.', 'Nozzle: When printing, connection A stands on the bed with the tip pointing up.'), fixes: [{ label: tr('Anschluss A nach unten legen', 'Put connection A down'), fields: [], set: (sp) => void (sp.bed = 'A') }] });
+  if (hasSplit(spec)) return void issues.push({ level: 'error', text: tr('Düse: Mit Schieber geht keine Düsenspitze. Den Schieber entfernen oder an Ende B einen Anschluss wählen.', 'Nozzle: A nozzle tip is not possible with a blast gate. Remove the gate or choose a connection at end B.') });
+  if (spec.blocks.some((b) => b.type === 'branch')) return void issues.push({ level: 'error', text: tr('Düse: Mit Abzweig geht keine Düsenspitze. Den Abzweig entfernen oder an Ende B einen Anschluss wählen.', 'Nozzle: A nozzle tip is not possible with a branch. Remove the branch or choose a connection at end B.') });
   const s = ce.section, rot = ce.rot, f = ce.frame;
   // Neigung des Düsenendes gegen die Senkrechte beim Druck (Anschluss A liegt unten, seine Achse steht senkrecht)
   // (Startrichtung der Kette im Plan: −z)
@@ -1596,12 +1607,12 @@ function planNozzle(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   const last = spec.blocks[spec.blocks.length - 1];
   if (g.need > 0 && !(last?.type === 'straight' && last.length >= g.need - 1e-6)) {
     const L = Math.ceil(g.need);
-    const what = tip.brush ? 'Rand mit Bürstennut' : 'Schutzring';
+    const what = tip.brush ? tr('Rand mit Bürstennut', 'Rim with brush groove') : 'Schutzring';
     const fix: Fix =
       last?.type === 'straight'
-        ? fixTo('Länge', 'Länge der Geraden', L, (sp, x) => void (blockById(last.id)(sp).length = x))
-        : { label: `Gerade mit ${L} mm anhängen`, fields: [], set: (sp) => void sp.blocks.push(newBlock('straight', { length: L })) };
-    issues.push({ level: 'error', text: `Düse: ${what} braucht am Ende ein gerades Stück von mindestens ${fmtV(L)} mm Länge.`, fixes: [fix] });
+        ? fixTo(tr('Länge', 'Length'), tr('Länge der Geraden', 'Length of the straight'), L, (sp, x) => void (blockById(last.id)(sp).length = x))
+        : { label: tr(`Gerade mit ${L} mm anhängen`, `Add a ${L} mm straight`), fields: [], set: (sp) => void sp.blocks.push(newBlock('straight', { length: L })) };
+    issues.push({ level: 'error', text: tr(`Düse: ${what} braucht am Ende ein gerades Stück von mindestens ${fmtV(L)} mm Länge.`, `Nozzle: ${what} needs a straight piece of at least ${fmtV(L)} mm at the end.`), fixes: [fix] });
     return;
   }
   if (issues.some((x) => x.level === 'error')) return;
@@ -1722,16 +1733,16 @@ function planDevice(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   if (dv.mode === 'flange') return planFlange(spec, ce, bodies, issues, path);
   const a = dv.allowance;
   const isCircle = dv.section.shape === 'circle';
-  checkSection(dv.section, 'Gerät', issues, { label: dv.mode === 'over' ? 'Form des Stutzens' : 'Form der Öffnung', get: (sp) => sp.b.device.section, front: true });
+  checkSection(dv.section, tr('Gerät', 'Device'), issues, { label: dv.mode === 'over' ? tr('Form des Stutzens', 'Shape of the port') : tr('Form der Öffnung', 'Shape of the opening'), get: (sp) => sp.b.device.section, front: true });
   const depthFix = (v: number) => [fixTo('Tiefe', 'Steckweg', v, (sp, x) => void (sp.b.device.length = x))];
-  if (!(dv.length >= 5)) issues.push({ level: 'error', text: 'Gerät: Die Tiefe muss mindestens 5 mm sein.', fixes: depthFix(5) });
-  else if (dv.length < 10) issues.push({ level: 'warn', text: `Gerät: Unter 10 mm Tiefe hält der Adapter kaum ${dv.mode === 'over' ? 'auf dem Stutzen' : 'in der Öffnung'}. Ab 10 mm hält er besser.`, fixes: depthFix(10) });
-  if (!(a >= 0 && a <= 3)) issues.push({ level: 'error', text: 'Gerät: Die Luft (Zugabe) muss zwischen 0 und 3 mm liegen.', fixes: [fixTo('Luft (Zugabe)', 'Zugabe für den Sitz', a > 3 ? 3 : 0, (sp, x) => void (sp.b.device.allowance = x))] });
-  if (isCircle && Math.abs(dv.dDepth - dv.section.d) > 8) issues.push({ level: 'warn', text: 'Gerät: Ø vorne und Ø in der Tiefe unterscheiden sich um mehr als 8 mm. Bitte die Messung prüfen.' });
+  if (!(dv.length >= 5)) issues.push({ level: 'error', text: tr('Gerät: Die Tiefe muss mindestens 5 mm sein.', 'Device: The depth must be at least 5 mm.'), fixes: depthFix(5) });
+  else if (dv.length < 10) issues.push({ level: 'warn', text: tr(`Gerät: Unter 10 mm Tiefe hält der Adapter kaum ${dv.mode === 'over' ? 'auf dem Stutzen' : 'in der Öffnung'}. Ab 10 mm hält er besser.`, `Device: With less than 10 mm depth the adapter hardly holds ${dv.mode === 'over' ? 'on the port' : 'in the opening'}. From 10 mm it holds better.`), fixes: depthFix(10) });
+  if (!(a >= 0 && a <= 3)) issues.push({ level: 'error', text: tr('Gerät: Die Luft (Zugabe) muss zwischen 0 und 3 mm liegen.', 'Device: The play (allowance) must be between 0 and 3 mm.'), fixes: [fixTo('Luft (Zugabe)', tr('Zugabe für den Sitz', 'Allowance for the fit'), a > 3 ? 3 : 0, (sp, x) => void (sp.b.device.allowance = x))] });
+  if (isCircle && Math.abs(dv.dDepth - dv.section.d) > 8) issues.push({ level: 'warn', text: tr('Gerät: Ø vorne und Ø in der Tiefe unterscheiden sich um mehr als 8 mm. Bitte die Messung prüfen.', 'Device: Ø at the front and Ø at depth differ by more than 8 mm. Please check the measurement.') });
   if (isCircle && dv.mode === 'over' && dv.dDepth < dv.section.d - 0.05)
-    issues.push({ level: 'warn', text: 'Gerät: Hinten ist der Stutzen dünner als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht drauf. Bitte nachmessen.' });
+    issues.push({ level: 'warn', text: tr('Gerät: Hinten ist der Stutzen dünner als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht drauf. Bitte nachmessen.', 'Device: The port is thinner at the back than at the front. That is unusual; the adapter would not go on like this. Please measure again.') });
   if (isCircle && dv.mode === 'into' && dv.dDepth > dv.section.d + 0.05)
-    issues.push({ level: 'warn', text: 'Gerät: Innen ist die Öffnung weiter als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht hinein. Bitte nachmessen.' });
+    issues.push({ level: 'warn', text: tr('Gerät: Innen ist die Öffnung weiter als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht hinein. Bitte nachmessen.', 'Device: The opening is wider inside than at the front. That is unusual; the adapter would not go in like this. Please measure again.') });
   if (issues.some((x) => x.level === 'error')) return ce.frame;
 
   // Querschnitte des Anschlusses vorne (zur Kette hin) und am offenen Ende
@@ -1752,27 +1763,27 @@ function planDevice(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
     if (nl.pieces !== 1 || nl.loss > 0.02)
       issues.push({
         level: 'warn',
-        text: `Gerät: Die Kontur hat Stellen, die schmaler sind als Wand und Luft zusammen (${fmtV(a + w)} mm)${nl.pieces > 1 ? '; innen zerfällt sie in mehrere Teile' : ''}. Dort füllt die Wand die Öffnung ganz aus, innen bleibt nur der breite Teil frei. Wenn möglich den Adapter über den Stutzen stecken oder die Wand dünner machen.`,
+        text: tr(`Gerät: Die Kontur hat Stellen, die schmaler sind als Wand und Luft zusammen (${fmtV(a + w)} mm)${nl.pieces > 1 ? '; innen zerfällt sie in mehrere Teile' : ''}. Dort füllt die Wand die Öffnung ganz aus, innen bleibt nur der breite Teil frei. Wenn möglich den Adapter über den Stutzen stecken oder die Wand dünner machen.`, `Device: The contour has places narrower than wall and play together (${fmtV(a + w)} mm)${nl.pieces > 1 ? '; inside it falls apart into several pieces' : ''}. There the wall fills the opening completely; only the wide part stays free inside. If possible, put the adapter over the port or make the wall thinner.`),
       });
   }
   if ((F.inn.shape === 'circle' ? F.inn.d : Math.min(F.inn.w, F.inn.h)) < 4)
-    issues.push({ level: 'error', text: 'Gerät: Innen bleiben weniger als 4 mm frei. Maße, Luft oder Wandstärke prüfen.' });
+    issues.push({ level: 'error', text: tr('Gerät: Innen bleiben weniger als 4 mm frei. Maße, Luft oder Wandstärke prüfen.', 'Device: Less than 4 mm remains free inside. Check the dimensions, play or wall thickness.') });
   if (issues.some((x) => x.level === 'error')) return ce.frame;
 
   let f = ce.frame;
   const rot1 = dv.rot;
   const L0 = spec.b.transition;
   if (!sameSection(ce.section, F.inn) || Math.abs(ce.rot - rot1) > 1e-9) {
-    const trFix = (v: number) => [fixTo('Übergangslänge', 'Übergangslänge zum Geräteanschluss', v, (sp, x) => void (sp.b.transition = x))];
+    const trFix = (v: number) => [fixTo(tr('Übergangslänge', 'Transition length'), tr('Übergangslänge zum Geräteanschluss', 'Transition length to the device connection'), v, (sp, x) => void (sp.b.transition = x))];
     if (!(L0 >= 2)) {
-      issues.push({ level: 'error', text: 'Gerät: Die Übergangslänge muss mindestens 2 mm betragen.', fixes: trFix(2) });
+      issues.push({ level: 'error', text: tr('Gerät: Die Übergangslänge muss mindestens 2 mm betragen.', 'Device: The transition length must be at least 2 mm.'), fixes: trFix(2) });
       return f;
     }
     let m = 0;
     const N = 120;
     const p0 = samplePoints(grow(ce.section, w), N, ce.rot), p1 = samplePoints(F.out, N, rot1);
     for (let i = 0; i < N; i++) m = Math.max(m, Math.hypot(p1[i][0] - p0[i][0], p1[i][1] - p0[i][1]));
-    if (m > L0 * 1.2) issues.push({ level: 'warn', text: `Gerät: Die Schräge zum Gerät ist sehr steil (${Math.round(m)} mm auf ${Math.round(L0)} mm Länge). In den Feineinstellungen die Übergangslänge auf mindestens ${fmtV(upHalf(m / 1.2))} mm erhöhen, dann geht der Druck ohne Stützen.`, fixes: trFix(upHalf(m / 1.2)) });
+    if (m > L0 * 1.2) issues.push({ level: 'warn', text: tr(`Gerät: Die Schräge zum Gerät ist sehr steil (${Math.round(m)} mm auf ${Math.round(L0)} mm Länge). In den Feineinstellungen die Übergangslänge auf mindestens ${fmtV(upHalf(m / 1.2))} mm erhöhen, dann geht der Druck ohne Stützen.`, `Device: The slope to the device is very steep (${Math.round(m)} mm over ${Math.round(L0)} mm length). Increase the transition length in the fine settings to at least ${fmtV(upHalf(m / 1.2))} mm, then it prints without supports.`), fixes: trFix(upHalf(m / 1.2)) });
     bodies.push(autoTransition('Übergang zum Gerät', f, ce.section, ce.rot, F.inn, rot1, L0, w, {}));
     f = advance(f, L0);
     path.push(f.o);
@@ -1988,13 +1999,13 @@ export function flangeGeom(dv: DeviceEnd, wall: number, withFixes = true): Flang
     return [q[0] * c - q[1] * s, q[0] * s + q[1] * c];
   };
   const minT = Math.ceil(sr - hr + 1.5);
-  if (!(dv.flangeT >= 3 && dv.flangeT <= 15)) err('thick', 'Die Platte muss 3 bis 15 mm dick sein.');
-  else if (dv.flangeT < minT) err('thick', `Für Senkkopfschrauben muss die Platte mindestens ${minT} mm dick sein.`);
-  if (!auto && !(holeD >= 2 && holeD <= 10)) err('holeD', 'Der Loch-Ø muss zwischen 2 und 10 mm liegen.');
+  if (!(dv.flangeT >= 3 && dv.flangeT <= 15)) err('thick', tr('Die Platte muss 3 bis 15 mm dick sein.', 'The plate must be 3 to 15 mm thick.'));
+  else if (dv.flangeT < minT) err('thick', tr(`Für Senkkopfschrauben muss die Platte mindestens ${minT} mm dick sein.`, `For countersunk screws the plate must be at least ${minT} mm thick.`));
+  if (!auto && !(holeD >= 2 && holeD <= 10)) err('holeD', tr('Der Loch-Ø muss zwischen 2 und 10 mm liegen.', 'The hole Ø must be between 2 and 10 mm.'));
   const minRim = flangeMinRim(wall, dv.seal, sw);
   if (auto) {
-    if (!(dv.flangeRim >= minRim)) err('rim', `Der Rand muss hier mindestens ${minRim} mm breit sein, damit Schrauben${dv.seal ? ' und Dichtung' : ''} Platz haben.`);
-    if (dv.flangeRim > 80) err('rim', 'Der Rand darf höchstens 80 mm breit sein.');
+    if (!(dv.flangeRim >= minRim)) err('rim', tr(`Der Rand muss hier mindestens ${minRim} mm breit sein, damit Schrauben${dv.seal ? ' und Dichtung' : ''} Platz haben.`, `The rim must be at least ${minRim} mm wide here so the screws${dv.seal ? ' and seal' : ''} have room.`));
+    if (dv.flangeRim > 80) err('rim', tr('Der Rand darf höchstens 80 mm breit sein.', 'The rim may be at most 80 mm wide.'));
     plate = grow(o, Math.max(dv.flangeRim, 1));
     if (!errors.length) {
       // bei Ellipsen ist die vergrößerte Kontur nicht überall gleich weit weg: Lochkontur so weit nach außen, bis der Abstand reicht
@@ -2009,10 +2020,10 @@ export function flangeGeom(dv: DeviceEnd, wall: number, withFixes = true): Flang
     }
   } else if (dv.flangeLayout === 'rect') {
     plate = sec('rect', { w: dv.plateW, h: dv.plateH, r: 6, r2: 6 });
-    if (!(dv.plateW >= 20 && dv.plateH >= 20)) err('plateMin', 'Die Platte muss mindestens 20 × 20 mm groß sein.');
-    if (!(dv.holeX >= 0 && dv.holeY >= 0) || (dv.holeX < 2 * sr && dv.holeY < 2 * sr)) err('pitch', 'Bitte einen Lochabstand eingeben.');
+    if (!(dv.plateW >= 20 && dv.plateH >= 20)) err('plateMin', tr('Die Platte muss mindestens 20 × 20 mm groß sein.', 'The plate must be at least 20 × 20 mm.'));
+    if (!(dv.holeX >= 0 && dv.holeY >= 0) || (dv.holeX < 2 * sr && dv.holeY < 2 * sr)) err('pitch', tr('Bitte einen Lochabstand eingeben.', 'Please enter a hole spacing.'));
     const nx = Math.round(dv.holeNX), ny = Math.round(dv.holeNY);
-    if (!(nx >= 2 && nx <= 6 && ny >= 2 && ny <= 6)) err('count', 'Bitte je Seite 2 bis 6 Löcher wählen.');
+    if (!(nx >= 2 && nx <= 6 && ny >= 2 && ny <= 6)) err('count', tr('Bitte je Seite 2 bis 6 Löcher wählen.', 'Please choose 2 to 6 holes per side.'));
     // Löcher gleichmäßig auf dem Rand des Lochbilds (Ecken und dazwischen), nicht in der Mitte
     const line = (L: number, n: number) => (L >= 2 * sr ? Array.from({ length: n }, (_, k) => -L / 2 + (L * k) / (n - 1)) : [0]);
     const xs = line(dv.holeX, nx), ys = line(dv.holeY, ny);
@@ -2021,28 +2032,28 @@ export function flangeGeom(dv: DeviceEnd, wall: number, withFixes = true): Flang
   } else if (dv.flangeLayout === 'tri') {
     // abgerundetes Dreieck mit einem Loch je Ecke (Ecke oben, mit der Drehung gedreht)
     plate = sec('tri', { d: Math.max(dv.triCircle, 1), r: triEar(holeD) });
-    if (!(dv.triCircle > 0)) err('circle', 'Bitte einen Lochkreis eingeben.');
+    if (!(dv.triCircle > 0)) err('circle', tr('Bitte einen Lochkreis eingeben.', 'Please enter a bolt circle.'));
     else holes = [90, 210, 330].map((a) => rotP([(dv.triCircle / 2) * Math.cos(rad(a)), (dv.triCircle / 2) * Math.sin(rad(a))]));
   } else {
     plate = sec('circle', { d: dv.plateD });
     const n = Math.round(dv.holeN);
-    if (!(dv.plateD >= 20)) err('plateMin', 'Die Platte muss mindestens 20 mm groß sein.');
-    if (!(n >= 2 && n <= 16)) err('count', 'Bitte 2 bis 16 Löcher wählen.');
-    else if (!(dv.holeCircle > 0)) err('circle', 'Bitte einen Lochkreis eingeben.');
+    if (!(dv.plateD >= 20)) err('plateMin', tr('Die Platte muss mindestens 20 mm groß sein.', 'The plate must be at least 20 mm.'));
+    if (!(n >= 2 && n <= 16)) err('count', tr('Bitte 2 bis 16 Löcher wählen.', 'Please choose 2 to 16 holes.'));
+    else if (!(dv.holeCircle > 0)) err('circle', tr('Bitte einen Lochkreis eingeben.', 'Please enter a bolt circle.'));
     else holes = Array.from({ length: n }, (_, k) => rotP([(dv.holeCircle / 2) * Math.cos(((k + 0.5) * 2 * Math.PI) / n), (dv.holeCircle / 2) * Math.sin(((k + 0.5) * 2 * Math.PI) / n)]));
   }
   if (!errors.length) {
     // Platte muss die Wand (und die Dichtung) rundum tragen
     const platePoly = samplePoints(plate, 360, rot);
     const need = grow(o, dv.seal ? SEAL.lip + sw + 1.5 : wall + 1);
-    if (!samplePoints(need, 180, rot).every((q) => inPoly(q, platePoly))) err('small', `Die Platte ist zu klein für diese Öffnung${dv.seal ? ' und die Dichtung' : ''}.`);
+    if (!samplePoints(need, 180, rot).every((q) => inPoly(q, platePoly))) err('small', tr(`Die Platte ist zu klein für diese Öffnung${dv.seal ? ' und die Dichtung' : ''}.`, `The plate is too small for this opening${dv.seal ? ' and the seal' : ''}.`));
     const openPoly = samplePoints(o, 360, rot);
     if (!errors.length) {
-      if (!holes.length) err('none', 'Für diese Öffnung passen keine Schraubenlöcher. Bitte den Rand breiter machen.');
+      if (!holes.length) err('none', tr('Für diese Öffnung passen keine Schraubenlöcher. Bitte den Rand breiter machen.', 'No screw holes fit for this opening. Please make the rim wider.'));
       else if (holes.some((q) => inPoly(q, openPoly) || polyDist(q, openPoly) < toOpen - 0.01))
-        err('open', `Die Löcher liegen zu nah an der Öffnung${dv.seal ? ' oder an der Dichtung' : ''}.`);
-      else if (holes.some((q) => !inPoly(q, platePoly) || polyDist(q, platePoly) < toEdge - 0.01)) err('edge', 'Die Löcher liegen zu nah am Rand der Platte.');
-      else if (holes.some((q, i) => holes.some((r, j) => j > i && Math.hypot(q[0] - r[0], q[1] - r[1]) < 2 * sr + 1))) err('dense', 'Die Löcher liegen zu dicht beieinander.');
+        err('open', tr(`Die Löcher liegen zu nah an der Öffnung${dv.seal ? ' oder an der Dichtung' : ''}.`, `The holes are too close to the opening${dv.seal ? ' or to the seal' : ''}.`));
+      else if (holes.some((q) => !inPoly(q, platePoly) || polyDist(q, platePoly) < toEdge - 0.01)) err('edge', tr('Die Löcher liegen zu nah am Rand der Platte.', 'The holes are too close to the edge of the plate.'));
+      else if (holes.some((q, i) => holes.some((r, j) => j > i && Math.hypot(q[0] - r[0], q[1] - r[1]) < 2 * sr + 1))) err('dense', tr('Die Löcher liegen zu dicht beieinander.', 'The holes are too close together.'));
     }
   }
   if (withFixes) for (const e of errors) e.fixes = flangeFixes(e.kind, dv, wall, { minT, minRim });
@@ -2053,7 +2064,7 @@ export function flangeGeom(dv: DeviceEnd, wall: number, withFixes = true): Flang
 function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: { minT: number; minRim: number }): Fix[] {
   const D = (sp: FreeSpec) => sp.b.device;
   const clear = (v: Partial<DeviceEnd>) => !flangeGeom({ ...dv, ...v }, wall, false).errors.some((e) => e.kind === kind);
-  const refill: Fix = { label: 'Platte und Löcher neu vorschlagen', fields: [], set: (sp) => void Object.assign(D(sp), flangeDefaults(D(sp), sp.wall)) };
+  const refill: Fix = { label: tr('Platte und Löcher neu vorschlagen', 'Suggest plate and holes again'), fields: [], set: (sp) => void Object.assign(D(sp), flangeDefaults(D(sp), sp.wall)) };
   const pair = (name: string, fields: [string, string], keys: [keyof DeviceEnd, keyof DeviceEnd], a: number, b: number): Fix => ({
     label: `${name} auf ${fmtV(a)} × ${fmtV(b)} mm setzen`,
     fields,
@@ -2063,31 +2074,31 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
   const out: (Fix | null)[] = [];
   switch (kind) {
     case 'thick':
-      out.push(fixTo('Dicke', 'Dicke des Flanschs', dv.flangeT > 15 ? 15 : Math.max(3, m.minT), (sp, x) => void (D(sp).flangeT = x)));
+      out.push(fixTo('Dicke', tr('Dicke des Flanschs', 'Flange thickness'), dv.flangeT > 15 ? 15 : Math.max(3, m.minT), (sp, x) => void (D(sp).flangeT = x)));
       break;
     case 'holeD':
       out.push(fixTo('Loch-Ø', 'Loch-Durchmesser', dv.holeD > 10 ? 10 : 2, (sp, x) => void (D(sp).holeD = x)));
       break;
     case 'rim':
-      out.push(fixTo('Rand', 'Rand des Flanschs', dv.flangeRim > 80 ? 80 : m.minRim, (sp, x) => void (D(sp).flangeRim = x)));
+      out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), dv.flangeRim > 80 ? 80 : m.minRim, (sp, x) => void (D(sp).flangeRim = x)));
       break;
     case 'plateMin':
-      if (rect) out.push(pair('Platte', ['Breite der Platte', 'Höhe der Platte'], ['plateW', 'plateH'], Math.max(20, dv.plateW), Math.max(20, dv.plateH)));
-      else out.push(fixTo('Platten-Ø', 'Durchmesser der Platte', 20, (sp, x) => void (D(sp).plateD = x)));
+      if (rect) out.push(pair('Platte', [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.max(20, dv.plateW), Math.max(20, dv.plateH)));
+      else out.push(fixTo('Platten-Ø', tr('Durchmesser der Platte', 'Plate diameter'), 20, (sp, x) => void (D(sp).plateD = x)));
       break;
     case 'pitch':
     case 'circle':
-      out.push({ ...refill, fields: kind === 'pitch' ? ['Lochabstand waagerecht', 'Lochabstand senkrecht'] : ['Lochkreis-Durchmesser'] });
+      out.push({ ...refill, fields: kind === 'pitch' ? [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')] : ['Lochkreis-Durchmesser'] });
       break;
     case 'count':
       if (rect) {
         const c = (n: number) => Math.min(6, Math.max(2, Math.round(n)));
-        out.push(pair('Löcher je Seite', ['Löcher waagerecht', 'Löcher senkrecht'], ['holeNX', 'holeNY'], c(dv.holeNX), c(dv.holeNY)));
-      } else out.push(fixTo('Anzahl Löcher', 'Anzahl der Löcher', Math.min(16, Math.max(2, Math.round(dv.holeN))), (sp, x) => void (D(sp).holeN = x), ''));
+        out.push(pair(tr('Löcher je Seite', 'Holes per side'), [tr('Löcher waagerecht', 'Holes horizontal'), tr('Löcher senkrecht', 'Holes vertical')], ['holeNX', 'holeNY'], c(dv.holeNX), c(dv.holeNY)));
+      } else out.push(fixTo(tr('Anzahl Löcher', 'Number of holes'), tr('Anzahl der Löcher', 'Number of holes'), Math.min(16, Math.max(2, Math.round(dv.holeN))), (sp, x) => void (D(sp).holeN = x), ''));
       break;
     case 'none': {
       const r = searchUp((v) => clear({ flangeRim: v }), dv.flangeRim, 80);
-      if (r !== null) out.push(fixTo('Rand', 'Rand des Flanschs', Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
+      if (r !== null) out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
       break;
     }
     case 'small':
@@ -2098,7 +2109,7 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
         // Platte größer (zu klein, Rand), Lochkreis größer (Öffnung, zu dicht) bzw. kleiner (Rand), weniger Löcher (zu dicht)
         if (kind === 'small' || kind === 'edge') {
           const v = searchUp((x) => clear({ plateD: x }), dv.plateD, 600);
-          if (v !== null) out.push(fixTo('Platten-Ø', 'Durchmesser der Platte', Math.ceil(v), (sp, x) => void (D(sp).plateD = x)));
+          if (v !== null) out.push(fixTo('Platten-Ø', tr('Durchmesser der Platte', 'Plate diameter'), Math.ceil(v), (sp, x) => void (D(sp).plateD = x)));
         }
         if (kind === 'open' || kind === 'dense') {
           const v = searchUp((x) => clear({ holeCircle: x }), dv.holeCircle, 590);
@@ -2111,22 +2122,22 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
         if (kind === 'dense') {
           for (let n = Math.round(dv.holeN) - 1; n >= 2; n--)
             if (clear({ holeN: n })) {
-              out.push(fixTo('Anzahl Löcher', 'Anzahl der Löcher', n, (sp, x) => void (D(sp).holeN = x), ''));
+              out.push(fixTo(tr('Anzahl Löcher', 'Number of holes'), tr('Anzahl der Löcher', 'Number of holes'), n, (sp, x) => void (D(sp).holeN = x), ''));
               break;
             }
         }
       } else if (rect) {
         if (kind === 'small' || kind === 'edge') {
           const k = searchUp((f) => clear({ plateW: dv.plateW * f, plateH: dv.plateH * f }), 1, 6);
-          if (k !== null) out.push(pair('Platte', ['Breite der Platte', 'Höhe der Platte'], ['plateW', 'plateH'], Math.ceil(dv.plateW * k), Math.ceil(dv.plateH * k)));
+          if (k !== null) out.push(pair('Platte', [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.ceil(dv.plateW * k), Math.ceil(dv.plateH * k)));
         }
         if (kind === 'open') {
           const k = searchUp((f) => clear({ holeX: dv.holeX * f, holeY: dv.holeY * f }), 1, 6);
-          if (k !== null) out.push(pair('Lochabstand', ['Lochabstand waagerecht', 'Lochabstand senkrecht'], ['holeX', 'holeY'], upHalf(dv.holeX * k), upHalf(dv.holeY * k)));
+          if (k !== null) out.push(pair('Lochabstand', [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], upHalf(dv.holeX * k), upHalf(dv.holeY * k)));
         }
         if (kind === 'edge') {
           const k = searchDown((f) => !flangeGeom({ ...dv, holeX: dv.holeX * f, holeY: dv.holeY * f }, wall, false).errors.length, 0.3);
-          if (k !== null) out.push(pair('Lochabstand', ['Lochabstand waagerecht', 'Lochabstand senkrecht'], ['holeX', 'holeY'], downHalf(dv.holeX * k), downHalf(dv.holeY * k)));
+          if (k !== null) out.push(pair('Lochabstand', [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], downHalf(dv.holeX * k), downHalf(dv.holeY * k)));
         }
         if (kind === 'dense') {
           let nx = Math.round(dv.holeNX), ny = Math.round(dv.holeNY);
@@ -2134,7 +2145,7 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
             if (nx >= ny && nx > 2) nx--;
             else ny--;
           }
-          if (clear({ holeNX: nx, holeNY: ny })) out.push(pair('Löcher je Seite', ['Löcher waagerecht', 'Löcher senkrecht'], ['holeNX', 'holeNY'], nx, ny));
+          if (clear({ holeNX: nx, holeNY: ny })) out.push(pair(tr('Löcher je Seite', 'Holes per side'), [tr('Löcher waagerecht', 'Holes horizontal'), tr('Löcher senkrecht', 'Holes vertical')], ['holeNX', 'holeNY'], nx, ny));
         }
       } else if (tri) {
         // Dreieck: Ecken und Löcher liegen auf dem Lochkreis, größer schafft Platz zur Öffnung und eine größere Platte
@@ -2142,7 +2153,7 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
         if (v !== null) out.push(fixTo('Lochkreis-Ø', 'Lochkreis-Durchmesser', v, (sp, x) => void (D(sp).triCircle = x)));
       } else if (kind === 'open' || kind === 'edge' || kind === 'dense') {
         const r = searchUp((v) => clear({ flangeRim: v }), dv.flangeRim, 80);
-        if (r !== null) out.push(fixTo('Rand', 'Rand des Flanschs', Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
+        if (r !== null) out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
       }
       // neu vorschlagen nur, wenn es sonst keinen Vorschlag gibt (der Link dazu steht ohnehin unter den Feldern)
       if (!auto(dv) && !out.length) out.push(refill);
@@ -2201,12 +2212,12 @@ function planFlange(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   const dv = spec.b.device;
   const w = spec.wall;
   const o = dv.section;
-  checkSection(o, 'Gerät', issues, { label: 'Form der Öffnung', get: (sp) => sp.b.device.section });
-  if ((o.shape === 'circle' ? o.d : Math.min(o.w, o.h)) < 4) issues.push({ level: 'error', text: 'Gerät: Die Öffnung muss mindestens 4 mm groß sein.' });
-  if (spec.bed === 'A' && !hasSplit(spec)) issues.push({ level: 'error', text: 'Gerät: Mit Flansch liegt Ende B beim Drucken unten. Bitte unten „Ende B“ wählen.' });
+  checkSection(o, tr('Gerät', 'Device'), issues, { label: tr('Form der Öffnung', 'Shape of the opening'), get: (sp) => sp.b.device.section });
+  if ((o.shape === 'circle' ? o.d : Math.min(o.w, o.h)) < 4) issues.push({ level: 'error', text: tr('Gerät: Die Öffnung muss mindestens 4 mm groß sein.', 'Device: The opening must be at least 4 mm.') });
+  if (spec.bed === 'A' && !hasSplit(spec)) issues.push({ level: 'error', text: tr('Gerät: Mit Flansch liegt Ende B beim Drucken unten. Bitte unten „Ende B“ wählen.', 'Device: With a flange, end B lies at the bottom when printing. Please choose "End B" below.') });
   if (issues.some((x) => x.level === 'error')) return ce.frame;
   const G = flangeGeom(dv, w);
-  for (const e of G.errors) issues.push({ level: 'error', text: `Gerät: ${e.text}`, fixes: e.fixes });
+  for (const e of G.errors) issues.push({ level: 'error', text: tr(`Gerät: ${e.text}`, `Device: ${e.text}`), fixes: e.fixes });
   if (G.errors.length) return ce.frame;
 
   let f = ce.frame;
@@ -2214,16 +2225,16 @@ function planFlange(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   const out = grow(o, w);
   if (!sameSection(ce.section, o) || Math.abs(ce.rot - rot1) > 1e-9) {
     const L0 = spec.b.transition;
-    const trFix = (v: number) => [fixTo('Übergangslänge', 'Übergangslänge zum Flansch', v, (sp, x) => void (sp.b.transition = x))];
+    const trFix = (v: number) => [fixTo(tr('Übergangslänge', 'Transition length'), tr('Übergangslänge zum Flansch', 'Transition length to the flange'), v, (sp, x) => void (sp.b.transition = x))];
     if (!(L0 >= 2)) {
-      issues.push({ level: 'error', text: 'Gerät: Die Übergangslänge muss mindestens 2 mm betragen.', fixes: trFix(2) });
+      issues.push({ level: 'error', text: tr('Gerät: Die Übergangslänge muss mindestens 2 mm betragen.', 'Device: The transition length must be at least 2 mm.'), fixes: trFix(2) });
       return f;
     }
     let m = 0;
     const N = 120;
     const p0 = samplePoints(grow(ce.section, w), N, ce.rot), p1 = samplePoints(out, N, rot1);
     for (let i = 0; i < N; i++) m = Math.max(m, Math.hypot(p1[i][0] - p0[i][0], p1[i][1] - p0[i][1]));
-    if (m > L0 * 1.2) issues.push({ level: 'warn', text: `Gerät: Die Schräge zum Flansch ist sehr steil (${Math.round(m)} mm auf ${Math.round(L0)} mm Länge). In den Feineinstellungen die Übergangslänge auf mindestens ${fmtV(upHalf(m / 1.2))} mm erhöhen, dann geht der Druck ohne Stützen.`, fixes: trFix(upHalf(m / 1.2)) });
+    if (m > L0 * 1.2) issues.push({ level: 'warn', text: tr(`Gerät: Die Schräge zum Flansch ist sehr steil (${Math.round(m)} mm auf ${Math.round(L0)} mm Länge). In den Feineinstellungen die Übergangslänge auf mindestens ${fmtV(upHalf(m / 1.2))} mm erhöhen, dann geht der Druck ohne Stützen.`, `Device: The slope to the flange is very steep (${Math.round(m)} mm over ${Math.round(L0)} mm length). Increase the transition length in the fine settings to at least ${fmtV(upHalf(m / 1.2))} mm, then it prints without supports.`), fixes: trFix(upHalf(m / 1.2)) });
     bodies.push(autoTransition('Übergang zum Gerät', f, ce.section, ce.rot, o, rot1, L0, w, {}));
     f = advance(f, L0);
     path.push(f.o);
@@ -2248,14 +2259,14 @@ function planFlange(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
         const before = measureVolume(body);
         let next = body.cut(bore.fuse(sink));
         if (!(measureVolume(next) < before - 1e-3)) next = body.cut(bore).cut(sink);
-        if (!(measureVolume(next) < before - 1e-3)) throw new UserError('Gerät: Ein Schraubenloch ließ sich im Flansch nicht schneiden. Bitte den Lochabstand etwas ändern.');
+        if (!(measureVolume(next) < before - 1e-3)) throw new UserError(tr('Gerät: Ein Schraubenloch ließ sich im Flansch nicht schneiden. Bitte den Lochabstand etwas ändern.', 'Device: A screw hole could not be cut in the flange. Please change the hole spacing slightly.'));
         body = next;
       }
       if (dv.seal) {
         const before = measureVolume(body);
         const tool = extrudeRing(advance(fb, T - SEAL.depth), grow(o, SEAL.lip), grow(o, SEAL.lip + sealWidth(dv)), rot1, SEAL.depth + 1);
         const next = body.cut(tool);
-        if (!(measureVolume(next) < before - 1e-3)) throw new UserError('Gerät: Die Nut für die Dichtung ließ sich an dieser Form nicht schneiden. Bitte die Dichtung abwählen.');
+        if (!(measureVolume(next) < before - 1e-3)) throw new UserError(tr('Gerät: Die Nut für die Dichtung ließ sich an dieser Form nicht schneiden. Bitte die Dichtung abwählen.', 'Device: The groove for the seal could not be cut in this shape. Please turn off the seal.'));
         body = next;
       }
       return body;
@@ -2296,18 +2307,18 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
 
   let holes = dv.holes;
   if (holes && L < 12) {
-    issues.push({ level: 'warn', text: 'Gerät: Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Ohne Löcher gebaut.', fixes: [fixTo('Tiefe', 'Steckweg', 12, (sp, x) => void (sp.b.device.length = x))] });
+    issues.push({ level: 'warn', text: tr('Gerät: Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Ohne Löcher gebaut.', 'Device: The screw holes need at least 12 mm depth. Built without holes.'), fixes: [fixTo('Tiefe', 'Steckweg', 12, (sp, x) => void (sp.b.device.length = x))] });
     holes = false;
   }
   const slots = over && dv.slots && SLOT_SHAPES.has(front.shape);
   let notch = over && dv.notch;
   if (notch) {
-    const wFix = (v: number) => [fixTo('Breite der Aussparung', 'Breite der Aussparung', v, (sp, x) => void (sp.b.device.notchW = x))];
-    const hFix = (v: number) => [fixTo('Tiefe der Aussparung', 'Tiefe der Aussparung', v, (sp, x) => void (sp.b.device.notchH = x))];
-    if (!(dv.notchW >= 3)) issues.push({ level: 'error', text: 'Gerät: Die Aussparung muss mindestens 3 mm breit sein.', fixes: wFix(3) });
-    else if (dv.notchW > P / 2) issues.push({ level: 'error', text: `Gerät: Die Aussparung ist breiter als der halbe Umfang. Sie darf höchstens ${Math.floor(P / 2)} mm breit sein.`, fixes: wFix(Math.floor(P / 2)) });
-    if (!(dv.notchH >= 2)) issues.push({ level: 'error', text: 'Gerät: Die Aussparung muss mindestens 2 mm tief sein.', fixes: hFix(2) });
-    else if (dv.notchH > L - 3) issues.push({ level: 'error', text: `Gerät: Die Aussparung darf höchstens ${Math.floor(L - 3)} mm tief sein, sonst hält der Adapter nicht mehr.`, fixes: hFix(Math.floor(L - 3)) });
+    const wFix = (v: number) => [fixTo(tr('Breite der Aussparung', 'Notch width'), tr('Breite der Aussparung', 'Notch width'), v, (sp, x) => void (sp.b.device.notchW = x))];
+    const hFix = (v: number) => [fixTo(tr('Tiefe der Aussparung', 'Notch depth'), tr('Tiefe der Aussparung', 'Notch depth'), v, (sp, x) => void (sp.b.device.notchH = x))];
+    if (!(dv.notchW >= 3)) issues.push({ level: 'error', text: tr('Gerät: Die Aussparung muss mindestens 3 mm breit sein.', 'Device: The notch must be at least 3 mm wide.'), fixes: wFix(3) });
+    else if (dv.notchW > P / 2) issues.push({ level: 'error', text: tr(`Gerät: Die Aussparung ist breiter als der halbe Umfang. Sie darf höchstens ${Math.floor(P / 2)} mm breit sein.`, `Device: The notch is wider than half the circumference. It may be at most ${Math.floor(P / 2)} mm wide.`), fixes: wFix(Math.floor(P / 2)) });
+    if (!(dv.notchH >= 2)) issues.push({ level: 'error', text: tr('Gerät: Die Aussparung muss mindestens 2 mm tief sein.', 'Device: The notch must be at least 2 mm deep.'), fixes: hFix(2) });
+    else if (dv.notchH > L - 3) issues.push({ level: 'error', text: tr(`Gerät: Die Aussparung darf höchstens ${Math.floor(L - 3)} mm tief sein, sonst hält der Adapter nicht mehr.`, `Device: The notch may be at most ${Math.floor(L - 3)} mm deep, otherwise the adapter no longer holds.`), fixes: hFix(Math.floor(L - 3)) });
     if (issues.some((x) => x.level === 'error' && x.text.includes('Aussparung'))) notch = false;
   }
   const xHole = L - 8;
@@ -2375,7 +2386,7 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
       body = body.cut(makeCompound(tools) as unknown as Shape3D);
       const removed = before - measureVolume(body);
       if (!(removed > 0 && removed < toolVol * 1.02))
-        throw new UserError('Gerät: Die Schraubenlöcher passen so nicht an diese Form. Bitte die Tiefe etwas ändern oder die Löcher abwählen.');
+        throw new UserError(tr('Gerät: Die Schraubenlöcher passen so nicht an diese Form. Bitte die Tiefe etwas ändern oder die Löcher abwählen.', 'Device: The screw holes don\'t fit this shape like this. Please change the depth slightly or turn off the holes.'));
     }
     if (slots || notch) {
       // einzeln schneiden und prüfen, dass jedes Werkzeug wirklich etwas wegnimmt (alle reichen bis über das offene Ende)
@@ -2387,8 +2398,8 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
         if (!(after < before - 1e-3) || !(after > start * 0.3))
           throw new UserError(
             kind === 'notch'
-              ? 'Gerät: Die Aussparung passt so nicht an diese Form. Bitte schmaler machen oder die Lage ändern.'
-              : 'Gerät: Ein Schlitz ließ sich an dieser Form nicht schneiden. Bitte die Tiefe etwas ändern oder die Schlitze abwählen.',
+              ? tr('Gerät: Die Aussparung passt so nicht an diese Form. Bitte schmaler machen oder die Lage ändern.', 'Device: The notch doesn\'t fit this shape like this. Please make it narrower or change its position.')
+              : tr('Gerät: Ein Schlitz ließ sich an dieser Form nicht schneiden. Bitte die Tiefe etwas ändern oder die Schlitze abwählen.', 'Device: A slot could not be cut in this shape. Please change the depth slightly or turn off the slots.'),
           );
         before = after;
       }
@@ -2400,7 +2411,7 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
   let ribs: (() => Shape3D) | null = null;
   if (dv.ribs) {
     const x0 = 1, x1 = L - c - 2;
-    if (x1 - x0 < 4) issues.push({ level: 'warn', text: `Gerät: Für Klemmrippen ist die Tiefe zu kurz, es braucht mindestens ${Math.ceil(7 + c)} mm. Ohne Rippen gebaut.`, fixes: [fixTo('Tiefe', 'Steckweg', Math.ceil(7 + c), (sp, x) => void (sp.b.device.length = x))] });
+    if (x1 - x0 < 4) issues.push({ level: 'warn', text: tr(`Gerät: Für Klemmrippen ist die Tiefe zu kurz, es braucht mindestens ${Math.ceil(7 + c)} mm. Ohne Rippen gebaut.`, `Device: The depth is too short for crush ribs; it needs at least ${Math.ceil(7 + c)} mm. Built without ribs.`), fixes: [fixTo('Tiefe', 'Steckweg', Math.ceil(7 + c), (sp, x) => void (sp.b.device.length = x))] });
     else {
       const n = Math.max(6, Math.min(24, Math.round(P / 10)));
       const arc = (f1: number, f2: number) => Math.min(Math.abs(f1 - f2), 1 - Math.abs(f1 - f2)) * P;
@@ -2457,8 +2468,8 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
           });
           // eine fehlerhafte Rippe fällt still weg (beim Klemmen kommt es auf eine nicht an); fehlen viele, ein Hinweis
           const total = solids.length + lost;
-          if (!solids.length) throw new UserError('Gerät: Die Klemmrippen ließen sich bei dieser Form nicht berechnen. Bitte die Rippen abwählen.');
-          if (lost > total / 4) partNotes.push(`Gerät: ${lost} von ${total} Klemmrippen ließen sich bei dieser Form nicht sauber berechnen und wurden weggelassen. Der Adapter klemmt dadurch etwas schwächer.`);
+          if (!solids.length) throw new UserError(tr('Gerät: Die Klemmrippen ließen sich bei dieser Form nicht berechnen. Bitte die Rippen abwählen.', 'Device: The crush ribs could not be calculated for this shape. Please turn off the ribs.'));
+          if (lost > total / 4) partNotes.push(tr(`Gerät: ${lost} von ${total} Klemmrippen ließen sich bei dieser Form nicht sauber berechnen und wurden weggelassen. Der Adapter klemmt dadurch etwas schwächer.`, `Device: ${lost} of ${total} crush ribs could not be calculated cleanly for this shape and were left out. The adapter therefore clamps a little less.`));
           return makeCompound(solids) as unknown as Shape3D;
         };
     }
@@ -2739,16 +2750,16 @@ export function extrasText(spec: FreeSpec): string[] {
   const dv = spec.b.device;
   if (spec.b.type === 'nozzle') {
     const t = { ...DEFAULT_TIP, ...spec.b.tip };
-    return [t.ring && !t.brush && 'Ring', t.brush && 'Buerstennut'].filter((x): x is string => !!x);
+    return [t.ring && !t.brush && 'Ring', t.brush && tr('Buerstennut', 'Brush groove')].filter((x): x is string => !!x);
   }
   if (spec.b.type !== 'device') return [];
-  if (dv.mode === 'flange') return ['Flansch', ...(dv.seal ? ['Dichtung'] : [])];
+  if (dv.mode === 'flange') return [tr('Flansch', 'Flange'), ...(dv.seal ? [tr('Dichtung', 'Seal')] : [])];
   const over = dv.mode === 'over';
   return [
-    dv.ribs && 'Rippen',
-    over && dv.slots && SLOT_SHAPES.has(dv.section.shape) && 'Schlitze',
-    dv.holes && dv.length >= 12 && 'Schrauben',
-    over && dv.notch && 'Aussparung',
+    dv.ribs && tr('Rippen', 'Ribs'),
+    over && dv.slots && SLOT_SHAPES.has(dv.section.shape) && tr('Schlitze', 'Slots'),
+    dv.holes && dv.length >= 12 && tr('Schrauben', 'Screws'),
+    over && dv.notch && tr('Aussparung', 'Notch'),
   ].filter((t): t is string => !!t);
 }
 
@@ -2761,7 +2772,7 @@ export function lastSection(spec: FreeSpec): Section {
 /** Extras der Düsenspitze in Worten */
 export function extrasLong(spec: FreeSpec): string[] {
   const t = { ...DEFAULT_TIP, ...spec.b.tip };
-  return [t.ring && !t.brush && 'Schutzring', t.brush && 'Rand mit Bürstennut'].filter((x): x is string => !!x);
+  return [t.ring && !t.brush && tr('Schutzring', 'Protective rim'), t.brush && tr('Rand mit Bürstennut', 'Rim with brush groove')].filter((x): x is string => !!x);
 }
 
 /**
@@ -2769,7 +2780,7 @@ export function extrasLong(spec: FreeSpec): string[] {
  * Text für den Download-Schritt und Dateiname („M25 Freiform Bogen30 Geraet 62x38“).
  */
 export function freeSummary(spec: FreeSpec): { code: string; sub: string; long: string; file: string; blocks: string } {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
   const end = (t: OsvacEnd, d: number) => `${t === 'female' ? 'F' : 'M'}${f(d)}`;
   const A = end(spec.a.type, spec.a.d);
   const dev = sectionText(spec.b.device.section);
@@ -2777,24 +2788,33 @@ export function freeSummary(spec: FreeSpec): { code: string; sub: string; long: 
   const isNoz = spec.b.type === 'nozzle';
   const tip = { ...DEFAULT_TIP, ...spec.b.tip };
   const tipSec = sectionText(lastSection(spec));
-  const tipText = tip.angle > 0 ? `Spitze schräg ${f(tip.angle)}°` : 'Spitze gerade';
+  const tipText = tip.angle > 0 ? tr(`Spitze schräg ${f(tip.angle)}°`, `tip angled ${f(tip.angle)}°`) : tr('Spitze gerade', 'straight tip');
   const B = isDev ? dev : isNoz ? tipSec : end(spec.b.type as OsvacEnd, spec.b.d);
-  const blocks = spec.blocks.map((b) => (b.type === 'bend' ? `Bogen ${f(b.angle)}°` : b.type === 'branch' ? `Abzweig ${f(b.angle)}°${b.sweep && b.angle >= SWEEP_FROM ? ' gebogen' : ''}` : BLOCK_LABELS[b.type])).join(', ');
-  const devText = `Gerät ${{ over: 'aufgesteckt', into: 'eingesteckt', flange: 'mit Flansch' }[spec.b.device.mode]}`;
+  const blocks = spec.blocks
+    .map((b) => (b.type === 'bend' ? `${blockLabel('bend')} ${f(b.angle)}°` : b.type === 'branch' ? `${blockLabel('branch')} ${f(b.angle)}°${b.sweep && b.angle >= SWEEP_FROM ? tr(' gebogen', ' curved') : ''}` : blockLabel(b.type)))
+    .join(', ');
+  const devText = tr(`Gerät ${{ over: 'aufgesteckt', into: 'eingesteckt', flange: 'mit Flansch' }[spec.b.device.mode]}`, `device ${{ over: 'pushed on', into: 'pushed in', flange: 'with flange' }[spec.b.device.mode]}`);
   const split = hasSplit(spec);
-  const sub = ['Freiform', blocks, isDev ? devText : isNoz ? `Düse, ${tipText}` : '', split ? '2 Druckteile' : ''].filter(Boolean).join(' · ');
-  const fileB = isDev ? `Geraet ${dev.replace(/ × /g, 'x').replace('Ø ', 'D')}` : isNoz ? `Duese ${tipSec.replace(/ × /g, 'x').replace('Ø ', 'D')}${tip.angle > 0 ? ` schraeg${f(tip.angle)}` : ''}` : B;
-  const fileMid = spec.blocks.filter((b) => b.type === 'bend' || b.type === 'branch' || b.type === 'gate' || b.type === 'bleed').map((b) => (b.type === 'gate' ? 'Schieber' : b.type === 'bleed' ? 'Nebenluft' : `${b.type === 'bend' ? 'Bogen' : 'Abzweig'}${f(b.angle)}`)).join(' ');
+  const sub = [tr('Freiform', 'Freeform'), blocks, isDev ? devText : isNoz ? tr(`Düse, ${tipText}`, `nozzle, ${tipText}`) : '', split ? tr('2 Druckteile', '2 print parts') : ''].filter(Boolean).join(' · ');
+  const fileB = isDev
+    ? `${tr('Geraet', 'Device')} ${dev.replace(/ × /g, 'x').replace('Ø ', 'D')}`
+    : isNoz
+      ? `${tr('Duese', 'Nozzle')} ${tipSec.replace(/ × /g, 'x').replace('Ø ', 'D')}${tip.angle > 0 ? ` ${tr('schraeg', 'angled')}${f(tip.angle)}` : ''}`
+      : B;
+  const fileMid = spec.blocks
+    .filter((b) => b.type === 'bend' || b.type === 'branch' || b.type === 'gate' || b.type === 'bleed')
+    .map((b) => (b.type === 'gate' ? tr('Schieber', 'Gate') : b.type === 'bleed' ? tr('Nebenluft', 'Bleed') : `${b.type === 'bend' ? tr('Bogen', 'Bend') : tr('Abzweig', 'Branch')}${f(b.angle)}`))
+    .join(' ');
   // Ende C am Abzweig
   const hasC = spec.blocks.some((b) => b.type === 'branch') && !!spec.c;
   const C = hasC ? (spec.c!.type === 'device' ? sectionText(spec.c!.device.section) : end(spec.c!.type as OsvacEnd, spec.c!.d)) : '';
-  const fileC = hasC ? (spec.c!.type === 'device' ? `Geraet ${C.replace(/ × /g, 'x').replace('Ø ', 'D')}` : C) : '';
+  const fileC = hasC ? (spec.c!.type === 'device' ? `${tr('Geraet', 'Device')} ${C.replace(/ × /g, 'x').replace('Ø ', 'D')}` : C) : '';
   const x = extrasText(spec);
   return {
-    code: `${A} → ${B.replace(/^Kontur /, '')}${hasC ? ` + ${C.replace(/^Kontur /, '')}` : ''}`,
+    code: `${A} → ${B.replace(/^(Kontur|Contour) /, '')}${hasC ? ` + ${C.replace(/^(Kontur|Contour) /, '')}` : ''}`,
     sub,
-    long: `${A} → ${isDev ? `${devText} ${dev}` : isNoz ? `Düse ${tipSec}, ${tipText}${x.length ? ` (${extrasLong(spec).join(', ')})` : ''}` : B}${hasC ? `, Abzweig → ${spec.c!.type === 'device' ? `Gerät ${C}` : C}` : ''}${split ? ', 2 Druckteile' : ''}`,
-    file: [A, 'Freiform', fileMid, fileB, ...x, hasC ? `und ${fileC}` : '', split ? '2 Teile' : ''].filter(Boolean).join(' '),
+    long: tr(`${A} → ${isDev ? `${devText} ${dev}` : isNoz ? `Düse ${tipSec}, ${tipText}${x.length ? ` (${extrasLong(spec).join(', ')})` : ''}` : B}${hasC ? `, Abzweig → ${spec.c!.type === 'device' ? `Gerät ${C}` : C}` : ''}${split ? ', 2 Druckteile' : ''}`, `${A} → ${isDev ? `${devText} ${dev}` : isNoz ? `nozzle ${tipSec}, ${tipText}${x.length ? ` (${extrasLong(spec).join(', ')})` : ''}` : B}${hasC ? `, branch → ${spec.c!.type === 'device' ? `device ${C}` : C}` : ''}${split ? ', 2 print parts' : ''}`),
+    file: [A, tr('Freiform', 'Freeform'), fileMid, fileB, ...x, hasC ? `${tr('und', 'and')} ${fileC}` : '', split ? tr('2 Teile', '2 parts') : ''].filter(Boolean).join(' '),
     blocks,
   };
 }
