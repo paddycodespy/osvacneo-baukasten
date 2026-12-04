@@ -8,6 +8,7 @@
  * eingesteckt; dazu optional Wandplatte, Schlüssellöcher oder ein eigener Wandhalter. Freiform: dasselbe Gehäuse auf
  * einem Rohrstück, der Adapter wird dort in zwei Druckteile geteilt (tubeGate…).
  */
+import { t as tr, getLang } from '../i18n';
 import { makeBox, makeCylinder, draw, type Shape3D } from 'replicad';
 import { revolveProfile, L } from './geom';
 import { textOnFlat } from './text';
@@ -28,10 +29,18 @@ const cylZ = (r: number, z0: number, z1: number, x = 0, y = 0) => makeCylinder(r
 // ---------------------------------------------------------------- Schieber einzeln
 
 export type GateMount = 'none' | 'plate' | 'keyhole' | 'clip';
-export const MOUNT_LABELS: Record<GateMount, string> = { none: 'Ohne', plate: 'Wandplatte', keyhole: 'Schlüssellöcher', clip: 'Wandhalter' };
+export const MOUNT_LABELS: Record<GateMount, string> = {
+  get none() { return tr('Ohne', 'None'); },
+  get plate() { return tr('Wandplatte', 'Wall plate'); },
+  get keyhole() { return tr('Schlüssellöcher', 'Keyholes'); },
+  get clip() { return tr('Wandhalter', 'Wall bracket'); },
+};
 /** Lage an der Wand: Rohr senkrecht (Platte gleitet waagerecht) oder waagerecht (Platte gleitet senkrecht) */
 export type GateOrient = 'upright' | 'turned';
-export const ORIENT_LABELS: Record<GateOrient, string> = { upright: 'Rohr senkrecht', turned: 'Rohr waagerecht' };
+export const ORIENT_LABELS: Record<GateOrient, string> = {
+  get upright() { return tr('Rohr senkrecht', 'Pipe vertical'); },
+  get turned() { return tr('Rohr waagerecht', 'Pipe horizontal'); },
+};
 
 export interface GateSpec {
   /** Außendurchmesser des Rohrs */
@@ -343,15 +352,19 @@ export const upperOnBed = (sh: Shape3D, at: [number, number, number]) => sh.rota
 
 /** Kurztext für Dateiname und Kopfzeile */
 export function gateName(s: GateSpec): { code: string; file: string; long: string } {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
+  const en = getLang() === 'en';
   const lay = gateLayout(s);
   const far = s.mount !== 'none' && lay.A > lay.minA + 0.05;
-  const mountFile = { none: '', plate: 'Wandplatte', keyhole: 'Schluesselloecher', clip: 'Wandhalter' }[s.mount];
+  const mountFile = (en ? { none: '', plate: 'Wall plate', keyhole: 'Keyholes', clip: 'Wall bracket' } : { none: '', plate: 'Wandplatte', keyhole: 'Schluesselloecher', clip: 'Wandhalter' })[s.mount];
   const turned = s.mount === 'keyhole' && s.orient === 'turned';
   return {
-    code: `Schieber Ø${f(s.d)}`,
-    file: ['Schieber', `Rohr${f(s.d)}`, mountFile, turned ? 'waagerecht' : '', far ? `Wand${f(lay.A)}` : ''].filter(Boolean).join(' '),
-    long: `Rohr Ø${f(s.d)} mm außen, Muffen ${f(s.depth)} mm tief, ${s.mount === 'none' ? 'ohne Befestigung' : `${MOUNT_LABELS[s.mount]}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient]}` : ''}, Rohrmitte ${f(lay.A)} mm vor der Wand`}`,
+    code: tr(`Schieber Ø${f(s.d)}`, `Gate Ø${f(s.d)}`),
+    file: [tr('Schieber', 'Gate'), tr(`Rohr${f(s.d)}`, `Pipe${f(s.d)}`), mountFile, turned ? tr('waagerecht', 'horizontal') : '', far ? tr(`Wand${f(lay.A)}`, `Wall${f(lay.A)}`) : ''].filter(Boolean).join(' '),
+    long: tr(
+      `Rohr Ø${f(s.d)} mm außen, Muffen ${f(s.depth)} mm tief, ${s.mount === 'none' ? 'ohne Befestigung' : `${MOUNT_LABELS[s.mount]}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient]}` : ''}, Rohrmitte ${f(lay.A)} mm vor der Wand`}`,
+      `Pipe Ø${f(s.d)} mm outside, sleeves ${f(s.depth)} mm deep, ${s.mount === 'none' ? 'no mounting' : `${MOUNT_LABELS[s.mount].toLowerCase()}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient].toLowerCase()}` : ''}, pipe axis ${f(lay.A)} mm from the wall`}`,
+    ),
   };
 }
 

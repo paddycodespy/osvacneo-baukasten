@@ -3,6 +3,7 @@
  * (wie in Fusion: Körper überlappen/berühren sich und werden vom Slicer verschmolzen).
  * Globales System: Achse Z, Oberkante des Adapters bei z = 0.
  */
+import { t as tr } from '../i18n';
 import type { Shape3D } from 'replicad';
 import type { OsvacParams } from './params';
 import { femaleRing, femaleFields, femaleFieldsOverlap, femaleKnurl, femaleKnurlOverlap } from './female';
@@ -586,8 +587,11 @@ function platePartsAll(p: OsvacParams, s: MagnetSpec, osvac: boolean, bed: Retur
   if (!L.fits)
     throw new UserError(
       L.list.length > 1
-        ? `Die beiden Anschlüsse passen mit genug Abstand nicht nebeneinander auf die Platte (${Math.round(L.width)} mm breit, höchstens ${2 * MAG.flangeR} mm). Bitte einen kleineren Durchmesser wählen.`
-        : 'Der Anschluss ist zu groß für die Platte. Bitte einen kleineren Durchmesser wählen.',
+        ? tr(
+            `Die beiden Anschlüsse passen mit genug Abstand nicht nebeneinander auf die Platte (${Math.round(L.width)} mm breit, höchstens ${2 * MAG.flangeR} mm). Bitte einen kleineren Durchmesser wählen.`,
+            `The two connections don't fit side by side on the plate with enough spacing (${Math.round(L.width)} mm wide, at most ${2 * MAG.flangeR} mm). Please choose a smaller diameter.`,
+          )
+        : tr('Der Anschluss ist zu groß für die Platte. Bitte einen kleineren Durchmesser wählen.', 'The connection is too large for the plate. Please choose a smaller diameter.'),
     );
   const lay = magnetLayout(s);
   const pp: PlatePort[] = L.list.map((q, i) => ({ x: L.xs[i], rIn: q.d / 2, rOut: q.d / 2 + (q.t === 'H' ? W : PLATE.wall) }));

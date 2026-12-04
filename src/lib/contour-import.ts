@@ -3,6 +3,7 @@
  * SVG wird im Browser abgetastet (getPointAtLength, Transformationen über getCTM), DXF mit einem kleinen eigenen
  * Leser (LWPOLYLINE/POLYLINE mit Bögen, LINE, ARC, CIRCLE, ELLIPSE, SPLINE; offene Stücke werden zu Umrissen verkettet).
  */
+import { t } from './i18n';
 import { area, bbox, clean, type P2 } from './osvac/contour';
 
 export interface Found {
@@ -62,7 +63,7 @@ function finish(loops: P2[][], notes: string[]): ImportResult {
     out.push({ pts: p, area: a });
   }
   out.sort((a, b) => b.area - a.area);
-  if (!out.length) notes.push('In der Datei wurde kein geschlossener Umriss gefunden.');
+  if (!out.length) notes.push(t('In der Datei wurde kein geschlossener Umriss gefunden.', 'No closed outline was found in the file.'));
   return { loops: out, notes };
 }
 
@@ -101,7 +102,7 @@ export function readSvg(text: string): ImportResult {
   const notes: string[] = [];
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   const src = doc.documentElement;
-  if (!src || src.nodeName.toLowerCase() !== 'svg') return { loops: [], notes: ['Die Datei ist keine gültige SVG-Datei.'] };
+  if (!src || src.nodeName.toLowerCase() !== 'svg') return { loops: [], notes: [t('Die Datei ist keine gültige SVG-Datei.', 'The file is not a valid SVG file.')] };
   // Maßstab: mm je Benutzereinheit aus width/height und viewBox
   const len = (v: string | null) => {
     const m = /^\s*([\d.]+)\s*([a-z]*)\s*$/i.exec(v ?? '');
@@ -113,8 +114,8 @@ export function readSvg(text: string): ImportResult {
   if (W && W.u in UNIT_MM) {
     const wmm = W.v * UNIT_MM[W.u];
     k = vb.length === 4 && vb[2] > 0 ? wmm / vb[2] : UNIT_MM[W.u];
-    if (W.u === '' || W.u === 'px') notes.push('Die SVG hat keine Maßeinheit; angenommen: 96 Pixel je Zoll. Bitte die Breite prüfen.');
-  } else if (!W) notes.push('Die SVG hat keine Breitenangabe; angenommen: 1 Einheit = 1 Pixel (96 je Zoll). Bitte die Breite prüfen.');
+    if (W.u === '' || W.u === 'px') notes.push(t('Die SVG hat keine Maßeinheit; angenommen: 96 Pixel je Zoll. Bitte die Breite prüfen.', 'The SVG has no unit; assumed: 96 pixels per inch. Please check the width.'));
+  } else if (!W) notes.push(t('Die SVG hat keine Breitenangabe; angenommen: 1 Einheit = 1 Pixel (96 je Zoll). Bitte die Breite prüfen.', 'The SVG has no width; assumed: 1 unit = 1 pixel (96 per inch). Please check the width.'));
   // unsichtbar ins Dokument hängen, damit Längen und Transformationen gerechnet werden
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden';
@@ -166,7 +167,7 @@ export function readSvg(text: string): ImportResult {
   } finally {
     host.remove();
   }
-  if (open) notes.push(`${open} offene Linie${open > 1 ? 'n' : ''} übersprungen (nur geschlossene Umrisse zählen).`);
+  if (open) notes.push(t(`${open} offene Linie${open > 1 ? 'n' : ''} übersprungen (nur geschlossene Umrisse zählen).`, `Skipped ${open} open line${open > 1 ? 's' : ''} (only closed outlines count).`));
   return finish(loops, notes);
 }
 
@@ -249,7 +250,7 @@ function splinePts(deg: number, knots: number[], ctrl: P2[], w: number[]): P2[] 
 export function readDxf(text: string): ImportResult {
   const notes: string[] = [];
   const P = pairs(text);
-  if (!P.length || !P.some(([c, v]) => c === 0 && v === 'SECTION')) return { loops: [], notes: ['Die Datei ist keine lesbare DXF-Datei (nur das Textformat wird unterstützt).'] };
+  if (!P.length || !P.some(([c, v]) => c === 0 && v === 'SECTION')) return { loops: [], notes: [t('Die Datei ist keine lesbare DXF-Datei (nur das Textformat wird unterstützt).', 'The file is not a readable DXF file (only the text format is supported).')] };
   // Einheit
   let unit = 1;
   const iu = P.findIndex(([c, v]) => c === 9 && v === '$INSUNITS');
@@ -257,12 +258,12 @@ export function readDxf(text: string): ImportResult {
     const u = parseInt(P[iu + 1][1], 10);
     const map: Record<number, number> = { 0: 1, 1: 25.4, 2: 304.8, 4: 1, 5: 10, 6: 1000 };
     if (u in map) unit = map[u];
-    else notes.push('Unbekannte Maßeinheit in der DXF; angenommen: mm. Bitte die Breite prüfen.');
-    if (u === 1) notes.push('Die DXF ist in Zoll; umgerechnet in mm.');
+    else notes.push(t('Unbekannte Maßeinheit in der DXF; angenommen: mm. Bitte die Breite prüfen.', 'Unknown unit in the DXF; assumed: mm. Please check the width.'));
+    if (u === 1) notes.push(t('Die DXF ist in Zoll; umgerechnet in mm.', 'The DXF is in inches; converted to mm.'));
   }
   // nur ENTITIES (Blöcke werden nicht aufgelöst)
   const es = P.findIndex(([c, v], i) => c === 2 && v === 'ENTITIES' && P[i - 1]?.[1] === 'SECTION');
-  if (es < 0) return { loops: [], notes: ['In der DXF wurden keine Zeichnungselemente gefunden.'] };
+  if (es < 0) return { loops: [], notes: [t('In der DXF wurden keine Zeichnungselemente gefunden.', 'No drawing elements were found in the DXF.')] };
   const ents: Pair[][] = [];
   for (let i = es + 1; i < P.length; i++) {
     const [c, v] = P[i];
@@ -367,8 +368,8 @@ export function readDxf(text: string): ImportResult {
     if (chain.length > 2 && near(chain[0], chain[chain.length - 1])) loops.push(chain.slice(0, -1));
     else open++;
   }
-  if (open) notes.push(`${open} offene Linie${open > 1 ? 'n' : ''} übersprungen (nur geschlossene Umrisse zählen).`);
-  if (skipped) notes.push(`${skipped} Element${skipped > 1 ? 'e' : ''} (z. B. Text, Bemaßung, Blöcke) übersprungen.`);
+  if (open) notes.push(t(`${open} offene Linie${open > 1 ? 'n' : ''} übersprungen (nur geschlossene Umrisse zählen).`, `Skipped ${open} open line${open > 1 ? 's' : ''} (only closed outlines count).`));
+  if (skipped) notes.push(t(`${skipped} Element${skipped > 1 ? 'e' : ''} (z. B. Text, Bemaßung, Blöcke) übersprungen.`, `Skipped ${skipped} element${skipped > 1 ? 's' : ''} (e.g. text, dimensions, blocks).`));
   return finish(
     loops.map((l) => l.map(([x, y]) => [x * unit, y * unit] as P2)),
     notes,
@@ -381,5 +382,5 @@ export async function readContourFile(file: File): Promise<ImportResult> {
   const name = file.name.toLowerCase();
   if (name.endsWith('.dxf')) return readDxf(text);
   if (name.endsWith('.svg')) return readSvg(text);
-  return { loops: [], notes: ['Bitte eine SVG- oder DXF-Datei wählen.'] };
+  return { loops: [], notes: [t('Bitte eine SVG- oder DXF-Datei wählen.', 'Please choose an SVG or DXF file.')] };
 }

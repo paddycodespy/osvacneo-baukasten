@@ -3,6 +3,7 @@
  * Anschluss von osVAC neo (F oder M) → Übergangskonus (TransitionConeLength) → Rohrkonus (PipeCone).
  * Lokales System: Oberkante des Übergangs bei z = 0, nach unten.
  */
+import { t as tr } from '../i18n';
 import type { Shape3D } from 'replicad';
 import { measureVolume, makeCompound, makeCylinder, loft, assembleWire, makeLine, makeThreePointArc, makeFace, basicFaceExtrusion, makeBSplineApproximation, Vector, type Point } from 'replicad';
 
@@ -122,8 +123,8 @@ export function pipeRibs(s: PipeSpec, opt: { text?: boolean } = {}): Shape3D {
     if (!done) lost++;
   }
   const total = solids.length + lost;
-  if (!solids.length) throw new UserError('Die Klemmrippen ließen sich mit diesen Maßen nicht berechnen. Bitte die Rippen in den Feineinstellungen abwählen.');
-  if (lost > total / 4) partNotes.push(`${lost} von ${total} Klemmrippen ließen sich nicht sauber berechnen und wurden weggelassen. Der Adapter klemmt dadurch etwas schwächer.`);
+  if (!solids.length) throw new UserError(tr('Die Klemmrippen ließen sich mit diesen Maßen nicht berechnen. Bitte die Rippen in den Feineinstellungen abwählen.', 'The crush ribs could not be calculated with these sizes. Please turn off the ribs in the fine settings.'));
+  if (lost > total / 4) partNotes.push(tr(`${lost} von ${total} Klemmrippen ließen sich nicht sauber berechnen und wurden weggelassen. Der Adapter klemmt dadurch etwas schwächer.`, `${lost} of ${total} crush ribs could not be calculated cleanly and were left out. The adapter clamps a little less firmly.`));
   return makeCompound(solids) as unknown as Shape3D;
 }
 
@@ -229,7 +230,7 @@ export function pipeCone(s: PipeSpec, opt: { text?: boolean } = {}): Shape3D {
       toolVol += tv;
       removed += r > 0 && r < tv * 1.05 ? r : -Infinity;
     });
-    if (!(removed > 0 && removed < toolVol * 1.05)) throw new UserError('Die Schraubenlöcher ließen sich mit diesen Maßen nicht berechnen. Bitte ein Maß etwas ändern oder die Löcher in den Feineinstellungen abwählen.');
+    if (!(removed > 0 && removed < toolVol * 1.05)) throw new UserError(tr('Die Schraubenlöcher ließen sich mit diesen Maßen nicht berechnen. Bitte ein Maß etwas ändern oder die Löcher in den Feineinstellungen abwählen.', 'The screw holes could not be calculated with these sizes. Please change a size slightly or turn off the holes in the fine settings.'));
   }
 
   if (s.slots && s.mode !== 'into') {
@@ -254,7 +255,7 @@ export function pipeCone(s: PipeSpec, opt: { text?: boolean } = {}): Shape3D {
       const before = measureVolume(body);
       body = body.cut(tool);
       const after = measureVolume(body);
-      if (!(after < before - 1e-3 && after > before * 0.5)) throw new UserError('Die Schlitze ließen sich mit diesen Maßen nicht schneiden. Bitte die Tiefe etwas ändern oder die Schlitze in den Feineinstellungen abwählen.');
+      if (!(after < before - 1e-3 && after > before * 0.5)) throw new UserError(tr('Die Schlitze ließen sich mit diesen Maßen nicht schneiden. Bitte die Tiefe etwas ändern oder die Schlitze in den Feineinstellungen abwählen.', 'The slots could not be cut with these sizes. Please change the depth slightly or turn off the slots in the fine settings.'));
     }
   }
 

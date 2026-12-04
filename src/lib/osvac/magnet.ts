@@ -15,6 +15,7 @@
  *
  * Lokales System: Unterseite bei z = 0, Achse Z.
  */
+import { t as tr, getLang } from '../i18n';
 import { draw, drawCircle, makeBSplineApproximation, assembleWire, genericSweep, makeBox, makeCylinder, Plane, type Shape3D } from 'replicad';
 import { revolveProfile, L, rad } from './geom';
 
@@ -362,30 +363,32 @@ function outlinePoints(sdf: (x: number, y: number) => number, R: number): [numbe
 
 /** Kurzname für Dateien und Kopfzeile; osvac: „Gerät ↔ Kupplung/Stecker“ */
 export function magnetName(s: MagnetSpec, osvac = false): { code: string; file: string; long: string } {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
   const mag = s.magnet;
   const small = !osvac && s.hoseMode === 'small';
-  const coupling = osvac ? 'Anschlussplatte' : small ? 'Schlauchplatte' : 'Kupplung';
+  const coupling = osvac ? tr('Anschlussplatte', 'Port plate') : small ? tr('Schlauchplatte', 'Hose plate') : tr('Kupplung', 'Coupling');
   const parts = s.adapter && s.coupling ? `Adapter + ${coupling}` : s.adapter ? 'Adapter' : coupling;
   const portCode = osvac ? s.ports.map((q) => `${q.t}${f(q.d)}`).join('+') : small ? s.hoses.map((h) => `H${f(h.d)}${h.hand === 'right' ? 'R' : ''}`).join('+') : '';
   const caps = osvac ? s.ports.filter((q) => q.cap) : [];
   const file = [
-    'Magnetkupplung',
-    s.adapter && s.coupling ? '' : s.adapter ? 'Adapter' : osvac ? 'osVAC' : 'Schlauch',
+    tr('Magnetkupplung', 'Magnetic coupling'),
+    s.adapter && s.coupling ? '' : s.adapter ? 'Adapter' : osvac ? 'osVAC' : tr('Schlauch', 'Hose'),
     s.adapter ? `S${f(s.stutzen)}` : '',
     s.coupling ? (osvac || small ? portCode : `H${f(s.hose)}${s.hand === 'right' ? 'R' : 'L'}${f(s.pitch)}`) : '',
-    s.coupling && caps.length ? 'mit Kappe' : '',
+    s.coupling && caps.length ? tr('mit Kappe', 'with cap') : '',
     `Mag${mag}`,
   ].filter(Boolean).join(' ');
-  const portWord = (q: MagnetPort) => `${q.t === 'F' ? 'Kupplung' : 'Stecker'} ${q.t}${f(q.d)}`;
-  const capWord = (q: MagnetPort) => (q.t === 'F' ? `Stopfen für ${q.t}${f(q.d)}` : `Kappe für ${q.t}${f(q.d)}`);
+  const portWord = (q: MagnetPort) => `${q.t === 'F' ? tr('Kupplung', 'coupling') : tr('Stecker', 'plug')} ${q.t}${f(q.d)}`;
+  const capWord = (q: MagnetPort) => (q.t === 'F' ? tr(`Stopfen für ${q.t}${f(q.d)}`, `stopper for ${q.t}${f(q.d)}`) : tr(`Kappe für ${q.t}${f(q.d)}`, `cap for ${q.t}${f(q.d)}`));
+  const and = tr(' und ', ' and ');
+  const hand = (r: boolean) => (r ? tr('Rechtsgewinde', 'right-hand thread') : tr('Linksgewinde', 'left-hand thread'));
   const long = [
     parts,
-    s.adapter ? `Stutzen Ø${f(s.stutzen)} mm, ${f(s.depth)} mm tief` : '',
-    s.coupling && osvac ? `${s.ports.map(portWord).join(' und ')}${caps.length ? `, Verschlusskappe${caps.length > 1 ? 'n' : ''}: ${caps.map(capWord).join(' und ')}` : ''}` : '',
-    s.coupling && small ? `${s.hoses.length > 1 ? 'zwei Schläuche mit Drehring: ' : 'Schlauch mit Drehring: '}${s.hoses.map((h) => `Ø${f(h.d)} mm ${h.hand === 'right' ? 'Rechts' : 'Links'}gewinde`).join(' und ')}` : '',
-    s.coupling && !osvac && !small ? `Schlauch Ø${f(s.hose)} mm, ${s.hand === 'right' ? 'Rechts' : 'Links'}gewinde Steigung ${f(s.pitch)} mm` : '',
-    `Magnete ${MAGNET_SIZES[mag].label}`,
+    s.adapter ? tr(`Stutzen Ø${f(s.stutzen)} mm, ${f(s.depth)} mm tief`, `port Ø${f(s.stutzen)} mm, ${f(s.depth)} mm deep`) : '',
+    s.coupling && osvac ? `${s.ports.map(portWord).join(and)}${caps.length ? `, ${caps.length > 1 ? tr('Verschlusskappen', 'caps') : tr('Verschlusskappe', 'cap')}: ${caps.map(capWord).join(and)}` : ''}` : '',
+    s.coupling && small ? `${s.hoses.length > 1 ? tr('zwei Schläuche mit Drehring: ', 'two hoses with swivel ring: ') : tr('Schlauch mit Drehring: ', 'hose with swivel ring: ')}${s.hoses.map((h) => `Ø${f(h.d)} mm ${hand(h.hand === 'right')}`).join(and)}` : '',
+    s.coupling && !osvac && !small ? tr(`Schlauch Ø${f(s.hose)} mm, ${s.hand === 'right' ? 'Rechts' : 'Links'}gewinde Steigung ${f(s.pitch)} mm`, `hose Ø${f(s.hose)} mm, ${hand(s.hand === 'right')} pitch ${f(s.pitch)} mm`) : '',
+    tr(`Magnete ${MAGNET_SIZES[mag].label}`, `magnets ${MAGNET_SIZES[mag].label}`),
   ].filter(Boolean).join(', ');
   const code = s.coupling && portCode ? `Ø100 · ${portCode}` : `Ø100 · ${MAGNET_SIZES[mag].label.replace(' mm', '')}`;
   return { code, file, long };

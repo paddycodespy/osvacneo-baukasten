@@ -6,6 +6,7 @@
  *   fragt der Browser je Sitzung einmal nach. Ohne gewählten Ordner oder ohne Recht: normaler Download.
  * - Andere Browser (Firefox, Safari): den Ordner legt der Browser fest.
  */
+import { t } from './i18n';
 import { isDesktop } from './desktop';
 
 const KEY = 'osvacneo-ordner';
@@ -92,7 +93,7 @@ class SaveTarget {
   async pick() {
     if (isDesktop) {
       const { open } = await import('@tauri-apps/plugin-dialog');
-      const r = await open({ directory: true, multiple: false, defaultPath: this.path || undefined, title: 'Ordner für die Downloads wählen' });
+      const r = await open({ directory: true, multiple: false, defaultPath: this.path || undefined, title: t('Ordner für die Downloads wählen', 'Choose the folder for downloads') });
       if (typeof r !== 'string' || !r) return;
       this.dir = r === this.defaultDir ? '' : r;
       try {

@@ -13,6 +13,7 @@
  * - Haken liegt auf der Seite: Profil in x (von der Wand weg) und y (nach oben), Breite in z. So liegen die Schichten in
  *   der Ebene, in der der Arm auf Biegung belastet wird.
  */
+import { t as tr, getLang } from '../i18n';
 import { makeBox, makeCylinder, draw, type Shape3D } from 'replicad';
 import { revolveProfile, L } from './geom';
 
@@ -46,10 +47,10 @@ export const HOLDER_LIMITS = {
 } as const;
 
 export const HOLDER_LABELS: Record<HolderType, string> = {
-  female: 'Dock für Stecker',
-  male: 'Dock für Kupplungen',
-  quiver: 'Düsenköcher',
-  hook: 'Schlauchhaken',
+  get female() { return tr('Dock für Stecker', 'Dock for plugs'); },
+  get male() { return tr('Dock für Kupplungen', 'Dock for couplings'); },
+  get quiver() { return tr('Düsenköcher', 'Nozzle quiver'); },
+  get hook() { return tr('Schlauchhaken', 'Hose hook'); },
 };
 
 /** Maße der Wandplatten und Schrauben (Senkkopf Ø4, wie beim Schieber) */
@@ -174,10 +175,10 @@ export function hook(s: HolderSpec): Shape3D {
 
 /** Kurzname und Dateiname */
 export function holderName(s: HolderSpec, size: number): { code: string; file: string; long: string } {
-  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+  const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
   const cnt = s.count > 1 ? ` x${s.count}` : '';
-  if (s.type === 'female') return { code: `Dock F${f(size)}${cnt}`, file: `Dock F${f(size)}${cnt}`, long: `${s.count} × Kupplung F${f(size)} auf Wandplatte, für Stecker M${f(size)}` };
-  if (s.type === 'male') return { code: `Dock M${f(size)}${cnt}`, file: `Dock M${f(size)}${cnt}`, long: `${s.count} × Stecker M${f(size)} auf Wandplatte, für Kupplungen F${f(size)}` };
-  if (s.type === 'quiver') return { code: `Köcher ${f(s.quiverD)}${cnt}`, file: `Duesenkoecher ${f(s.quiverD)}x${f(s.quiverH)}${cnt}`, long: `${s.count} × Röhre Ø${f(s.quiverD)} mm innen, ${f(s.quiverH)} mm hoch` };
-  return { code: `Haken ${f(s.hoseOD)}`, file: `Schlauchhaken ${f(s.hoseOD)}x${s.coils}`, long: `für Schlauch Ø${f(s.hoseOD)} mm außen, ${s.coils} Windungen, ${f(s.hookW)} mm breit` };
+  if (s.type === 'female') return { code: `Dock F${f(size)}${cnt}`, file: `Dock F${f(size)}${cnt}`, long: tr(`${s.count} × Kupplung F${f(size)} auf Wandplatte, für Stecker M${f(size)}`, `${s.count} × coupling F${f(size)} on wall plate, for plugs M${f(size)}`) };
+  if (s.type === 'male') return { code: `Dock M${f(size)}${cnt}`, file: `Dock M${f(size)}${cnt}`, long: tr(`${s.count} × Stecker M${f(size)} auf Wandplatte, für Kupplungen F${f(size)}`, `${s.count} × plug M${f(size)} on wall plate, for couplings F${f(size)}`) };
+  if (s.type === 'quiver') return { code: tr(`Köcher ${f(s.quiverD)}${cnt}`, `Quiver ${f(s.quiverD)}${cnt}`), file: tr(`Duesenkoecher ${f(s.quiverD)}x${f(s.quiverH)}${cnt}`, `Nozzle quiver ${f(s.quiverD)}x${f(s.quiverH)}${cnt}`), long: tr(`${s.count} × Röhre Ø${f(s.quiverD)} mm innen, ${f(s.quiverH)} mm hoch`, `${s.count} × tube Ø${f(s.quiverD)} mm inside, ${f(s.quiverH)} mm high`) };
+  return { code: tr(`Haken ${f(s.hoseOD)}`, `Hook ${f(s.hoseOD)}`), file: tr(`Schlauchhaken ${f(s.hoseOD)}x${s.coils}`, `Hose hook ${f(s.hoseOD)}x${s.coils}`), long: tr(`für Schlauch Ø${f(s.hoseOD)} mm außen, ${s.coils} Windungen, ${f(s.hookW)} mm breit`, `for hose Ø${f(s.hoseOD)} mm outside, ${s.coils} coils, ${f(s.hookW)} mm wide`) };
 }

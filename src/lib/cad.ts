@@ -4,7 +4,7 @@
  * freien Worker gegeben – die teuren zuerst –, sodass mehrere Prozessorkerne gleichzeitig rechnen.
  * Jeder Worker hält fertige Körper vor; ein Auftrag geht bevorzugt an den Worker, der den Körper schon kennt.
  */
-import { getLang } from './i18n';
+import { getLang, t } from './i18n';
 import CadWorker from './worker/cad.worker?worker';
 import MeasureWorker from './worker/measure.worker?worker';
 import type { UnionMeasures } from './unionMeasure';
@@ -73,7 +73,7 @@ function startWorker(slot: Slot) {
     for (const [id, p] of pending) {
       if (p.slot !== slot) continue;
       pending.delete(id);
-      p.reject(new UserError('Die Berechnung ist abgebrochen. Bitte einen Wert ändern oder die Seite neu laden.'));
+      p.reject(new UserError(t('Die Berechnung ist abgebrochen. Bitte einen Wert ändern oder die Seite neu laden.', 'The calculation was aborted. Please change a value or reload the page.')));
     }
     w.terminate();
     startWorker(slot);
@@ -165,7 +165,7 @@ function partsOf(req: BuildRequest): Part[] {
   const hit = partsCache.get(req);
   if (hit) return hit;
   const kind = kindById(req.kind);
-  if (!kind.parts) throw new UserError(`Adaptertyp ${kind.code} ist noch nicht verfügbar.`);
+  if (!kind.parts) throw new UserError(t(`Adaptertyp ${kind.code} ist noch nicht verfügbar.`, `Adapter type ${kind.code} is not available yet.`));
   const parts = kind.parts(deriveParams(req.input), req.options);
   partsCache.set(req, parts);
   return parts;
