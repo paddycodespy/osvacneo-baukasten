@@ -1369,7 +1369,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       path.push(f.o);
         } else {
       const s1 = b.section;
-      checkSection(s1, what, issues, { label: b.type === 'step' ? tr('Form nach dem Absatz', 'Shape after the step') : 'Form am Ende', get: (sp) => blk(sp).section });
+      checkSection(s1, what, issues, { label: b.type === 'step' ? tr('Form nach dem Absatz', 'Shape after the step') : tr('Form am Ende', 'Shape at the end'), get: (sp) => blk(sp).section });
       if (issues.some((x) => x.level === 'error' && x.text.startsWith(what))) return;
       const twist = b.type === 'transition' ? b.twist : 0;
       const rot1 = rot0 + twist;

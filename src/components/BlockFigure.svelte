@@ -34,11 +34,11 @@
     <polyline points="44.2,63.4 30,56" class="lead" />
     <text x="18" y="57" class="lt">R</text>
     <polyline points="47.3,74.7 56,90" class="lead" />
-    <text x="58" y="100" class="lt">W</text>
+    <text x="58" y="100" class="lt">{t('W', 'A')}</text>
     <text x="124" y="40" class="key">R</text>
     <text x="142" y="40" class="mute">{t('Radius, gemessen', 'Radius, measured')}</text>
     <text x="142" y="54" class="mute">{t('bis zur Mitte des Rohrs', 'to the pipe centreline')}</text>
-    <text x="124" y="76" class="key">W</text>
+    <text x="124" y="76" class="key">{t('W', 'A')}</text>
     <text x="142" y="76" class="mute">{t('Winkel', 'Angle')}</text>
   {:else if type === 'transition'}
     <!-- gerader Anfang, nach oben versetzt, Ende geneigt (Knick) -->
@@ -47,7 +47,7 @@
     <line x1="14" y1="56" x2="154" y2="56" class="axis thin" />
     <line x1="146" y1="56" x2="146" y2="30" class="dim" />
     <line x1="141" y1="30" x2="151" y2="30" class="dim" />
-    <text x="152" y="47" class="lt">V</text>
+    <text x="152" y="47" class="lt">{t('V', 'O')}</text>
     <line x1="14" y1="84" x2="128" y2="84" class="dim" />
     <line x1="14" y1="79" x2="14" y2="89" class="dim" />
     <line x1="128" y1="79" x2="128" y2="89" class="dim" />
@@ -55,7 +55,7 @@
     <text x="138" y="18" class="lt">K</text>
     <text x="178" y="30" class="key">L</text>
     <text x="196" y="30" class="mute">{t('Länge', 'Length')}</text>
-    <text x="178" y="50" class="key">V</text>
+    <text x="178" y="50" class="key">{t('V', 'O')}</text>
     <text x="196" y="50" class="mute">{t('Versatz', 'Offset')}</text>
     <text x="178" y="70" class="key">K</text>
     <text x="196" y="70" class="mute">{t('Knick', 'Kink')}</text>
@@ -66,7 +66,7 @@
     <line x1="60" y1="68" x2="106" y2="22" class="axis" />
     <path d="M80 68 A20 20 0 0 0 74.1 53.9" class="dim" fill="none" />
     <polyline points="78.4,60.3 96,90" class="lead" />
-    <text x="98" y="101" class="lt">W</text>
+    <text x="98" y="101" class="lt">{t('W', 'A')}</text>
     <line x1="84" y1="27" x2="101" y2="44" class="dim" />
     <polyline points="84,27 74,22" class="lead" />
     <text x="62" y="24" class="lt">Ø</text>
@@ -75,7 +75,7 @@
     <line x1="136" y1="84" x2="136" y2="92" class="dim" />
     <text x="40" y="101" class="lt">L</text>
     <text x="112" y="18" class="lt">C</text>
-    <text x="158" y="30" class="key">W</text>
+    <text x="158" y="30" class="key">{t('W', 'A')}</text>
     <text x="174" y="30" class="mute">{t('Winkel', 'Angle')}</text>
     <text x="158" y="48" class="key">Ø</text>
     <text x="174" y="48" class="mute">{t('Abzweig, innen', 'Branch, inside')}</text>
