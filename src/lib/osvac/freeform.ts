@@ -1167,15 +1167,15 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
       const need = extent(outer0, rot0, b.dir) + 0.5;
       if (!(b.angle > 0 && b.angle <= 180)) {
         const a = b.angle > 180 ? 180 : 1;
-        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 1° und 180° liegen.`, `${what}: The angle must be between 1° and 180°.`), fixes: [fixTo('Winkel', tr('Winkel des Bogens', 'Angle of the bend'), a, (sp, x) => void (blk(sp).angle = x), '°')] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 1° und 180° liegen.`, `${what}: The angle must be between 1° and 180°.`), fixes: [fixTo(tr('Winkel', 'Angle'), tr('Winkel des Bogens', 'Angle of the bend'), a, (sp, x) => void (blk(sp).angle = x), '°')] });
         return;
       }
       if (!(b.radius > need)) {
-        issues.push({ level: 'error', text: tr(`${what}: Der Radius ist zu klein. Er muss größer als ${f1(need)} mm sein, sonst überschneidet sich der Bogen innen.`, `${what}: The radius is too small. It must be greater than ${f1(need)} mm, otherwise the bend intersects itself on the inside.`), fixes: [fixTo('Radius', tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + 0.5), (sp, x) => void (blk(sp).radius = x))] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Radius ist zu klein. Er muss größer als ${f1(need)} mm sein, sonst überschneidet sich der Bogen innen.`, `${what}: The radius is too small. It must be greater than ${f1(need)} mm, otherwise the bend intersects itself on the inside.`), fixes: [fixTo(tr('Radius', 'Radius'), tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + 0.5), (sp, x) => void (blk(sp).radius = x))] });
         return;
       }
       if (b.radius < need + w * 2)
-        issues.push({ level: 'warn', text: tr(`${what}: Sehr enger Bogen. Er bremst die Luft und braucht beim Druck meist Stützen. Ein Radius ab ${f1(upHalf(need + w * 2))} mm hilft.`, `${what}: Very tight bend. It slows the air and usually needs supports when printing. A radius from ${f1(upHalf(need + w * 2))} mm helps.`), fixes: [fixTo('Radius', tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + w * 2), (sp, x) => void (blk(sp).radius = x))] });
+        issues.push({ level: 'warn', text: tr(`${what}: Sehr enger Bogen. Er bremst die Luft und braucht beim Druck meist Stützen. Ein Radius ab ${f1(upHalf(need + w * 2))} mm hilft.`, `${what}: Very tight bend. It slows the air and usually needs supports when printing. A radius from ${f1(upHalf(need + w * 2))} mm helps.`), fixes: [fixTo(tr('Radius', 'Radius'), tr('Radius des Bogens', 'Radius of the bend'), upHalf(need + w * 2), (sp, x) => void (blk(sp).radius = x))] });
       const axis = unit(cross(f.t, D));
       const c = add(f.o, mul(D, b.radius));
       const th = rad(b.angle);
@@ -1197,7 +1197,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
         return;
       }
       if (!(b.angle >= 30 && b.angle <= 90)) {
-        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 30° und 90° liegen.`, `${what}: The angle must be between 30° and 90°.`), fixes: [fixTo('Winkel', tr('Winkel des Abzweigs', 'Angle of the branch'), b.angle > 90 ? 90 : 30, (sp, x) => void (blk(sp).angle = x), '°')] });
+        issues.push({ level: 'error', text: tr(`${what}: Der Winkel muss zwischen 30° und 90° liegen.`, `${what}: The angle must be between 30° and 90°.`), fixes: [fixTo(tr('Winkel', 'Angle'), tr('Winkel des Abzweigs', 'Angle of the branch'), b.angle > 90 ? 90 : 30, (sp, x) => void (blk(sp).angle = x), '°')] });
         return;
       }
       const bd = b.branchD;
@@ -1228,7 +1228,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
         issues.push({
           level: 'warn',
           text: tr(`${what}: Bei ${f1(b.angle)}° prallt die Luft aus dem Abzweig quer auf den Hauptstrom und wird stark gebremst. Ein flacherer Winkel oder ein gebogener Abzweig saugt besser.`, `${what}: At ${f1(b.angle)}° the air from the branch hits the main flow at right angles and is slowed down a lot. A flatter angle or a curved branch sucks better.`),
-          fixes: [fixTo('Winkel', tr('Winkel des Abzweigs', 'Angle of the branch'), 45, (sp, x) => void (blk(sp).angle = x), '°'), { label: tr('Gebogenen Abzweig einschalten', 'Turn on curved branch'), fields: [], set: (sp) => void (blk(sp).sweep = true) }],
+          fixes: [fixTo(tr('Winkel', 'Angle'), tr('Winkel des Abzweigs', 'Angle of the branch'), 45, (sp, x) => void (blk(sp).angle = x), '°'), { label: tr('Gebogenen Abzweig einschalten', 'Turn on curved branch'), fields: [], set: (sp) => void (blk(sp).sweep = true) }],
         });
       const D = inPlane(f, b.dir);
       const axis = unit(cross(f.t, D));
@@ -1396,7 +1396,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
           return;
         }
         if (Math.abs(tilt) > 90) {
-          issues.push({ level: 'error', text: tr(`${what}: Der Knick darf höchstens 90° sein. Für mehr einen Bogen verwenden.`, `${what}: The kink may be at most 90°. Use a bend for more.`), fixes: [fixTo('Knick', tr('Knick des Endes', 'Kink of the end'), Math.sign(tilt) * 90, (sp, x) => void (blk(sp).tilt = x), '°')] });
+          issues.push({ level: 'error', text: tr(`${what}: Der Knick darf höchstens 90° sein. Für mehr einen Bogen verwenden.`, `${what}: The kink may be at most 90°. Use a bend for more.`), fixes: [fixTo(tr('Knick', 'Kink'), tr('Knick des Endes', 'Kink of the end'), Math.sign(tilt) * 90, (sp, x) => void (blk(sp).tilt = x), '°')] });
           return;
         }
         if (Math.abs(offset) > L)
@@ -1734,10 +1734,10 @@ function planDevice(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   const a = dv.allowance;
   const isCircle = dv.section.shape === 'circle';
   checkSection(dv.section, tr('Gerät', 'Device'), issues, { label: dv.mode === 'over' ? tr('Form des Stutzens', 'Shape of the port') : tr('Form der Öffnung', 'Shape of the opening'), get: (sp) => sp.b.device.section, front: true });
-  const depthFix = (v: number) => [fixTo('Tiefe', 'Steckweg', v, (sp, x) => void (sp.b.device.length = x))];
+  const depthFix = (v: number) => [fixTo(tr('Tiefe', 'Depth'), tr('Steckweg', 'Insertion depth'), v, (sp, x) => void (sp.b.device.length = x))];
   if (!(dv.length >= 5)) issues.push({ level: 'error', text: tr('Gerät: Die Tiefe muss mindestens 5 mm sein.', 'Device: The depth must be at least 5 mm.'), fixes: depthFix(5) });
   else if (dv.length < 10) issues.push({ level: 'warn', text: tr(`Gerät: Unter 10 mm Tiefe hält der Adapter kaum ${dv.mode === 'over' ? 'auf dem Stutzen' : 'in der Öffnung'}. Ab 10 mm hält er besser.`, `Device: With less than 10 mm depth the adapter hardly holds ${dv.mode === 'over' ? 'on the port' : 'in the opening'}. From 10 mm it holds better.`), fixes: depthFix(10) });
-  if (!(a >= 0 && a <= 3)) issues.push({ level: 'error', text: tr('Gerät: Die Luft (Zugabe) muss zwischen 0 und 3 mm liegen.', 'Device: The play (allowance) must be between 0 and 3 mm.'), fixes: [fixTo('Luft (Zugabe)', tr('Zugabe für den Sitz', 'Allowance for the fit'), a > 3 ? 3 : 0, (sp, x) => void (sp.b.device.allowance = x))] });
+  if (!(a >= 0 && a <= 3)) issues.push({ level: 'error', text: tr('Gerät: Die Luft (Zugabe) muss zwischen 0 und 3 mm liegen.', 'Device: The play (allowance) must be between 0 and 3 mm.'), fixes: [fixTo(tr('Luft (Zugabe)', 'Play (allowance)'), tr('Zugabe für den Sitz', 'Allowance for the fit'), a > 3 ? 3 : 0, (sp, x) => void (sp.b.device.allowance = x))] });
   if (isCircle && Math.abs(dv.dDepth - dv.section.d) > 8) issues.push({ level: 'warn', text: tr('Gerät: Ø vorne und Ø in der Tiefe unterscheiden sich um mehr als 8 mm. Bitte die Messung prüfen.', 'Device: Ø at the front and Ø at depth differ by more than 8 mm. Please check the measurement.') });
   if (isCircle && dv.mode === 'over' && dv.dDepth < dv.section.d - 0.05)
     issues.push({ level: 'warn', text: tr('Gerät: Hinten ist der Stutzen dünner als vorne. Das ist ungewöhnlich, so ginge der Adapter nicht drauf. Bitte nachmessen.', 'Device: The port is thinner at the back than at the front. That is unusual; the adapter would not go on like this. Please measure again.') });
@@ -2066,7 +2066,7 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
   const clear = (v: Partial<DeviceEnd>) => !flangeGeom({ ...dv, ...v }, wall, false).errors.some((e) => e.kind === kind);
   const refill: Fix = { label: tr('Platte und Löcher neu vorschlagen', 'Suggest plate and holes again'), fields: [], set: (sp) => void Object.assign(D(sp), flangeDefaults(D(sp), sp.wall)) };
   const pair = (name: string, fields: [string, string], keys: [keyof DeviceEnd, keyof DeviceEnd], a: number, b: number): Fix => ({
-    label: `${name} auf ${fmtV(a)} × ${fmtV(b)} mm setzen`,
+    label: tr(`${name} auf ${fmtV(a)} × ${fmtV(b)} mm setzen`, `Set ${name.toLowerCase()} to ${fmtV(a)} × ${fmtV(b)} mm`),
     fields,
     set: (sp) => void Object.assign(D(sp), { [keys[0]]: a, [keys[1]]: b }),
   });
@@ -2074,21 +2074,21 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
   const out: (Fix | null)[] = [];
   switch (kind) {
     case 'thick':
-      out.push(fixTo('Dicke', tr('Dicke des Flanschs', 'Flange thickness'), dv.flangeT > 15 ? 15 : Math.max(3, m.minT), (sp, x) => void (D(sp).flangeT = x)));
+      out.push(fixTo(tr('Dicke', 'Thickness'), tr('Dicke des Flanschs', 'Flange thickness'), dv.flangeT > 15 ? 15 : Math.max(3, m.minT), (sp, x) => void (D(sp).flangeT = x)));
       break;
     case 'holeD':
-      out.push(fixTo('Loch-Ø', 'Loch-Durchmesser', dv.holeD > 10 ? 10 : 2, (sp, x) => void (D(sp).holeD = x)));
+      out.push(fixTo(tr('Loch-Ø', 'Hole Ø'), tr('Loch-Durchmesser', 'Hole diameter'), dv.holeD > 10 ? 10 : 2, (sp, x) => void (D(sp).holeD = x)));
       break;
     case 'rim':
-      out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), dv.flangeRim > 80 ? 80 : m.minRim, (sp, x) => void (D(sp).flangeRim = x)));
+      out.push(fixTo(tr('Rand', 'Rim'), tr('Rand des Flanschs', 'Flange rim'), dv.flangeRim > 80 ? 80 : m.minRim, (sp, x) => void (D(sp).flangeRim = x)));
       break;
     case 'plateMin':
-      if (rect) out.push(pair('Platte', [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.max(20, dv.plateW), Math.max(20, dv.plateH)));
-      else out.push(fixTo('Platten-Ø', tr('Durchmesser der Platte', 'Plate diameter'), 20, (sp, x) => void (D(sp).plateD = x)));
+      if (rect) out.push(pair(tr('Platte', 'Plate'), [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.max(20, dv.plateW), Math.max(20, dv.plateH)));
+      else out.push(fixTo(tr('Platten-Ø', 'Plate Ø'), tr('Durchmesser der Platte', 'Plate diameter'), 20, (sp, x) => void (D(sp).plateD = x)));
       break;
     case 'pitch':
     case 'circle':
-      out.push({ ...refill, fields: kind === 'pitch' ? [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')] : ['Lochkreis-Durchmesser'] });
+      out.push({ ...refill, fields: kind === 'pitch' ? [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')] : [tr('Lochkreis-Durchmesser', 'Bolt circle diameter')] });
       break;
     case 'count':
       if (rect) {
@@ -2098,7 +2098,7 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
       break;
     case 'none': {
       const r = searchUp((v) => clear({ flangeRim: v }), dv.flangeRim, 80);
-      if (r !== null) out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
+      if (r !== null) out.push(fixTo(tr('Rand', 'Rim'), tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
       break;
     }
     case 'small':
@@ -2109,15 +2109,15 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
         // Platte größer (zu klein, Rand), Lochkreis größer (Öffnung, zu dicht) bzw. kleiner (Rand), weniger Löcher (zu dicht)
         if (kind === 'small' || kind === 'edge') {
           const v = searchUp((x) => clear({ plateD: x }), dv.plateD, 600);
-          if (v !== null) out.push(fixTo('Platten-Ø', tr('Durchmesser der Platte', 'Plate diameter'), Math.ceil(v), (sp, x) => void (D(sp).plateD = x)));
+          if (v !== null) out.push(fixTo(tr('Platten-Ø', 'Plate Ø'), tr('Durchmesser der Platte', 'Plate diameter'), Math.ceil(v), (sp, x) => void (D(sp).plateD = x)));
         }
         if (kind === 'open' || kind === 'dense') {
           const v = searchUp((x) => clear({ holeCircle: x }), dv.holeCircle, 590);
-          if (v !== null) out.push(fixTo('Lochkreis-Ø', 'Lochkreis-Durchmesser', v, (sp, x) => void (D(sp).holeCircle = x)));
+          if (v !== null) out.push(fixTo(tr('Lochkreis-Ø', 'Bolt circle Ø'), tr('Lochkreis-Durchmesser', 'Bolt circle diameter'), v, (sp, x) => void (D(sp).holeCircle = x)));
         }
         if (kind === 'edge') {
           const k = searchDown((f) => !flangeGeom({ ...dv, holeCircle: dv.holeCircle * f }, wall, false).errors.length, 0.3);
-          if (k !== null) out.push(fixTo('Lochkreis-Ø', 'Lochkreis-Durchmesser', downHalf(dv.holeCircle * k), (sp, x) => void (D(sp).holeCircle = x)));
+          if (k !== null) out.push(fixTo(tr('Lochkreis-Ø', 'Bolt circle Ø'), tr('Lochkreis-Durchmesser', 'Bolt circle diameter'), downHalf(dv.holeCircle * k), (sp, x) => void (D(sp).holeCircle = x)));
         }
         if (kind === 'dense') {
           for (let n = Math.round(dv.holeN) - 1; n >= 2; n--)
@@ -2129,15 +2129,15 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
       } else if (rect) {
         if (kind === 'small' || kind === 'edge') {
           const k = searchUp((f) => clear({ plateW: dv.plateW * f, plateH: dv.plateH * f }), 1, 6);
-          if (k !== null) out.push(pair('Platte', [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.ceil(dv.plateW * k), Math.ceil(dv.plateH * k)));
+          if (k !== null) out.push(pair(tr('Platte', 'Plate'), [tr('Breite der Platte', 'Plate width'), tr('Höhe der Platte', 'Plate height')], ['plateW', 'plateH'], Math.ceil(dv.plateW * k), Math.ceil(dv.plateH * k)));
         }
         if (kind === 'open') {
           const k = searchUp((f) => clear({ holeX: dv.holeX * f, holeY: dv.holeY * f }), 1, 6);
-          if (k !== null) out.push(pair('Lochabstand', [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], upHalf(dv.holeX * k), upHalf(dv.holeY * k)));
+          if (k !== null) out.push(pair(tr('Lochabstand', 'Hole spacing'), [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], upHalf(dv.holeX * k), upHalf(dv.holeY * k)));
         }
         if (kind === 'edge') {
           const k = searchDown((f) => !flangeGeom({ ...dv, holeX: dv.holeX * f, holeY: dv.holeY * f }, wall, false).errors.length, 0.3);
-          if (k !== null) out.push(pair('Lochabstand', [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], downHalf(dv.holeX * k), downHalf(dv.holeY * k)));
+          if (k !== null) out.push(pair(tr('Lochabstand', 'Hole spacing'), [tr('Lochabstand waagerecht', 'Hole spacing horizontal'), tr('Lochabstand senkrecht', 'Hole spacing vertical')], ['holeX', 'holeY'], downHalf(dv.holeX * k), downHalf(dv.holeY * k)));
         }
         if (kind === 'dense') {
           let nx = Math.round(dv.holeNX), ny = Math.round(dv.holeNY);
@@ -2150,10 +2150,10 @@ function flangeFixes(kind: FlangeError['kind'], dv: DeviceEnd, wall: number, m: 
       } else if (tri) {
         // Dreieck: Ecken und Löcher liegen auf dem Lochkreis, größer schafft Platz zur Öffnung und eine größere Platte
         const v = searchUp((x) => clear({ triCircle: x }), dv.triCircle, 590);
-        if (v !== null) out.push(fixTo('Lochkreis-Ø', 'Lochkreis-Durchmesser', v, (sp, x) => void (D(sp).triCircle = x)));
+        if (v !== null) out.push(fixTo(tr('Lochkreis-Ø', 'Bolt circle Ø'), tr('Lochkreis-Durchmesser', 'Bolt circle diameter'), v, (sp, x) => void (D(sp).triCircle = x)));
       } else if (kind === 'open' || kind === 'edge' || kind === 'dense') {
         const r = searchUp((v) => clear({ flangeRim: v }), dv.flangeRim, 80);
-        if (r !== null) out.push(fixTo('Rand', tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
+        if (r !== null) out.push(fixTo(tr('Rand', 'Rim'), tr('Rand des Flanschs', 'Flange rim'), Math.ceil(r), (sp, x) => void (D(sp).flangeRim = x)));
       }
       // neu vorschlagen nur, wenn es sonst keinen Vorschlag gibt (der Link dazu steht ohnehin unter den Feldern)
       if (!auto(dv) && !out.length) out.push(refill);
@@ -2307,7 +2307,7 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
 
   let holes = dv.holes;
   if (holes && L < 12) {
-    issues.push({ level: 'warn', text: tr('Gerät: Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Ohne Löcher gebaut.', 'Device: The screw holes need at least 12 mm depth. Built without holes.'), fixes: [fixTo('Tiefe', 'Steckweg', 12, (sp, x) => void (sp.b.device.length = x))] });
+    issues.push({ level: 'warn', text: tr('Gerät: Für die Schraubenlöcher braucht es mindestens 12 mm Tiefe. Ohne Löcher gebaut.', 'Device: The screw holes need at least 12 mm depth. Built without holes.'), fixes: [fixTo(tr('Tiefe', 'Depth'), tr('Steckweg', 'Insertion depth'), 12, (sp, x) => void (sp.b.device.length = x))] });
     holes = false;
   }
   const slots = over && dv.slots && SLOT_SHAPES.has(front.shape);
@@ -2411,7 +2411,7 @@ function deviceExtras(spec: FreeSpec, fb: Frame, front: Section, back: Section, 
   let ribs: (() => Shape3D) | null = null;
   if (dv.ribs) {
     const x0 = 1, x1 = L - c - 2;
-    if (x1 - x0 < 4) issues.push({ level: 'warn', text: tr(`Gerät: Für Klemmrippen ist die Tiefe zu kurz, es braucht mindestens ${Math.ceil(7 + c)} mm. Ohne Rippen gebaut.`, `Device: The depth is too short for crush ribs; it needs at least ${Math.ceil(7 + c)} mm. Built without ribs.`), fixes: [fixTo('Tiefe', 'Steckweg', Math.ceil(7 + c), (sp, x) => void (sp.b.device.length = x))] });
+    if (x1 - x0 < 4) issues.push({ level: 'warn', text: tr(`Gerät: Für Klemmrippen ist die Tiefe zu kurz, es braucht mindestens ${Math.ceil(7 + c)} mm. Ohne Rippen gebaut.`, `Device: The depth is too short for crush ribs; it needs at least ${Math.ceil(7 + c)} mm. Built without ribs.`), fixes: [fixTo(tr('Tiefe', 'Depth'), tr('Steckweg', 'Insertion depth'), Math.ceil(7 + c), (sp, x) => void (sp.b.device.length = x))] });
     else {
       const n = Math.max(6, Math.min(24, Math.round(P / 10)));
       const arc = (f1: number, f2: number) => Math.min(Math.abs(f1 - f2), 1 - Math.abs(f1 - f2)) * P;
