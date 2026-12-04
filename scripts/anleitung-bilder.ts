@@ -267,7 +267,7 @@ const scenes: Scene[] = [
   {
     name: 'halter',
     run: async (pg) => {
-      await kind(pg, /Halter und Parkplätze/);
+      await kind(pg, /Docks und Halter/);
       await step(pg, 'Halter');
       await pg.getByRole('radio', { name: '2', exact: true }).click();
       await ready(pg);

@@ -11,7 +11,7 @@
 <h2>Passung</h2>
 <p class="lead">Die Standardwerte passen meistens. Ändern lohnt sich erst, wenn ein Testdruck nicht gut sitzt.</p>
 
-{#if app.kind.holder && !app.holderPark}
+{#if app.kind.holder && !app.holderDock}
 <p class="hint">Beim {app.holder.type === 'quiver' ? 'Düsenköcher' : 'Schlauchhaken'} gibt es keine Passung einzustellen. Weiter zum Download.</p>
 {:else if app.kind.magnet}
 {#if app.magnet.adapter}

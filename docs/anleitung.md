@@ -50,7 +50,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Halter und Parkplätze](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -375,20 +375,20 @@ Sitzt der Drehring eines [Schlauchadapters](#schlauch) nach dem Druck fest, hilf
 
 So geht's: Adapter aufstecken, den Block festhalten (z. B. im Schraubstock) und den Schlauchteil drehen, bis der Ring frei läuft.
 
-## Halter und Parkplätze {#halter}
+## Docks und Halter {#halter}
 
 Halter für die Wand, alle zum Anschrauben mit Senkkopfschrauben (Ø4 mm). Unter *Halter* wählst du die Art:
 
-![Halter in der Vorschau: Parkplatz mit zwei Kupplungen](anleitung/halter-vorschau.webp)
+![Halter in der Vorschau: Dock mit zwei Kupplungen](anleitung/halter-vorschau.webp)
 
 ![Einstellungen der Halter](anleitung/halter.webp){klein}
 
-- **Parkplatz für Stecker:** eine bis vier Kupplungen auf einer Wandplatte, hinten geschlossen. Schlauchenden und Düsen mit Stecker steckst du ein und drehst sie wie an einem Gerät, dann hängen sie fest. Darunter wählst du die Größe; Spiel und Materialstärke stellst du wie gewohnt in [Passung](#passung) ein.
-- **Parkplatz für Kupplungen:** dasselbe mit Steckern, Spitze vorne. Für Schlauchenden und Teile mit Kupplung.
+- **Dock für Stecker:** eine bis vier Kupplungen auf einer Wandplatte, hinten geschlossen. Schlauchenden und Düsen mit Stecker steckst du ein und drehst sie wie an einem Gerät, dann hängen sie fest. Darunter wählst du die Größe; Spiel und Materialstärke stellst du wie gewohnt in [Passung](#passung) ein.
+- **Dock für Kupplungen:** dasselbe mit Steckern, Spitze vorne. Für Schlauchenden und Teile mit Kupplung.
 - **Düsenköcher:** eine bis drei oben offene Röhren mit Wandplatte und seitlichen Laschen zum Anschrauben. Innen-Ø und Höhe stellst du ein; etwa halb so hoch wie die längste Düse reicht. Im Boden ist ein Loch, damit Staub durchfällt.
 - **Schlauchhaken:** für den aufgerollten Schlauch. Du gibst den Außendurchmesser des Schlauchs und die Zahl der Windungen an, daraus ergibt sich die Länge der Ablage. Vorne hält ein Rand den Schlauch.
 
-Gedruckt wird ohne Stützen: Die Parkplätze liegen mit der Wandplatte auf dem Druckbett, der Köcher steht auf dem Boden, der Haken liegt auf der Seite. So verlaufen die Schichten beim Haken entlang des Arms, und er bricht nicht an der Wand ab. Für den Haken mindestens 4 Wände und 30 % Füllung einstellen.
+Gedruckt wird ohne Stützen: Die Docks liegen mit der Wandplatte auf dem Druckbett, der Köcher steht auf dem Boden, der Haken liegt auf der Seite. So verlaufen die Schichten beim Haken entlang des Arms, und er bricht nicht an der Wand ab. Für den Haken mindestens 4 Wände und 30 % Füllung einstellen.
 
 ## Magnet-Schnellkupplung Ø100 {#magnet}
 

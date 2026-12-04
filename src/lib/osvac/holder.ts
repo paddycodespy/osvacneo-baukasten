@@ -1,13 +1,13 @@
 /**
- * Halter und Parkplätze für die Wand:
- * - Parkplatz für Stecker: Wandplatte mit einer oder mehreren Kupplungen (blind, unten geschlossen). Ein Schlauchende mit
+ * Docks und Halter für die Wand:
+ * - Dock für Stecker: Wandplatte mit einer oder mehreren Kupplungen (blind, unten geschlossen). Ein Schlauchende mit
  *   Stecker wird eingesteckt und verriegelt wie an einem Gerät.
- * - Parkplatz für Kupplungen: Wandplatte mit Steckern (Spitze vorne). Hält z. B. ein Schlauchende mit Kupplung.
+ * - Dock für Kupplungen: Wandplatte mit Steckern (Spitze vorne). Hält z. B. ein Schlauchende mit Kupplung.
  * - Düsenköcher: oben offene Röhren mit Ablaufloch im Boden, hinten eine Wandplatte.
  * - Schlauchhaken: Haken für den aufgerollten Schlauch, Ablage so lang wie mehrere Windungen, vorne ein Rand.
  *
  * Gedruckt:
- * - Parkplätze liegen mit der Wandplatte auf dem Bett (Rückseite = Wandseite), Kupplungen bzw. Stecker stehen darauf.
+ * - Docks liegen mit der Wandplatte auf dem Bett (Rückseite = Wandseite), Kupplungen bzw. Stecker stehen darauf.
  *   Senkungen oben, auf der Seite der Anschlüsse.
  * - Köcher stehen auf dem Boden, die Wandplatte steht hinten senkrecht (Seite −y), Schraublöcher waagerecht seitlich.
  * - Haken liegt auf der Seite: Profil in x (von der Wand weg) und y (nach oben), Breite in z. So liegen die Schichten in
@@ -20,7 +20,7 @@ export type HolderType = 'female' | 'male' | 'quiver' | 'hook';
 
 export interface HolderSpec {
   type: HolderType;
-  /** Parkplätze bzw. Röhren nebeneinander */
+  /** Docks bzw. Röhren nebeneinander */
   count: number;
   /** Köcher: Innen-Ø und Höhe der Röhre */
   quiverD: number;
@@ -43,8 +43,8 @@ export const HOLDER_LIMITS = {
 } as const;
 
 export const HOLDER_LABELS: Record<HolderType, string> = {
-  female: 'Parkplatz für Stecker',
-  male: 'Parkplatz für Kupplungen',
+  female: 'Dock für Stecker',
+  male: 'Dock für Kupplungen',
   quiver: 'Düsenköcher',
   hook: 'Schlauchhaken',
 };
@@ -67,10 +67,10 @@ function roundPlate(x0: number, x1: number, y0: number, y1: number, z0: number, 
   return box(x0, x1, y0, y1, z0, z1).fillet(r, (e) => e.inDirection('Z')) as Shape3D;
 }
 
-// ---------------------------------------------------------------- Parkplätze
+// ---------------------------------------------------------------- Docks
 
-/** Lage der Parkplätze (x) und der Schrauben auf der Platte; env = Außenradius eines Platzes mit Gegenstück */
-export function parkLayout(count: number, env: number) {
+/** Lage der Docks (x) und der Schrauben auf der Platte; env = Außenradius eines Docks mit Gegenstück */
+export function dockLayout(count: number, env: number) {
   const pitch = 2 * env + HOLD.gap;
   const xs = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * pitch);
   const half = (count - 1) * pitch / 2;
@@ -80,9 +80,9 @@ export function parkLayout(count: number, env: number) {
   return { xs, holes, X, Y, width: 2 * X, height: 2 * Y };
 }
 
-/** Wandplatte der Parkplätze: Oberseite bei zTop, Dicke HOLD.plate, Senklöcher von oben */
-export function parkPlate(count: number, env: number, zTop: number): Shape3D {
-  const L_ = parkLayout(count, env);
+/** Wandplatte der Docks: Oberseite bei zTop, Dicke HOLD.plate, Senklöcher von oben */
+export function dockPlate(count: number, env: number, zTop: number): Shape3D {
+  const L_ = dockLayout(count, env);
   let pl = roundPlate(-L_.X, L_.X, -L_.Y, L_.Y, zTop - HOLD.plate, zTop, 6);
   for (const [x, y] of L_.holes) pl = pl.cut(sinkHoleZ(x, y, zTop, HOLD.plate)) as Shape3D;
   return pl;
@@ -162,8 +162,8 @@ export function hook(s: HolderSpec): Shape3D {
 export function holderName(s: HolderSpec, size: number): { code: string; file: string; long: string } {
   const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
   const cnt = s.count > 1 ? ` x${s.count}` : '';
-  if (s.type === 'female') return { code: `Park F${f(size)}${cnt}`, file: `Parkplatz F${f(size)}${cnt}`, long: `${s.count} × Kupplung F${f(size)} auf Wandplatte, für Stecker M${f(size)}` };
-  if (s.type === 'male') return { code: `Park M${f(size)}${cnt}`, file: `Parkplatz M${f(size)}${cnt}`, long: `${s.count} × Stecker M${f(size)} auf Wandplatte, für Kupplungen F${f(size)}` };
+  if (s.type === 'female') return { code: `Dock F${f(size)}${cnt}`, file: `Dock F${f(size)}${cnt}`, long: `${s.count} × Kupplung F${f(size)} auf Wandplatte, für Stecker M${f(size)}` };
+  if (s.type === 'male') return { code: `Dock M${f(size)}${cnt}`, file: `Dock M${f(size)}${cnt}`, long: `${s.count} × Stecker M${f(size)} auf Wandplatte, für Kupplungen F${f(size)}` };
   if (s.type === 'quiver') return { code: `Köcher ${f(s.quiverD)}${cnt}`, file: `Duesenkoecher ${f(s.quiverD)}x${f(s.quiverH)}${cnt}`, long: `${s.count} × Röhre Ø${f(s.quiverD)} mm innen, ${f(s.quiverH)} mm hoch` };
   return { code: `Haken ${f(s.hoseOD)}`, file: `Schlauchhaken ${f(s.hoseOD)}x${s.coils}`, long: `für Schlauch Ø${f(s.hoseOD)} mm außen, ${s.coils} Windungen, ${f(s.hookW)} mm breit` };
 }

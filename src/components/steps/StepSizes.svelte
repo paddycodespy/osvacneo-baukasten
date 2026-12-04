@@ -115,7 +115,7 @@
   {/if}
   {#if h.type !== 'hook'}
     {@const lim = HOLDER_LIMITS.count[h.type]}
-    <Field label={h.type === 'quiver' ? 'Röhren nebeneinander' : 'Plätze nebeneinander'}>
+    <Field label={h.type === 'quiver' ? 'Röhren nebeneinander' : 'Docks nebeneinander'}>
       <div class="seg" role="radiogroup" aria-label="Anzahl">
         {#each Array.from({ length: lim[1] - lim[0] + 1 }, (_, i) => lim[0] + i) as c}
           <button role="radio" aria-checked={h.count === c} class:sel={h.count === c} onclick={() => (app.holder.count = c)}>{c}</button>
@@ -124,7 +124,7 @@
     </Field>
   {/if}
   <p class="hint">{app.holderSize}.</p>
-  {#if !app.holderPark}
+  {#if !app.holderDock}
     <ResetLink show={!app.holderIsDefault} label="Maße auf Standard zurücksetzen" onclick={() => app.resetHolder()} />
   {/if}
 {:else if app.kind.helper}

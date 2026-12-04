@@ -43,7 +43,7 @@ export interface AdapterKind {
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
   magnetOsvac?: boolean;
-  /** Halter und Parkplätze für die Wand (eigenes Formular in „Größen“) */
+  /** Docks und Halter für die Wand (eigenes Formular in „Halter“) */
   holder?: boolean;
   fileName: (p: OsvacParams, o?: asm.BuildOptions) => string;
 }
@@ -262,8 +262,8 @@ export const KINDS: AdapterKind[] = [
     id: 'HOLDER',
     group: 'accessory',
     code: 'Halter',
-    title: 'Halter und Parkplätze',
-    description: 'Für die Wand: Parkplätze für Schlauchenden und Düsen (Kupplung oder Stecker auf einer Platte), Düsenköcher und Schlauchhaken.',
+    title: 'Docks und Halter',
+    description: 'Für die Wand: Docks für Schlauchenden und Düsen (Kupplung oder Stecker auf einer Platte), Düsenköcher und Schlauchhaken.',
     ends: { top: 'holder', bottom: null },
     diameters: [],
     holder: true,

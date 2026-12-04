@@ -20,7 +20,7 @@ import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
-import { DEFAULT_HOLDER, parkLayout, parkPlate, quiver, quiverLayout, hook, type HolderSpec } from './holder';
+import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, type HolderSpec } from './holder';
 import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
 
 export interface Body {
@@ -83,7 +83,7 @@ export interface BuildOptions {
   sealRing?: SealRingSpec;
   /** Probestücke zum Einstellen der Passung (eigener Download im Schritt Download) */
   probe?: ProbeSpec;
-  /** Halter und Parkplätze */
+  /** Docks und Halter */
   holder?: HolderSpec;
 }
 
@@ -681,10 +681,10 @@ function hosePortParts(pq: OsvacParams, hand: 'left' | 'right', zTop: number, o:
   ];
 }
 
-// ---------------------------------------------------------------- Halter und Parkplätze
+// ---------------------------------------------------------------- Docks und Halter
 
 /**
- * Halter für die Wand. Parkplätze: Wandplatte auf dem Bett, darauf Kupplungen (für Stecker) bzw. Stecker mit der Spitze
+ * Halter für die Wand. Docks: Wandplatte auf dem Bett, darauf Kupplungen (für Stecker) bzw. Stecker mit der Spitze
  * oben (für Kupplungen), unten geschlossen; Größe, Spiel und Materialstärke wie eingestellt. Köcher und Haken: eigene
  * Formen (holder.ts), ohne Anschluss von osVAC neo.
  */
@@ -701,9 +701,9 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const fem = s.type === 'female';
   const d = fem ? p.femaleDiameterInner : p.maleDiameterInner;
   const env = portEnvelope(W, fem ? 'F' : 'M', d);
-  const lay = parkLayout(s.count, env);
+  const lay = dockLayout(s.count, env);
   const h = fem ? p.femaleHeight : p.maleHeight;
-  const out: Part[] = [part('Wandplatte', 0.5, { kind: 'parkPlate', env, n: s.count, z: -h }, () => parkPlate(s.count, env, -h))];
+  const out: Part[] = [part('Wandplatte', 0.5, { kind: 'dockPlate', env, n: s.count, z: -h }, () => dockPlate(s.count, env, -h))];
   lay.xs.forEach((x, i) => {
     const tag = s.count > 1 ? ` ${i + 1}` : '';
     const mv = (q: Part): Part => (x ? { ...q, name: `${q.name}${tag}`, key: JSON.stringify([JSON.parse(q.key), x]), make: () => q.make().translate([x, 0, 0]) as Shape3D } : { ...q, name: `${q.name}${tag}` });

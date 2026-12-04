@@ -95,9 +95,9 @@ const others: [string, string, object, RegExp, object?][] = [
   ['magnet-osvac-F32-kappe', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-F32-M25-kappen', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 25, cap: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-M36-M36', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'M', d: 36, cap: true }, { t: 'M', d: 36, cap: false }] } as MagnetSpec }, /^$/],
-  // Halter und Parkplätze
-  ['halter-park-F32x2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'female', count: 2 } }, /^$/],
-  ['halter-park-M25x3-W9', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'male', count: 3 } }, /^$/, { maleDiameterInner: 25, generalMaterialWidth: 9 }],
+  // Docks und Halter
+  ['halter-dock-F32x2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'female', count: 2 } }, /^$/],
+  ['halter-dock-M25x3-W9', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'male', count: 3 } }, /^$/, { maleDiameterInner: 25, generalMaterialWidth: 9 }],
   ['halter-koecher-2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'quiver', count: 2 } }, /^$/],
   ['halter-haken', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'hook' } }, /^$/],
   // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Muffe am Stutzen

@@ -564,15 +564,15 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.stage-head .code').innerText()).includes('F32'), 'Stecker-Halter fehlt in der Kopfzeile');
   });
 
-  await test('Halter und Parkplätze: Arten, Anzahl, Kopfzeile, Hinweise', pg, async () => {
+  await test('Docks und Halter: Arten, Anzahl, Kopfzeile, Hinweise', pg, async () => {
     await step(pg, 'Verbindung');
-    await pg.getByRole('radio', { name: /Halter und Parkplätze/ }).click();
+    await pg.getByRole('radio', { name: /Docks und Halter/ }).click();
     await step(pg, 'Halter');
     expect((await pg.locator('fieldset.dia').count()) === 1, 'Größe der Kupplung fehlt');
     await pg.getByRole('radio', { name: '3', exact: true }).click();
     await ready(pg);
-    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'Park F32 x3', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
-    await pg.getByRole('radio', { name: 'Parkplatz für Kupplungen' }).click();
+    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'Dock F32 x3', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
+    await pg.getByRole('radio', { name: 'Dock für Kupplungen' }).click();
     await ready(pg);
     expect((await pg.locator('fieldset.dia').innerText()).includes('Stecker'), 'Größe des Steckers fehlt');
     await pg.getByRole('radio', { name: 'Düsenköcher' }).click();
@@ -589,7 +589,7 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.tips').innerText()).includes('liegt auf der Seite'), 'Druckhinweis zum Haken fehlt');
     expect(!(await pg.locator('details.probe').count()), 'Probestück beim Haken angeboten');
     await step(pg, 'Halter');
-    await pg.getByRole('radio', { name: 'Parkplatz für Stecker' }).click();
+    await pg.getByRole('radio', { name: 'Dock für Stecker' }).click();
     await pg.getByRole('radio', { name: '1', exact: true }).click();
     await ready(pg);
   });

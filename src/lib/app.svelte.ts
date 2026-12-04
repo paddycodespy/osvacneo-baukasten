@@ -7,7 +7,7 @@ import { exportFile, exportPlate, makeBuild, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
 import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
 import { probeKey, type ProbeRef } from './osvac/probe';
-import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, parkLayout, type HolderSpec, type HolderType } from './osvac/holder';
+import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, type HolderSpec, type HolderType } from './osvac/holder';
 import { DEFAULT_INPUT, deriveParams, type OsvacInput } from './osvac/params';
 import type { ExportFormat } from './worker/protocol';
 import { SEAL_RING, type SealGroove } from './osvac/seal';
@@ -161,10 +161,10 @@ class AppState {
     if (this.helper[k] && !this.helper[o]) return;
     this.helper[k] = !this.helper[k];
   }
-  /** Halter und Parkplätze */
+  /** Docks und Halter */
   holder = $state<HolderSpec>({ ...DEFAULT_HOLDER });
-  /** Parkplatz (Kupplung oder Stecker auf Wandplatte): Größe und Passung zählen */
-  holderPark = $derived(this.holder.type === 'female' || this.holder.type === 'male');
+  /** Dock (Kupplung oder Stecker auf Wandplatte): Größe und Passung zählen */
+  holderDock = $derived(this.holder.type === 'female' || this.holder.type === 'male');
   setHolderType(t: HolderType) {
     this.holder.type = t;
     const lim = HOLDER_LIMITS.count[t];
@@ -186,7 +186,7 @@ class AppState {
       return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Platte ${fmt(h.plateH, 0)} mm hoch`;
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
-    const L = parkLayout(s.count, d / 2 + W + 1.5);
+    const L = dockLayout(s.count, d / 2 + W + 1.5);
     return `Wandplatte ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} Schrauben`;
   });
   /** Magnet-Schnellkupplung Ø100 */
@@ -337,7 +337,7 @@ class AppState {
       if (this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`Platte ${fmt(this.gate.plateGap, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
-    if (this.kind.holder && !this.holderPark) return this.baseName;
+    if (this.kind.holder && !this.holderDock) return this.baseName;
     if (this.kind.magnet) {
       if (this.magnet.pipeGap !== DEFAULT_MAGNET.pipeGap && this.magnet.adapter) extra.push(`Stutzen ${fmt(this.magnet.pipeGap, 2)}`);
       if (this.magnet.fitGap !== DEFAULT_MAGNET.fitGap && this.magnet.coupling) extra.push(`Bund ${fmt(this.magnet.fitGap, 2)}`);
@@ -457,7 +457,7 @@ class AppState {
       if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`);
       return w;
     }
-    if (this.kind.holder && !this.holderPark) return w;
+    if (this.kind.holder && !this.holderDock) return w;
     if (this.kind.magnet) {
       if (this.magnet.adapter && this.magnet.coupling && this.dims && this.dims.width > 220)
         sizes('Beide Teile zusammen brauchen ein großes Druckbett. Passt es nicht, in „Teile“ nur eines wählen und nacheinander drucken.');
@@ -609,7 +609,7 @@ class AppState {
   );
 
   /** Druckhinweise je Adaptertyp (die Dateien sind schon so ausgerichtet wie in der Vorschau) */
-  /** Druckhinweise für Halter und Parkplätze */
+  /** Druckhinweise für Docks und Halter */
   holderTips = $derived.by(() => {
     const s = this.holder;
     if (s.type === 'quiver')
@@ -626,7 +626,7 @@ class AppState {
     return [
       `${park} auf der Wandplatte, die Platte liegt auf dem Druckbett. Löcher für Senkkopfschrauben (Ø4 mm), die Senkung auf der Seite der Anschlüsse.`,
       s.type === 'female'
-        ? 'Schlauchenden und Düsen mit Stecker einstecken und drehen wie an einem Gerät, dann hängen sie fest. Der Parkplatz ist hinten geschlossen.'
+        ? 'Schlauchenden und Düsen mit Stecker einstecken und drehen wie an einem Gerät, dann hängen sie fest. Das Dock ist hinten geschlossen.'
         : 'Teile mit Kupplung aufstecken und drehen, dann hängen sie fest. Der Stecker ist hinten geschlossen.',
     ];
   });
