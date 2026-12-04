@@ -9,7 +9,7 @@
 </script>
 
 <svg class="bfig" viewBox="0 0 280 104" role="img" aria-label={t(
-  `Skizze: ${type === 'straight' ? 'Länge der Geraden' : type === 'bend' ? 'Winkel und Radius des Bogens' : type === 'transition' ? 'Länge, {t('Versatz', 'Offset')} und {t('Knick', 'Kink')} des Übergangs' : type === 'branch' ? 'Winkel, Durchmesser und {t('Länge', 'Length')} des Abzweigs' : type === 'gate' ? 'Länge des Schiebers und Schieberplatte' : type === 'bleed' ? 'Länge des Nebenluft-Reglers mit Drehring' : 'Absatz mit 45°-Schräge'}`,
+  `Skizze: ${type === 'straight' ? 'Länge der Geraden' : type === 'bend' ? 'Winkel und Radius des Bogens' : type === 'transition' ? 'Länge, Versatz und Knick des Übergangs' : type === 'branch' ? 'Winkel, Durchmesser und Länge des Abzweigs' : type === 'gate' ? 'Länge des Schiebers und Schieberplatte' : type === 'bleed' ? 'Länge des Nebenluft-Reglers mit Drehring' : 'Absatz mit 45°-Schräge'}`,
   `Sketch: ${type === 'straight' ? 'length of the straight' : type === 'bend' ? 'angle and radius of the bend' : type === 'transition' ? 'length, offset and kink of the transition' : type === 'branch' ? 'angle, diameter and length of the branch' : type === 'gate' ? 'length of the blast gate and gate plate' : type === 'bleed' ? 'length of the air bleed valve with swivel ring' : 'step with 45° slope'}`,
 )}>
   {#if type === 'straight'}
