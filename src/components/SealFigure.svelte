@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   /**
    * Schnitt durch die Dichtnut unten in der Kupplung, maßstäblich (rechte Wandhälfte, Achse links):
    * Boden, Rundung R1,95 als Hinterschneidung, Bohrung darüber, Steckerspitze gestrichelt (eingedreht, Nasen oben in der Nut: so steht sie mit Dichtung),
@@ -32,7 +33,7 @@
   const XL = 6.0; // Ende der Hinweislinien
 </script>
 
-<svg class="sfig" viewBox="0 0 248 182" role="img" aria-label="Skizze Dichtnut: Schnitt durch die Kupplung unten, links die Mitte, mit Steckerspitze und Rundschnur">
+<svg class="sfig" viewBox="0 0 248 182" role="img" aria-label={t('Skizze Dichtnut: Schnitt durch die Kupplung unten, links die Mitte, mit Steckerspitze und Rundschnur', 'Seal groove sketch: section through the bottom of the coupling, centre on the left, with plug tip and O-ring cord')}>
   <!-- Wand der Kupplung mit Boden und Nut -->
   <path d={g.wall} class="part" />
   {#if g.ringPath}
@@ -59,7 +60,7 @@
   <text x={X(-1.55)} y={Y(g.t / 2) + 4} class="lt">E</text>
   <!-- Richtung zur Mitte der Kupplung (Achse liegt weit links) -->
   <path d="M{X(-2.7)} {Y(6.0)} h24 M{X(-2.7)} {Y(6.0)} l5 -3.5 M{X(-2.7)} {Y(6.0)} l5 3.5" class="axis" />
-  <text x={X(-2.7)} y={Y(6.0) + 16} class="mute">Mitte</text>
+  <text x={X(-2.7)} y={Y(6.0) + 16} class="mute">{t('Mitte', 'Centre')}</text>
 </svg>
 
 <style>

@@ -135,7 +135,7 @@ async function saveStored(key: string, e: Entry) {
 
 function partSpec(r: PartRef): Part {
   const kind = kindById(r.kind);
-  if (!kind.parts) throw new UserError(`Adaptertyp ${kind.code} ist noch nicht verfügbar.`);
+  if (!kind.parts) throw new UserError(t(`Adaptertyp ${kind.code} ist noch nicht verfügbar.`, `Adapter type ${kind.code} is not available yet.`));
   const parts = kind.parts(deriveParams(r.input), r.options);
   const q = parts[r.index];
   if (!q) throw new Error('Unbekannter Körper');

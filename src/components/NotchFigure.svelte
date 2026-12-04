@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   /**
    * Querschnitt des Stutzens mit der Aussparung (rot), Klick setzt die Lage.
    * Winkel wie in der Geometrie: 0° = rechts (+u), 90° = oben (+v).
@@ -44,7 +45,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<svg class="notch-fig" viewBox="0 0 {W} {H}" role="img" aria-label="Lage der Aussparung am Querschnitt" onclick={pick}>
+<svg class="notch-fig" viewBox="0 0 {W} {H}" role="img" aria-label={t('Lage der Aussparung am Querschnitt', 'Position of the notch on the cross-section')} onclick={pick}>
   <path d={outline} class="nf-shape" />
   {#each cut as d}<path {d} class="nf-cut" />{/each}
 </svg>

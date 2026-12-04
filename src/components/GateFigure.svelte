@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   /**
    * Seitenansicht Schieber einzeln an der Wand: Rohr steckt oben und unten in den Muffen, Unter- und Oberteil sind verschraubt, die Platte gleitet in der Fuge.
    * In der Zeichnung nur Buchstaben an freien Stellen, die Bedeutung steht rechts daneben.
@@ -6,7 +7,7 @@
   let { mount = true }: { mount?: boolean } = $props();
 </script>
 
-<svg class="gfig" viewBox="0 0 300 176" role="img" aria-label="Skizze Schieber: Rohr außen, Tiefe der Muffen{mount ? ', Abstand Wand bis Rohrmitte' : ''}">
+<svg class="gfig" viewBox="0 0 300 176" role="img" aria-label={t(`Skizze Schieber: Rohr außen, Tiefe der Muffen${mount ? ', Abstand Wand bis Rohrmitte' : ''}`, `Blast gate sketch: pipe outside, sleeve depth${mount ? ', distance from wall to pipe axis' : ''}`)}>
   {#if mount}
     <!-- Wand und Wandplatte mit Steg -->
     <rect x="6" y="8" width="14" height="160" class="wall" />
@@ -34,13 +35,13 @@
     <text x="40" y="150" class="lt">A</text>
   {/if}
   <text x="168" y="40" class="key">D</text>
-  <text x="184" y="40" class="mute">Rohr außen</text>
+  <text x="184" y="40" class="mute">{t('Rohr außen', 'Pipe outside')}</text>
   <text x="168" y="62" class="key">T</text>
-  <text x="184" y="62" class="mute">Tiefe der Muffen</text>
+  <text x="184" y="62" class="mute">{t('Tiefe der Muffen', 'Sleeve depth')}</text>
   {#if mount}
     <text x="168" y="84" class="key">A</text>
-    <text x="184" y="84" class="mute">Wand bis</text>
-    <text x="184" y="98" class="mute">Rohrmitte</text>
+    <text x="184" y="84" class="mute">{t('Wand bis', 'Wall to')}</text>
+    <text x="184" y="98" class="mute">{t('Rohrmitte', 'pipe axis')}</text>
   {/if}
 </svg>
 

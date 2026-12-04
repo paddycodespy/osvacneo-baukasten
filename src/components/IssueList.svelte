@@ -3,7 +3,7 @@
   import type { Fix, Issue } from '../lib/osvac/freeform';
   let { list, apply }: { list: Issue[]; apply: (fx: Fix) => void } = $props();
   /** Vorsatz weglassen, die Karte zeigt ohnehin, worum es geht */
-  const strip = (t: string) => t.replace(/^[^:]*\(Baustein \d+\): /, '').replace(/^(Gerät|Ende B|Ende C): /, '');
+  const strip = (s: string) => s.replace(/^[^:]*\((Baustein|block) \d+\): /, '').replace(/^(Gerät|Ende B|Ende C|Device|End B|End C): /, '');
 </script>
 
 {#if list.length}
