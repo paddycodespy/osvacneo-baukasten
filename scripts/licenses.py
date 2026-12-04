@@ -1,5 +1,6 @@
 """Erzeugt die Lizenzübersicht der eingebundenen Bausteine:
   public/lizenzen.html            (in der App verlinkt, UTF-8)
+  public/licenses.html            (dieselbe Seite auf Englisch, in der englischen Oberfläche verlinkt)
   public/THIRD_PARTY_LICENSES.txt (Textfassung, UTF-8 mit BOM, damit Browser und Editoren die Umlaute richtig zeigen)
 Die Rust-Bausteine des Programms stehen in public/lizenzen-programm.txt (scripts/licenses-rust.py); hier wird nur
 deren Übersicht übernommen und die Datei verlinkt.
@@ -22,15 +23,19 @@ def poppins_text(t):
 items = []
 for title, name, lic, note in [
     ('OpenCascade Technology', 'replicad-opencascadejs', 'LICENSE',
-     'CAD-Kern, als WebAssembly über replicad-opencascadejs. Unverändert als eigene Datei eingebunden und austauschbar. '
-     'Quellcode: https://github.com/Open-Cascade-SAS/OCCT und https://github.com/sgenoud/replicad'),
+     ('CAD-Kern, als WebAssembly über replicad-opencascadejs. Unverändert als eigene Datei eingebunden und austauschbar. '
+      'Quellcode: https://github.com/Open-Cascade-SAS/OCCT und https://github.com/sgenoud/replicad',
+      'CAD kernel, as WebAssembly via replicad-opencascadejs. Included unmodified as a separate, replaceable file. '
+      'Source code: https://github.com/Open-Cascade-SAS/OCCT and https://github.com/sgenoud/replicad')),
     ('replicad', 'replicad', 'LICENSE', 'https://github.com/sgenoud/replicad'),
     ('three.js', 'three', 'LICENSE', 'https://threejs.org'),
     ('Svelte', 'svelte', 'LICENSE.md', 'https://svelte.dev'),
     ('fflate', 'fflate', 'LICENSE', 'https://github.com/101arrowz/fflate'),
-    ('Manifold', 'manifold-3d', 'LICENSE', 'Vereinigt die Netze für die Filamentschätzung. https://github.com/elalish/manifold'),
-    ('Poppins', '@fontsource/poppins', 'LICENSE', 'Schrift der Oberfläche. https://fonts.google.com/specimen/Poppins'),
+    ('Manifold', 'manifold-3d', 'LICENSE', ('Vereinigt die Netze für die Filamentschätzung. https://github.com/elalish/manifold', 'Merges the meshes for the filament estimate. https://github.com/elalish/manifold')),
+    ('Poppins', '@fontsource/poppins', 'LICENSE', ('Schrift der Oberfläche. https://fonts.google.com/specimen/Poppins', 'Font of the user interface. https://fonts.google.com/specimen/Poppins')),
 ]:
+    if isinstance(note, str):
+        note = (note, note)  # nur ein Link: gleich in beiden Sprachen
     ver, spdx, text = pkg(name, lic)
     if name == '@fontsource/poppins':
         text = poppins_text(text)
@@ -61,10 +66,11 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE."""
 _cm = json.loads((nm / 'clipper-lib/package.json').read_text(encoding='utf-8'))
 items.append(('Clipper', f"clipper-lib {_cm.get('version', '')}", 'BSL-1.0',
-              'Versatz von Konturen (eigene Kontur in der Freiform). Copyright Angus Johnson 2010-2017, JavaScript-Fassung Timo. http://www.angusj.com',
+              ('Versatz von Konturen (eigene Kontur in der Freiform). Copyright Angus Johnson 2010-2017, JavaScript-Fassung Timo. http://www.angusj.com',
+               'Offsetting contours (custom contour in the freeform). Copyright Angus Johnson 2010-2017, JavaScript version Timo. http://www.angusj.com'),
               'Copyright (c) Angus Johnson 2010-2017\n\n' + BSL))
 items.append(('Liberation Sans Regular', 'public/fonts/LiberationSans-Regular.ttf', 'OFL-1.1',
-              'Schrift der Beschriftung auf den Adaptern. https://github.com/liberationfonts',
+              ('Schrift der Beschriftung auf den Adaptern. https://github.com/liberationfonts', 'Font of the lettering on the adapters. https://github.com/liberationfonts'),
               (root / 'public/fonts/LICENSE-LiberationSans.txt').read_text(encoding='utf-8').strip()))
 
 # Programm (Tauri): Übersicht aus lizenzen-programm.txt, die vollständigen Texte stehen dort
@@ -72,12 +78,17 @@ _rust = (root / 'public/lizenzen-programm.txt').read_text(encoding='utf-8-sig')
 _ov = _rust.split('<<ÜBERSICHT\n', 1)[1].split('\nÜBERSICHT>>', 1)[0].strip('\n')
 RUST_TITLE = 'Programm für Windows, macOS und Linux (Tauri und Rust-Bausteine)'
 items.append((RUST_TITLE, _ov.split('\n', 1)[0] + ' (Rust), NSIS, AppImage-Laufzeit', 'überwiegend MIT bzw. Apache-2.0',
-              'Nur im installierten Programm enthalten, nicht in der Browser-Fassung. Alle Lizenztexte unten zum Aufklappen und in lizenzen-programm.txt. '
-              'https://tauri.app',
+              ('Nur im installierten Programm enthalten, nicht in der Browser-Fassung. Alle Lizenztexte unten zum Aufklappen und in lizenzen-programm.txt. '
+               'https://tauri.app',
+               'Only included in the installed program, not in the browser version. All licence texts can be expanded below and are in lizenzen-programm.txt. '
+               'https://tauri.app'),
               _ov.split('\n', 1)[1].strip('\n')))
 # Auf der HTML-Seite aufklappbar (kein Link: im Programmfenster gäbe es keinen Weg zurück)
 FULL = {RUST_TITLE: _rust.split('ÜBERSICHT>>', 1)[1].strip('\n')}
 
+INTRO_EN = ('The osVAC neo Kit is based on osVAC neo by Ludo Kerz, originally created at Hobbyhimmel Stuttgart, '
+            'and like it is licensed under CC BY-NC-SA 4.0 (see LICENSE.txt). Recreated and modified for the kit: sizes, clearances and ports can be set freely. '
+            'The following third-party components are included and are licensed under their own licences.')
 intro = ('Der osVAC neo Baukasten basiert auf osVAC neo von Ludo Kerz, ursprünglich entstanden im Hobbyhimmel Stuttgart, '
          'und steht wie dieses unter CC BY-NC-SA 4.0 (siehe LICENSE.txt). Für den Baukasten nachgebaut und verändert: Maße, Spaltmaße und Stutzen sind frei einstellbar. Die folgenden Bausteine Dritter sind eingebunden '
          'und stehen unter ihren eigenen Lizenzen.')
@@ -85,7 +96,7 @@ intro = ('Der osVAC neo Baukasten basiert auf osVAC neo von Ludo Kerz, ursprüng
 # Textfassung
 out = ['Bausteine Dritter im osVAC neo Baukasten und ihre Lizenzen', '=' * 58, '', intro, '']
 for title, p, spdx, note, text in items:
-    out += ['-' * 62, title, f'Paket: {p}', f'Lizenz: {spdx}', note, '-' * 62, '', text, '', '']
+    out += ['-' * 62, title, f'Paket: {p}', f'Lizenz: {spdx}', note[0], '-' * 62, '', text, '', '']
     if title == RUST_TITLE:
         out[-2:-2] = ['', '(Vollständige Lizenztexte: lizenzen-programm.txt)']
 (root / 'public/THIRD_PARTY_LICENSES.txt').write_text('\ufeff' + '\n'.join(out).rstrip() + '\n', encoding='utf-8')
@@ -101,19 +112,51 @@ for w, st in (('400', 'normal'), ('500', 'normal'), ('600', 'normal'), ('700', '
         shutil.copyfile(nm / '@fontsource/poppins/files' / fn, fdir / fn)
         faces += f"@font-face{{font-family:Poppins;font-style:{st};font-weight:{w};font-display:swap;src:url(./fonts/{fn}) format('woff2');unicode-range:{rng}}}\n"
 e = html.escape
-toc = ''.join(f'<li><a href="#l{i}">{e(t)}</a> <span>{e(s)}</span></li>' for i, (t, p, s, n, x) in enumerate(items))
-secs = ''.join(
-    f'<section id="l{i}"><h2>{e(t)}</h2><p class="meta">Paket: {e(p)} · Lizenz: {e(s)}<br>{e(n)}</p>'
-    + f'<pre>{e(x)}</pre>'
-    + (f'<details><summary>Alle Lizenztexte anzeigen</summary><pre class="full">{e(FULL[t])}</pre></details>' if t in FULL else '')
-    + '</section>'
-    for i, (t, p, s, n, x) in enumerate(items))
-page = f'''<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lizenzen – osVAC neo Baukasten</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+RUST_EN = [
+    (' – gilt für: ', ' – applies to: '), ('(aus: ', '(from: '),
+    ('Quellcode unverändert unter https://crates.io/crates/<Name> bzw. https://github.com/servo/stylo.',
+     'Unmodified source code at https://crates.io/crates/<Name> or https://github.com/servo/stylo.'),
+    ('Weitere Bestandteile der Installer', 'Other parts of the installers'),
+    ('Lizenz: zlib/libpng (einzelne Teile unter eigenen, ähnlich freien Lizenzen, siehe Link).',
+     'Licence: zlib/libpng (some parts under their own, similarly free licences, see link).'),
+    ('Copyright (C) NSIS Contributors (siehe ', 'Copyright (C) NSIS Contributors (see '),
+    ("""Linux-AppImage: AppImage-Laufzeit (MIT, https://github.com/AppImage/type2-runtime). Das AppImage enthält außerdem
+unveränderte Systembibliotheken aus Ubuntu 22.04 (u. a. GTK, WebKitGTK und deren Abhängigkeiten, überwiegend
+unter LGPL-2.1 oder neuer). Ihre Lizenztexte und der Quellcode stehen bei Ubuntu: https://packages.ubuntu.com/jammy
+bzw. https://launchpad.net/ubuntu/jammy. Das .deb-Paket nutzt stattdessen die Bibliotheken des Systems.""",
+     """Linux AppImage: AppImage runtime (MIT, https://github.com/AppImage/type2-runtime). The AppImage also contains
+unmodified system libraries from Ubuntu 22.04 (including GTK, WebKitGTK and their dependencies, mostly
+under LGPL-2.1 or later). Their licence texts and source code are available from Ubuntu: https://packages.ubuntu.com/jammy
+or https://launchpad.net/ubuntu/jammy. The .deb package uses the system's libraries instead."""),
+]
+def rust_en(x):
+    for a, b in RUST_EN:
+        x = x.replace(a, b)
+    return x
+TITLE_EN = {RUST_TITLE: 'Program for Windows, macOS and Linux (Tauri and Rust crates)'}
+
+def write_page(lang):
+    en = lang == 'en'
+    L = (lambda de, en_: en_) if en else (lambda de, en_: de)
+    tt = (lambda t: TITLE_EN.get(t, t)) if en else (lambda t: t)
+    tx = rust_en if en else (lambda x: x)
+    spdx_l = (lambda s: s.replace('überwiegend MIT bzw. Apache-2.0', 'mostly MIT or Apache-2.0')) if en else (lambda s: s)
+    pk = (lambda p: p.replace('AppImage-Laufzeit', 'AppImage runtime')) if en else (lambda p: p)
+    toc = ''.join(f'<li><a href="#l{i}">{e(tt(t))}</a> <span>{e(spdx_l(s))}</span></li>' for i, (t, p, s, n, x) in enumerate(items))
+    secs = ''.join(
+        f'<section id="l{i}"><h2>{e(tt(t))}</h2><p class="meta">{L("Paket", "Package")}: {e(pk(p))} · {L("Lizenz", "Licence")}: {e(spdx_l(s))}<br>{e(n[1] if en else n[0])}</p>'
+        + f'<pre>{e(tx(x))}</pre>'
+        + (f'<details><summary>{L("Alle Lizenztexte anzeigen", "Show all licence texts")}</summary><pre class="full">{e(tx(FULL[t]))}</pre></details>' if t in FULL else '')
+        + '</section>'
+        for i, (t, p, s, n, x) in enumerate(items))
+    page = f'''<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{L("Lizenzen – osVAC neo Baukasten", "Licences – osVAC neo Kit")}</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <style>
 {faces}body{{margin:0;font-family:Poppins,system-ui,sans-serif;color:#333;background:#f5f7f8;line-height:1.5}}
-header{{height:64px;display:flex;align-items:center;padding:0 36px;background:#333}}
+header{{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:#333}}
+.other-lang{{color:#fff;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:6px 14px}}
+.other-lang:hover{{color:#fff;border-color:#fff}}
 .wordmark{{margin:0;display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap}}
 .wm-logo{{display:block;width:34px;height:34px}} .wm-text{{display:flex;flex-direction:column;line-height:1}}
 .wm-os{{font-weight:700;font-size:13px;letter-spacing:-0.01em}}
@@ -134,11 +177,15 @@ html[data-theme=dark] body{{color:#e3e7ea;background:#14181b}} html[data-theme=d
 html[data-theme=dark] .lead{{color:#b4bec5}} html[data-theme=dark] a{{color:#62c1f4}} html[data-theme=dark] a:hover{{color:#ff5a4f}}
 html[data-theme=dark] ul,html[data-theme=dark] section{{background:#1d2226;border-color:#323a40}}
 html[data-theme=dark] li span,html[data-theme=dark] .meta{{color:#9aa5ad}} html[data-theme=dark] pre{{background:#14181b}}
+html[data-theme=dark] header .other-lang{{color:#fff}}
 </style>
 <script>try{{if(localStorage.getItem('osvacneo-theme')==='dark')document.documentElement.dataset.theme='dark'}}catch(e){{}}</script></head><body>
-<header><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">BAUKASTEN</span></span></p></header>
-<main><h1>Lizenzen</h1><p class="lead">{e(intro)} <a href="./LICENSE.txt">Lizenztext CC BY-NC-SA 4.0</a></p>
+<header><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{L("BAUKASTEN", "KIT")}</span></span></p><a class="other-lang" href="{L("./licenses.html", "./lizenzen.html")}" hreflang="{L("en", "de")}" lang="{L("en", "de")}">{L("English", "Deutsch")}</a></header>
+<main><h1>{L("Lizenzen", "Licences")}</h1><p class="lead">{e(INTRO_EN if en else intro)} <a href="./LICENSE.txt">{L("Lizenztext CC BY-NC-SA 4.0", "Licence text CC BY-NC-SA 4.0")}</a></p>
 <ul>{toc}</ul>{secs}</main></body></html>
 '''
-(root / 'public/lizenzen.html').write_text(page, encoding='utf-8')
+    (root / ('public/licenses.html' if en else 'public/lizenzen.html')).write_text(page, encoding='utf-8')
+
+write_page('de')
+write_page('en')
 print('geschrieben:', len(items), 'Bausteine')

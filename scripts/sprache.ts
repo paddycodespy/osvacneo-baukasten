@@ -185,6 +185,7 @@ await withPreview(4181, async (url, browser) => {
     await goStep(pg, (await tabs(pg).count()) - 1);
     const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.locator('.dl', { hasText: 'STL' }).click()]);
     const name = d.suggestedFilename();
+    expect((await pg.locator('a.lic-link').getAttribute('href'))?.includes('licenses.html'), 'Link zur englischen Lizenzseite fehlt');
     expect(name.endsWith('.stl') && !GERMAN.test(name) && !/Kupplung|Stecker|Schlauch|Drehring|Rohr/.test(name), 'Dateiname: ' + name);
   });
 

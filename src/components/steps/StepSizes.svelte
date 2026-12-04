@@ -134,7 +134,7 @@
   <p class="hint">{app.holderSize}.</p>
   <ResetLink show={!app.holderIsDefault} label={t('Maße auf Standard zurücksetzen', 'Reset sizes to default')} onclick={() => app.resetHolder()} />
 {:else if app.kind.helper}
-  <p class="lead">{t('Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern.', 'The release tool holds the coupling or plug of a hose adapter so you can turn the hose part firmly. The number is the inner diameter in millimetres.')} <HelpToggle id="helperLabel" /></p>
+  <p class="lead"><HelpToggle id="helperLabel" text={t('Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern.', 'The release tool holds the coupling or plug of a hose adapter so you can turn the hose part firmly. The number is the inner diameter in millimetres.')} /></p>
   <HelpText id="helperLabel" />
   <div class="checks helper-parts">
     <label><input type="checkbox" checked={app.helper.forF} disabled={app.helper.forF && !app.helper.forM} onchange={() => app.toggleHelper('forF')} /> {t('Für Kupplungen (FxxHyy): Block mit Stutzen', 'For couplings (FxxHyy): block with spigot')}</label>

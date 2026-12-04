@@ -353,7 +353,7 @@
     >
   </p>
   <p class="version">{t('Baukasten-Version', 'Kit version')} {__APP_VERSION__}</p>
-  <p class="lic"><a class="lic-link" href="./lizenzen.html" target="_blank" rel="noopener">{t('Verwendete Bausteine und ihre Lizenzen', 'Components used and their licences')}<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></a></p>
+  <p class="lic"><a class="lic-link" href={t('./lizenzen.html', './licenses.html')} target="_blank" rel="noopener">{t('Verwendete Bausteine und ihre Lizenzen', 'Components used and their licences')}<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></a></p>
 </div>
 
 <style>

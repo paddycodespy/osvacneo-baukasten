@@ -441,7 +441,10 @@ legend.field-label { width: 100%; }
 .refill-row { display: flex; align-items: center; gap: 8px; }
 .refill-row .help-btn { margin-top: 14px; }
 /* kleine Ausführung in der Beschriftungszeile der Stutzen-Felder */
-.field-label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 24px; }
+.field-label { display: block; min-height: 24px; line-height: 24px; }
+/* letztes Wort + „?“: bricht nie auseinander */
+.nw { white-space: nowrap; }
+.nw > .help-btn { margin-left: 2px; vertical-align: 1px; }
 .hint { margin: 6px 0 0; font-size: 14px; color: var(--slate-2); }
 .hint strong { color: var(--slate); font-weight: 600; }
 .pipe-sum { padding: 8px 14px 10px; background: var(--mist); border-radius: 8px; color: var(--slate); font-size: 14px; }

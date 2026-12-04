@@ -17,7 +17,7 @@
 {:else if app.kind.magnet}
 {#if app.magnet.adapter}
 <fieldset class="opt">
-  <legend class="field-label">{t('Spiel am Stutzen', 'Clearance at the port')} <HelpToggle id="magnetGap" /></legend>
+  <legend class="field-label"><HelpToggle id="magnetGap" text={t('Spiel am Stutzen', 'Clearance at the port')} /></legend>
   <div class="slider">
     <input type="range" min="0.1" max="1" step="0.05" bind:value={app.magnet.pipeGap} aria-describedby="mpipe-hint" />
     <output>{fmt(app.magnet.pipeGap, 2)} mm</output>
@@ -28,7 +28,7 @@
 {/if}
 {#if app.magnet.coupling}
 <fieldset class="opt">
-  <legend class="field-label">{t('Spiel am Zentrierbund', 'Clearance at the centring collar')} <HelpToggle id="magnetFit" /></legend>
+  <legend class="field-label"><HelpToggle id="magnetFit" text={t('Spiel am Zentrierbund', 'Clearance at the centring collar')} /></legend>
   <div class="slider">
     <input type="range" min="0.2" max="0.6" step="0.05" bind:value={app.magnet.fitGap} aria-describedby="mfit-hint" />
     <output>{fmt(app.magnet.fitGap, 2)} mm</output>
@@ -58,7 +58,7 @@
 {/if}
 {:else if app.kind.gate}
 <fieldset class="opt">
-  <legend class="field-label">{t('Spiel am Rohr', 'Clearance at the pipe')} <HelpToggle id="pipeGap" /></legend>
+  <legend class="field-label"><HelpToggle id="pipeGap" text={t('Spiel am Rohr', 'Clearance at the pipe')} /></legend>
   <div class="slider">
     <input type="range" min="0.1" max="1" step="0.05" bind:value={app.gate.pipeGap} aria-describedby="pipe-hint" />
     <output>{fmt(app.gate.pipeGap, 2)} mm</output>
@@ -67,7 +67,7 @@
   <p class="hint" id="pipe-hint">{t('Geht das Rohr schwer hinein: größer. Sitzt es zu locker: kleiner. Standard: 0,4 mm.', 'If the pipe is hard to push in: larger. If it is too loose: smaller. Default: 0.4 mm.')}</p>
 </fieldset>
 <fieldset class="opt">
-  <legend class="field-label">{t('Spiel der Platte', 'Clearance of the plate')} <HelpToggle id="plateGap" /></legend>
+  <legend class="field-label"><HelpToggle id="plateGap" text={t('Spiel der Platte', 'Clearance of the plate')} /></legend>
   <div class="slider">
     <input type="range" min="0.2" max="0.5" step="0.1" bind:value={app.gate.plateGap} aria-describedby="plate-hint" />
     <output>{fmt(app.gate.plateGap, 2)} mm</output>
@@ -77,7 +77,7 @@
 </fieldset>
 {:else}
 <fieldset class="opt">
-  <legend class="field-label">{t('Spiel zwischen Stecker und Kupplung', 'Clearance between plug and coupling')} <HelpToggle id="gap" /></legend>
+  <legend class="field-label"><HelpToggle id="gap" text={t('Spiel zwischen Stecker und Kupplung', 'Clearance between plug and coupling')} /></legend>
   <div class="slider">
     <input type="range" min="0.1" max="0.5" step="0.05" bind:value={app.input.maleFemaleGapSize} aria-describedby="gap-hint" />
     <output>{fmt(app.input.maleFemaleGapSize, 2)} mm</output>
@@ -88,7 +88,7 @@
 
 {#if app.hasSwivel}
   <fieldset class="opt">
-    <legend class="field-label">{t('Drehring', 'Swivel ring')} <HelpToggle id="swivelStyle" /></legend>
+    <legend class="field-label"><HelpToggle id="swivelStyle" text={t('Drehring', 'Swivel ring')} /></legend>
     <div class="seg" role="radiogroup" aria-label={t('Bauart des Drehrings', 'Swivel ring design')}>
       {#each [['original', t('Wie Original', 'As original')], ['print', t('Druckoptimiert', 'Print-optimised')]] as const as [v, label]}
         <button role="radio" aria-checked={app.swivelStyle === v} class:sel={app.swivelStyle === v} onclick={() => (app.swivelStyle = v)}>{label}</button>
@@ -101,7 +101,7 @@
 
 {#if app.hasSwivel}
   <fieldset class="opt">
-    <legend class="field-label">{t('Spiel am Drehring', 'Clearance at the swivel ring')} <HelpToggle id="swivel" /></legend>
+    <legend class="field-label"><HelpToggle id="swivel" text={t('Spiel am Drehring', 'Clearance at the swivel ring')} /></legend>
     <div class="slider">
       <input type="range" min="0.2" max={app.swivelMax} step="0.05" bind:value={app.input.slipRingGapSize} aria-describedby="swivel-hint" />
       <output>{fmt(app.input.slipRingGapSize, 2)} mm</output>
@@ -123,7 +123,7 @@
 
 {#if app.hasBleed}
   <fieldset class="opt">
-    <legend class="field-label">{t('Spiel am Nebenluft-Ring', 'Clearance at the bleed ring')} <HelpToggle id="bleedGap" /></legend>
+    <legend class="field-label"><HelpToggle id="bleedGap" text={t('Spiel am Nebenluft-Ring', 'Clearance at the bleed ring')} /></legend>
     <div class="slider">
       <input type="range" min={BLEED.gapMin} max={BLEED.gapMax} step="0.05" value={app.bleedGap} oninput={(e) => (app.bleedGap = Number(e.currentTarget.value))} aria-label={t('Spiel am Nebenluft-Ring', 'Clearance at the bleed ring')} aria-describedby="bleed-hint" />
       <output>{fmt(app.bleedGap, 2)} mm</output>
@@ -135,7 +135,7 @@
 
 {#if app.freeHasGate}
   <fieldset class="opt">
-    <legend class="field-label">{t('Spiel der Schieberplatte', 'Clearance of the gate plate')} <HelpToggle id="plateGap" /></legend>
+    <legend class="field-label"><HelpToggle id="plateGap" text={t('Spiel der Schieberplatte', 'Clearance of the gate plate')} /></legend>
     <div class="slider">
       <input type="range" min="0.2" max="0.5" step="0.1" value={app.free.gateGap ?? 0.3} oninput={(e) => (app.free.gateGap = Number(e.currentTarget.value))} aria-describedby="fplate-hint" />
       <output>{fmt(app.free.gateGap ?? 0.3, 2)} mm</output>

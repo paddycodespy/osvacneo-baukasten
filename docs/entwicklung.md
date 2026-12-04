@@ -74,6 +74,8 @@ Die App gibt es auf Deutsch und Englisch (englischer Name **osVAC neo Kit**). Be
 - **Namen der Körper bleiben intern deutsch** (Viewer, Überhang-Prüfung, `allowFor`); für Dateien übersetzt sie `exportName()` (`src/lib/partnames.ts`). Dateinamen, 3MF-Objektnamen und die Angaben in STL/STEP/3MF folgen der Sprache; der Worker bekommt sie mit jedem Auftrag (`PartRef.lang`).
 - **Markierte Felder:** Die `fields` einer Meldung müssen genau dem `aria-label` des Zahlenfelds entsprechen, in beiden Sprachen mit demselben Paar (z. B. `nozzleFields()`, `MF` in app.svelte.ts, `secName()`).
 - **Eingeprägte Schrift auf den Teilen bleibt fest** (Zahlen mit deutschem Komma, Beschriftungen wie „Drehring-Lösehilfe“), damit die Geometrie nicht von der Sprache abhängt.
+- **Lizenzseite:** `scripts/licenses.py` schreibt `public/lizenzen.html` und `public/licenses.html` (Anmerkungen je Baustein als Paar deutsch/englisch, die deutschen Zeilen aus `lizenzen-programm.txt` ersetzt `RUST_EN`). `THIRD_PARTY_LICENSES.txt` und `lizenzen-programm.txt` bleiben deutsch.
+- **„?“-Knöpfe** nie allein umbrechen: `<HelpToggle id=… text={t(…)} />` bzw. `Field` mit `help` setzen das letzte Wort und das „?“ in ein `.nw` (white-space: nowrap).
 - **Zahlen** zeigt die Oberfläche mit dem Dezimalzeichen der Sprache (`fmt`, `NumberField`); Eingaben nehmen Komma und Punkt.
 
 `npm run test:ui` und `test:sketches` laufen auf Deutsch (Browser auf `de-DE`), `npm run test:sprache` mit englischem Browser. Es geht alle Adaptertypen, Schritte, Auswahlen und Karten durch und meldet jeden Text, der noch deutsch aussieht. Neue Texte daher immer gleich als Paar schreiben.
