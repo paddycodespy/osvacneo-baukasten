@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   /**
    * Querschnitt wählen und bemaßen: Formen als Knöpfe mit Symbol, darunter die Maße der gewählten Form
    * und eine Skizze, die zeigt, welches Maß wo gemessen wird.
@@ -6,15 +7,15 @@
   import NumberField from './NumberField.svelte';
   import Field from './Field.svelte';
   import ContourPanel from './ContourPanel.svelte';
-  import { SECTION_FIELDS, SECTION_LABELS, samplePoints, type Section, type SectionShape, type SecNum } from '../lib/osvac/freeform';
+  import { SECTION_FIELDS, SECTION_LABELS, samplePoints, secName, type Section, type SectionShape, type SecNum } from '../lib/osvac/freeform';
 
   let {
     section = $bindable(),
     label,
     measure = 'inner',
     depth = $bindable(),
-    depthLabel = 'Ø in der Tiefe',
-    frontLabel = 'Ø vorne',
+    depthLabel = t('Ø in der Tiefe', 'Ø at depth'),
+    frontLabel = t('Ø vorne', 'Ø at front'),
   }: {
     section: Section;
     label: string;
@@ -30,18 +31,25 @@
   type Key = SecNum;
 
   type Name = { name: string; letter: string; help?: string };
-  const CORNER = 'Wie stark die Ecke gerundet ist. Klein = fast eckig, groß = stark gerundet. Mit einer Münze oder einem Radiuslehrensatz abschätzen; ungefähr genügt.';
-  const NAMES: Record<SectionShape, Partial<Record<Key, Name>>> = {
-    circle: { d: { name: 'Durchmesser', letter: 'Ø' } },
-    ellipse: { w: { name: 'Breite', letter: 'B' }, h: { name: 'Höhe', letter: 'H' } },
-    slot: { w: { name: 'Breite', letter: 'B' }, h: { name: 'Höhe', letter: 'H', help: 'Die Höhe ist auch die Breite der runden Enden.' } },
-    rect: { w: { name: 'Breite', letter: 'B' }, h: { name: 'Höhe', letter: 'H' }, r: { name: 'Ecken oben', letter: 'R', help: CORNER }, r2: { name: 'Ecken unten', letter: 'r', help: CORNER + ' Unten kann die Rundung anders sein als oben.' } },
-    dshape: { d: { name: 'Durchmesser', letter: 'Ø', help: 'Durchmesser des runden Teils.' }, h: { name: 'Höhe', letter: 'H', help: 'Von der flachen Seite bis zur gegenüberliegenden Rundung messen. Kleiner als der Durchmesser.' }, r: { name: 'Ecken an der flachen Seite', letter: 'R', help: CORNER } },
-    trapezoid: { w: { name: 'Breite unten', letter: 'B' }, w2: { name: 'Breite oben', letter: 'b' }, h: { name: 'Höhe', letter: 'H' }, r: { name: 'Ecken', letter: 'R', help: CORNER } },
-    // nur intern (Flanschplatte), nicht wählbar
-    tri: {},
-    contour: {},
-  };
+  /** Namen je Sprache neu, deshalb $derived (t() hängt an der Sprache) */
+  const NAMES: Record<SectionShape, Partial<Record<Key, Name>>> = $derived.by(() => {
+    const CORNER = t('Wie stark die Ecke gerundet ist. Klein = fast eckig, groß = stark gerundet. Mit einer Münze oder einem Radiuslehrensatz abschätzen; ungefähr genügt.', 'How strongly the corner is rounded. Small = almost square, large = strongly rounded. Estimate with a coin or a radius gauge set; roughly is enough.');
+    const D = t('Durchmesser', 'Diameter'), W = t('Breite', 'Width'), H = t('Höhe', 'Height');
+    const B = t('B', 'W');
+    return {
+      circle: { d: { name: D, letter: 'Ø' } },
+      ellipse: { w: { name: W, letter: B }, h: { name: H, letter: 'H' } },
+      slot: { w: { name: W, letter: B }, h: { name: H, letter: 'H', help: t('Die Höhe ist auch die Breite der runden Enden.', 'The height is also the width of the round ends.') } },
+      rect: { w: { name: W, letter: B }, h: { name: H, letter: 'H' }, r: { name: t('Ecken oben', 'Top corners'), letter: 'R', help: CORNER }, r2: { name: t('Ecken unten', 'Bottom corners'), letter: 'r', help: CORNER + t(' Unten kann die Rundung anders sein als oben.', ' The rounding at the bottom can differ from the top.') } },
+      dshape: { d: { name: D, letter: 'Ø', help: t('Durchmesser des runden Teils.', 'Diameter of the round part.') }, h: { name: H, letter: 'H', help: t('Von der flachen Seite bis zur gegenüberliegenden Rundung messen. Kleiner als der Durchmesser.', 'Measure from the flat side to the opposite rounding. Smaller than the diameter.') }, r: { name: t('Ecken an der flachen Seite', 'Corners on the flat side'), letter: 'R', help: CORNER } },
+      trapezoid: { w: { name: t('Breite unten', 'Width at bottom'), letter: B }, w2: { name: t('Breite oben', 'Width at top'), letter: t('b', 'w') }, h: { name: H, letter: 'H' }, r: { name: t('Ecken', 'Corners'), letter: 'R', help: CORNER } },
+      // nur intern (Flanschplatte), nicht wählbar
+      tri: {},
+      contour: {},
+    };
+  });
+  /** Name im aria-label: derselbe wie in den Hinweisen der Prüfung (freeform: checkSection), damit die Markierung greift */
+  const fieldName = (sh: SectionShape, k: Key) => (k === 'w' && sh === 'trapezoid' ? t('Breite unten', 'Width at bottom') : secName(k));
   const LIMITS: Record<Key, { min: number; max: number; step: number }> = {
     d: { min: 6, max: 200, step: 0.1 },
     w: { min: 6, max: 250, step: 0.1 },
@@ -53,7 +61,7 @@
 
   /** kurze Erklärung, welches Maß gemeint ist */
   const what = $derived(
-    measure === 'inner' ? 'Maße innen. Die Wand kommt außen dazu.' : measure === 'over' ? 'Den Stutzen außen messen.' : 'Die Öffnung innen messen.',
+    measure === 'inner' ? t('Maße innen. Die Wand kommt außen dazu.', 'Inside sizes. The wall is added on the outside.') : measure === 'over' ? t('Den Stutzen außen messen.', 'Measure the port on the outside.') : t('Die Öffnung innen messen.', 'Measure the opening on the inside.'),
   );
 
   /** Formwechsel: sinnvolle Maße aus der bisherigen Form übernehmen */
@@ -124,7 +132,7 @@
     <span class="sec-label">{label}</span>
     <span class="sec-what">{what}</span>
   </div>
-  <div class="shapes" role="radiogroup" aria-label="{label}: Form">
+  <div class="shapes" role="radiogroup" aria-label={t(`${label}: Form`, `${label}: shape`)}>
     {#each SHAPES as sh}
       <button type="button" class="shape" class:sel={section.shape === sh} role="radio" aria-checked={section.shape === sh} title={SECTION_LABELS[sh]} onclick={() => setShape(sh)}>
         <svg viewBox="0 0 32 22" aria-hidden="true">
@@ -147,13 +155,13 @@
   </div>
   {:else}
   <div class="sec-body">
-    <svg class="fig" viewBox="0 0 {VW} {VH}" role="img" aria-label="Skizze {SECTION_LABELS[section.shape]} mit Maßen">
+    <svg class="fig" viewBox="0 0 {VW} {VH}" role="img" aria-label={t(`Skizze ${SECTION_LABELS[section.shape]} mit Maßen`, `Sketch ${SECTION_LABELS[section.shape]} with sizes`)}>
       <path d={fig.d} class="outline" />
       <!-- Breite bzw. Durchmesser unten -->
       <line x1={fig.L} y1={fig.B + 10} x2={fig.R} y2={fig.B + 10} class="dim" />
       <line x1={fig.L} y1={fig.B + 6} x2={fig.L} y2={fig.B + 14} class="dim" />
       <line x1={fig.R} y1={fig.B + 6} x2={fig.R} y2={fig.B + 14} class="dim" />
-      <text x={(fig.L + fig.R) / 2} y={fig.B + 27} class="lt" text-anchor="middle">{section.shape === 'circle' || section.shape === 'dshape' ? 'Ø' : 'B'}</text>
+      <text x={(fig.L + fig.R) / 2} y={fig.B + 27} class="lt" text-anchor="middle">{section.shape === 'circle' || section.shape === 'dshape' ? 'Ø' : t('B', 'W')}</text>
       {#if section.shape !== 'circle'}
         <!-- Höhe links -->
         <line x1={fig.L - 12} y1={fig.T} x2={fig.L - 12} y2={fig.B} class="dim" />
@@ -166,7 +174,7 @@
         <line x1={fig.X(-section.w2 / 2)} y1={fig.T - 9} x2={fig.X(section.w2 / 2)} y2={fig.T - 9} class="dim" />
         <line x1={fig.X(-section.w2 / 2)} y1={fig.T - 13} x2={fig.X(-section.w2 / 2)} y2={fig.T - 5} class="dim" />
         <line x1={fig.X(section.w2 / 2)} y1={fig.T - 13} x2={fig.X(section.w2 / 2)} y2={fig.T - 5} class="dim" />
-        <text x={fig.X(0)} y={fig.T - 15} class="lt" text-anchor="middle">b</text>
+        <text x={fig.X(0)} y={fig.T - 15} class="lt" text-anchor="middle">{t('b', 'w')}</text>
       {/if}
       {#if fig.rTop}
         <polyline points="{fig.rTop[0]},{fig.rTop[1]} {fig.R + 10},{fig.yR} {fig.R + 16},{fig.yR}" class="lead" />
@@ -180,17 +188,17 @@
 
     <div class="sec-fields">
       {#if section.shape === 'circle' && depth !== undefined}
-        <Field label={frontLabel} help="Durchmesser vorne an der Kante.">
+        <Field label={frontLabel} help={t('Durchmesser vorne an der Kante.', 'Diameter at the front edge.')}>
           <NumberField bind:value={section.d} {...LIMITS.d} label="{label}: {frontLabel}" />
         </Field>
-        <Field label={depthLabel} help="Durchmesser dort, wo der Adapter enden soll. Meist etwas anders als vorne, weil Stutzen und Öffnungen leicht konisch sind. Ist er gleich, einfach denselben Wert eintragen.">
+        <Field label={depthLabel} help={t('Durchmesser dort, wo der Adapter enden soll. Meist etwas anders als vorne, weil Stutzen und Öffnungen leicht konisch sind. Ist er gleich, einfach denselben Wert eintragen.', 'Diameter where the adapter should end. Usually slightly different from the front because ports and openings are slightly conical. If it is the same, simply enter the same value.')}>
           <NumberField bind:value={depth} {...LIMITS.d} label="{label}: {depthLabel}" />
         </Field>
       {:else}
         {#each SECTION_FIELDS[section.shape] as f}
           {@const nm = NAMES[section.shape][f]!}
           <Field label="{nm.letter} · {nm.name}" help={nm.help}>
-            <NumberField bind:value={section[f]} {...LIMITS[f]} label="{label}: {nm.name}" />
+            <NumberField bind:value={section[f]} {...LIMITS[f]} label="{label}: {fieldName(section.shape, f)}" />
           </Field>
         {/each}
       {/if}

@@ -871,7 +871,7 @@ export const secName = (k: SecNum): string => ({ d: tr('Durchmesser', 'Diameter'
 function checkSection(s: Section, what: string, out: Issue[], at?: SecAt) {
   const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(numLoc());
   const fields = SECTION_FIELDS[s.shape];
-  const name = (k: SecNum) => (k === 'd' && at?.front ? tr('Ø vorne', 'Ø front') : k === 'w' && s.shape === 'trapezoid' ? tr('Breite unten', 'Width at bottom') : secName(k));
+  const name = (k: SecNum) => (k === 'd' && at?.front ? tr('Ø vorne', 'Ø at front') : k === 'w' && s.shape === 'trapezoid' ? tr('Breite unten', 'Width at bottom') : secName(k));
   const fx = (k: SecNum, v: number): Fix[] | undefined =>
     at ? [fixTo(name(k), `${at.label}: ${name(k)}`, v, (sp, x) => void (at.get(sp)[k] = x))] : undefined;
   if (s.shape === 'contour') {
