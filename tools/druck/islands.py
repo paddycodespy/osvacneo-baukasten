@@ -36,7 +36,11 @@ def check(fn):
         if bad or not m.is_winding_consistent:
             edges.append([b['name'], bad, bool(m.is_winding_consistent)])
         bodies.append((b['name'], b['helper'], m))
-    allow = d.get('allow', [])
+    # erlaubt: Name endet auf einen Eintrag; mit „start:“ davor nur in der Schicht, in der der Körper beginnt
+    # (er beginnt frei über dem Teil darunter, danach muss jede Schicht auf der vorigen liegen)
+    allow = [a for a in d.get('allow', []) if not a.startswith('start:')]
+    allow_start = [a[6:] for a in d.get('allow', []) if a.startswith('start:')]
+    seen = set()
     # das Teil liegt mit seiner Unterkante auf dem Druckbett (viele Adapter liegen im Modell unter z = 0); eine Druckhilfe
     # darunter zählt nicht mit, geprüft wird wie bisher ab der Spitze des Steckers
     z0 = min(m.bounds[0][2] for _, helper, m in bodies if not helper)
@@ -52,10 +56,15 @@ def check(fn):
             for name, s in per:
                 if s is None or s.is_empty or any(name.endswith(a) for a in allow):
                     continue
+                if name not in seen and any(name.endswith(a) for a in allow_start):
+                    continue
                 for g in (s.geoms if hasattr(s, 'geoms') else [s]):
                     # Fläche ohne Verbindung zur Schicht darunter (0,15 mm Toleranz für die Netzgenauigkeit an Stoßstellen)
                     if g.area > 0.05 and not g.intersects(pb):
                         islands.append([name, round(z - z0, 2), round(g.area, 2)])
+        for name, s in per:
+            if s is not None and not s.is_empty:
+                seen.add(name)
         prev = cur
         z += 0.2
     return {'id': d['id'], 'edges': edges, 'islands': islands}

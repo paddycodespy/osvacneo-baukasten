@@ -3,10 +3,10 @@
  * Die Schritt-Komponenten lesen und ändern diesen Zustand direkt; App.svelte kümmert sich um Vorschau und Berechnung.
  * Der Stand wird im Browser gespeichert und beim nächsten Start wiederhergestellt.
  */
-import { exportFile, exportPlate, makeBuild, type PlateItem } from './cad';
+import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
 import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
-import { probeKey, type ProbeRef } from './osvac/probe';
+import { probeKey, probeCode, type ProbeRef } from './osvac/probe';
 import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, type HolderSpec, type HolderType } from './osvac/holder';
 import { DEFAULT_INPUT, deriveParams, type OsvacInput } from './osvac/params';
 import type { ExportFormat } from './worker/protocol';
@@ -170,9 +170,10 @@ class AppState {
     const lim = HOLDER_LIMITS.count[t];
     if (lim) this.holder.count = Math.min(lim[1], Math.max(lim[0], this.holder.count));
   }
-  holderIsDefault = $derived((Object.keys(DEFAULT_HOLDER) as (keyof HolderSpec)[]).every((k) => k === 'type' || this.holder[k] === DEFAULT_HOLDER[k]));
+  holderIsDefault = $derived((Object.keys(DEFAULT_HOLDER) as (keyof HolderSpec)[]).every((k) => k === 'type' || k === 'count' || this.holder[k] === DEFAULT_HOLDER[k]));
+  /** Maße zurücksetzen; Art und Anzahl bleiben */
   resetHolder() {
-    this.holder = { ...DEFAULT_HOLDER, type: this.holder.type };
+    this.holder = { ...DEFAULT_HOLDER, type: this.holder.type, count: this.holder.count };
   }
   /** Maße über alles (für die Oberfläche): Breite × Höhe bzw. Tiefe */
   holderSize = $derived.by(() => {
@@ -186,7 +187,7 @@ class AppState {
       return `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Platte ${fmt(h.plateH, 0)} mm hoch`;
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
-    const L = dockLayout(s.count, d / 2 + W + 1.5);
+    const L = dockLayout(s.count, d / 2 + W + 1.5, s.space);
     return `Wandplatte ${fmt(L.width, 0)} × ${fmt(L.height, 0)} mm, ${L.holes.length} Schrauben`;
   });
   /** Magnet-Schnellkupplung Ø100 */
@@ -253,6 +254,27 @@ class AppState {
   probeOff = $state<string[]>([]);
   probeBusy = $state<ExportFormat | null>(null);
   probeOpen = $state(false);
+  /** Material je Probestück (Schlüssel probeKey): Gramm von–bis, sobald gemessen */
+  probeGrams = $state<Record<string, [number, number]>>({});
+  /** Probestücke messen (alle angebotenen auf einmal); verworfen, wenn eine neue Berechnung beginnt */
+  async measureProbes() {
+    const items = $state.snapshot(this.probes) as ProbeRef[];
+    const missing = items.filter((r) => !this.probeGrams[probeKey(r)]);
+    if (!missing.length) return;
+    try {
+      const m = await measureObjects(makeBuild(PROBE_KIND.id, $state.snapshot(this.input), { text: true, probe: { items: missing } }));
+      const next = { ...this.probeGrams };
+      for (const r of missing) {
+        const v = m.get(`Probestück ${probeCode(r)}`);
+        if (!v) continue;
+        const f = estimateFilament(v.volume, v.area);
+        next[probeKey(r)] = [f.gramsMin, f.gramsMax];
+      }
+      this.probeGrams = next;
+    } catch {
+      // überholt: neue Eingaben, die Werte kommen mit dem nächsten Aufruf
+    }
+  }
   probeSel = $derived(this.probes.filter((r) => !this.probeOff.includes(probeKey(r))));
   toggleProbe(r: ProbeRef) {
     const k = probeKey(r);
@@ -619,7 +641,7 @@ class AppState {
       ];
     if (s.type === 'hook')
       return [
-        'Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms und er bricht nicht an der Wand ab. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
+        'Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms, dann ist er an der Wand am stabilsten. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.',
         'Für einen festen Haken mindestens 4 Wände und 30 % Füllung einstellen. Mit Dübeln in die Wand schrauben, die obere Schraube trägt das meiste.',
       ];
     const park = s.type === 'female' ? 'Die Kupplungen stehen' : 'Die Stecker stehen mit der Spitze nach oben';
@@ -1016,7 +1038,7 @@ class AppState {
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
         if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;
-        for (const k of ['quiverD', 'quiverH', 'hoseOD', 'coils', 'hookW'] as const) if (num(z[k])) h[k] = Math.min(HOLDER_LIMITS[k][1], Math.max(HOLDER_LIMITS[k][0], z[k]));
+        for (const k of ['space', 'quiverD', 'quiverH', 'hoseOD', 'coils', 'hookW'] as const) if (num(z[k])) h[k] = Math.min(HOLDER_LIMITS[k][1], Math.max(HOLDER_LIMITS[k][0], z[k]));
         if (num(z.count)) h.count = Math.round(z.count);
         this.setHolderType(h.type);
       }

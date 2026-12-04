@@ -53,11 +53,26 @@
     if (r.t === 'F') return `Kupplung F${fmt(r.d)}: unterer Teil mit Bajonett und Dichtnut, ${PROBE.femaleH}\u00a0mm hoch`;
     if (r.t === 'M') return `Stecker M${fmt(r.d)}: vorderer Teil mit den Nasen, ${PROBE.maleH}\u00a0mm hoch, Spitze oben`;
     if (r.t === 'S') return `Drehring ${r.orig ? 'wie im Original' : 'druckoptimiert'} für Schlauch H${fmt(r.d)}${r.housed ? ' (im Gehäuse des Steckers)' : ''}: beide Ringe, unten Sockel, oben Bund zum Anfassen`;
+    if (r.t === 'D') {
+      const dv = (r.end === 'C' ? r.free.c : r.free.b)?.device;
+      const what = dv?.mode === 'into' ? 'Zapfen (in die Öffnung)' : 'Muffe (über den Stutzen)';
+      return `Geräteanschluss${r.free.c?.type === 'device' && r.free.b.type === 'device' ? ` an Ende ${r.end}` : ''}: ${what}${dv ? `, ${fmt(dv.length)}\u00a0mm tief` : ''}, ohne Formstücke`;
+    }
     return `Rohrteil am Stutzen: innen Ø${fmt(r.pipe.d1Inner, 2)}–${fmt(r.pipe.d2Inner, 2)} mm, ${fmt(r.pipe.length)} mm tief, ohne Anschluss`;
+  };
+  // Material der Probestücke messen, sobald der Kasten offen ist und das Modell steht
+  $effect(() => {
+    if (app.probeOpen && app.status === 'ready' && app.probes.length) void app.measureProbes();
+  });
+  const gramsOf = (r: ProbeRef) => {
+    const g = app.probeGrams[probeKey(r)];
+    if (!g) return '';
+    const a = Math.round(g[0]), b = Math.round(g[1]);
+    return `ca. ${a === b ? a : `${a}–${b}`}\u00a0g`;
   };
   const probeBay = $derived(app.probes.some((r) => r.t === 'F' || r.t === 'M'));
   const probeSwivel = $derived(app.probes.find((r) => r.t === 'S'));
-  const probePipe = $derived(app.probes.some((r) => r.t === 'P'));
+  const probePipe = $derived(app.probes.some((r) => r.t === 'P' || r.t === 'D'));
   const range = (a: number, b: number) => (Math.abs(a - b) < 0.05 ? mm(a, 1) : `${mm(a, 1)}–${mm(b, 1)}`);
 
   const lead = $derived.by(() => {
@@ -143,7 +158,7 @@
     </p>
     <div class="checks probe-list">
       {#each app.probes as r (probeKey(r))}
-        <label><input type="checkbox" checked={!app.probeOff.includes(probeKey(r))} onchange={() => app.toggleProbe(r)} /> {probeText(r)}</label>
+        <label><input type="checkbox" checked={!app.probeOff.includes(probeKey(r))} onchange={() => app.toggleProbe(r)} /> <span>{probeText(r)}{#if gramsOf(r)}, {gramsOf(r)}{/if}</span></label>
       {/each}
     </div>
     <div class="plate-dl">
@@ -155,7 +170,7 @@
     {#if probeBay}
       <p class="hint">
         Bajonett: Kupplung und Stecker mit {fmt(app.input.maleFemaleGapSize, 2)} mm Spiel ineinanderdrehen. Sie sollen ohne Gewalt bis zum Anschlag gehen und dort einrasten.
-        Klemmt es: Spiel größer. Wackelt es deutlich: kleiner. Das Probestück passt auch zu fertigen Teilen von osVAC neo derselben Größe. Der Stecker steht hier mit der
+        Klemmt es: Spiel größer. Wackelt es deutlich: kleiner. Du kannst die Stücke auch an fertigen Teilen von osVAC neo derselben Größe probieren. Der Stecker steht hier mit der
         Spitze oben; bei „Stecker einzeln“ und „Stecker ↔ Kupplung“ wird er mit der Spitze nach unten auf einer Druckhilfe gedruckt, dort kann die Passung leicht anders ausfallen.
       </p>
     {/if}
@@ -167,12 +182,14 @@
       </p>
     {/if}
     {#if probePipe}
-      <p class="hint">Rohrteil: auf den Stutzen stecken bzw. in die Öffnung. Sitzt es zu stramm oder zu locker, in „Größen“ unter „Feineinstellungen“ die Luft ändern.</p>
+      <p class="hint">
+        Rohrteil bzw. Geräteanschluss: auf den Stutzen stecken bzw. in die Öffnung. Sitzt es zu stramm oder zu locker, die Luft (Zugabe) ändern{app.kind.freeform ? ' (Ende B bzw. C, Feineinstellungen)' : ' (in „Größen“ unter „Feineinstellungen“)'}.
+      </p>
     {/if}
   </details>
 {/if}
 
-{#if app.seals.length && app.status !== 'error'}
+{#if app.seals.length && app.status !== 'error' && !app.kind.holder}
   <details class="box seal" bind:open={app.sealOpen}>
     <summary>Dichtung in der Kupplung{app.seals.length === 1 ? ` ${sealName(app.seals[0])}` : ''}: Maße der Nut</summary>
     <p class="hint">

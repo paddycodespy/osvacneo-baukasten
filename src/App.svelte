@@ -75,6 +75,7 @@
       const req = app.spec();
       app.seals = sealGroovesOf(req);
       app.probes = probesOf(req);
+      app.probeGrams = {};
       if (shownKind && shownKind !== kindId) {
         v.setDimmed(true);
         app.dims = null; // Maße gehören zum alten Typ

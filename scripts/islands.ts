@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { deriveParams } from '../src/lib/osvac/params';
 import { initFont } from '../src/lib/osvac/text';
 import { partsFree } from '../src/lib/osvac/assemblies';
-import { TEMPLATES, newBlock, planFree, tiltedEnds, bleedMinLen, DEFAULT_DEVICE, type FreeSpec } from '../src/lib/osvac/freeform';
+import { TEMPLATES, newBlock, planFree, tiltedEnds, bleedMinLen, DEFAULT_DEVICE, sec, type FreeSpec } from '../src/lib/osvac/freeform';
 import { DEFAULT_NOZZLE, NOZZLE_KINDS, nozzleLayout, nozzleToFree, type NozzleSpec } from '../src/lib/osvac/nozzle';
 import { bleedTransition } from '../src/lib/osvac/bleed';
 import { prepare as prepareContour, bbox as contourBox, clipperReady } from '../src/lib/osvac/contour';
@@ -100,11 +100,22 @@ const others: [string, string, object, RegExp, object?][] = [
   ['halter-dock-M25x3-W9', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'male', count: 3 } }, /^$/, { maleDiameterInner: 25, generalMaterialWidth: 9 }],
   ['halter-koecher-2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'quiver', count: 2 } }, /^$/],
   ['halter-haken', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'hook' } }, /^$/],
-  // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Muffe am Stutzen
+  // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Rohrteil am Stutzen
   ['probe-F32-M32-drehring', 'PROBE', { probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36, housed: false }, { t: 'S', d: 27, housed: true }] } }, /^$/, { slipRingGapSize: 0.35 }],
   ['probe-F15-M50-W9', 'PROBE', { probe: { items: [{ t: 'F', d: 15 }, { t: 'M', d: 15 }, { t: 'F', d: 50 }, { t: 'M', d: 50 }, { t: 'S', d: 50, housed: false }] } }, /^$/, { generalMaterialWidth: 9, maleFemaleGapSize: 0.4, slipRingGapSize: 0.5 }],
   ['probe-drehring-original', 'PROBE', { probe: { items: [{ t: 'S', d: 36, housed: false, orig: true }, { t: 'S', d: 27, housed: true, orig: true }, { t: 'S', d: 50, housed: false, orig: true }] } }, /^$/, { slipRingGapSize: 0.3 }],
   ['probe-drehring-original-W9', 'PROBE', { probe: { items: [{ t: 'S', d: 32, housed: false, orig: true }, { t: 'S', d: 32, housed: true, orig: true }] } }, /^$/, { generalMaterialWidth: 9, slipRingGapSize: 0.5 }],
+  // Geräteanschluss der Freiform als Probestück: alle Vorlagen mit aufgestecktem/eingestecktem Gerät an B oder C
+  ...TEMPLATES.flatMap((t) => {
+    const sp = t.make();
+    const ends = (['B', 'C'] as const).filter((e) => {
+      const E = e === 'B' ? sp.b : sp.c;
+      return E?.type === 'device' && E.device.mode !== 'flange' && (e === 'B' || sp.blocks.some((q) => q.type === 'branch'));
+    });
+    return ends.length ? [[`probe-geraet-${t.id}`, 'PROBE', { probe: { items: ends.map((end) => ({ t: 'D', free: sp, end })) } }, /^$/] as [string, string, object, RegExp]] : [];
+  }),
+  ['probe-geraet-rechteck-rippen', 'PROBE', { probe: { items: [{ t: 'D', end: 'B', free: { a: { type: 'female', d: 32 }, wall: 2.4, blocks: [], bed: 'B', b: { type: 'device', d: 32, transition: 20, device: { ...DEFAULT_DEVICE, mode: 'into', section: sec('rect', { w: 60, h: 30, r: 5, r2: 5 }), collar: true, ribs: true, chamfer: true } } } }] } }, /^$/],
+  ['probe-geraet-konus-schlitze', 'PROBE', { probe: { items: [{ t: 'D', end: 'B', free: { a: { type: 'female', d: 32 }, wall: 3, blocks: [newBlock('bend', { angle: 60 })], bed: 'B', b: { type: 'device', d: 32, transition: 10, device: { ...DEFAULT_DEVICE, mode: 'over', section: sec('circle', { d: 36 }), dDepth: 37.5, length: 40, ribs: true, slots: true, holes: true } } } }] } }, /^$/],
   ['probe-muffe', 'PROBE', { probe: { items: [{ t: 'P', pipe: { ...DEFAULT_PIPE, d1Inner: 32.2, d2Inner: 33.2, mode: 'over', ribs: true, slots: true } }] } }, /^$/],
   ['magnet-osvac-M50-15x3', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, adapter: false, magnet: '15x3', ports: [{ t: 'M', d: 50, cap: true }] } as MagnetSpec }, /^$/],
 ];
@@ -179,12 +190,14 @@ for (const [id, kind, o, counted, input] of others) {
  * Unterkante des Gehäuses über der Schulter des Schlauchteils (wie im Original, siehe maleHousing).
  */
 function allowFor(kind: string): string[] {
-  const rings = ['Drehring außen', 'Drehring oben', 'Drehring oben 1', 'Drehring oben 2'];
+  // druckoptimierter Ring: nur die erste Schicht darf frei beginnen („start:“, siehe tools/druck/islands.py);
+  // Außenring wie im Original: hängt auch weiter oben flach über dem Spalt (bekannt, deshalb sitzt er oft fest)
+  const rings = ['Drehring außen', ...['Drehring oben', 'Drehring oben 1', 'Drehring oben 2'].map((n) => `start:${n}`)];
   if (kind === 'BLEED') return ['Drehring', ...rings];
   if (kind === 'FH') return rings;
-  if (kind === 'MH') return [...rings, 'Gehäuse'];
+  if (kind === 'MH') return [...rings, 'start:Gehäuse'];
   if (kind === 'MAGNET') return rings;
-  if (kind === 'PROBE') return [' oben'];
+  if (kind === 'PROBE') return [' Original oben', 'start: oben'];
   return [];
 }
 const py = spawnSync('python3', [path.join(root, 'tools/druck/islands.py'), dir], { encoding: 'utf8', maxBuffer: 1 << 26 });

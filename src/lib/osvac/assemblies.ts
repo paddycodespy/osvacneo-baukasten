@@ -52,7 +52,7 @@ export interface Part {
   cut?: SectionCut;
   /** Kupplung: Maße der Dichtnut (für den Hinweis im Download-Schritt) */
   seal?: SealGroove;
-  /** Teil, für das es ein Probestück gibt (Kupplung, Stecker, Drehring, Muffe am Stutzen; Kasten im Download-Schritt) */
+  /** Teil, für das es ein Probestück gibt (Kupplung, Stecker, Drehring, Rohrteil am Stutzen; Kasten im Download-Schritt) */
   probe?: ProbeRef;
   make: () => Shape3D;
 }
@@ -373,7 +373,7 @@ export function partsFree(p: OsvacParams, o: BuildOptions = {}): Part[] {
   }
 
   // Formstücke und Geräteanschluss
-  for (const b of plan.bodies) out.push(part(b.name, b.cost, b.dep as object, b.make));
+  for (const b of plan.bodies) out.push(part(b.name, b.cost, b.dep as object, b.make, b.device ? { probe: { t: 'D', free: spec, end: b.device.end } } : {}));
 
   // Ende B (und Ende C am Abzweig) als Anschluss von osVAC neo
   const osvacEnd = (E: { type: 'female' | 'male'; d: number }, fe: { o: V3; t: V3; u: V3 }, tag: 'B' | 'C', withSupport: boolean) => {
@@ -701,9 +701,9 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const fem = s.type === 'female';
   const d = fem ? p.femaleDiameterInner : p.maleDiameterInner;
   const env = portEnvelope(W, fem ? 'F' : 'M', d);
-  const lay = dockLayout(s.count, env);
+  const lay = dockLayout(s.count, env, s.space);
   const h = fem ? p.femaleHeight : p.maleHeight;
-  const out: Part[] = [part('Wandplatte', 0.5, { kind: 'dockPlate', env, n: s.count, z: -h }, () => dockPlate(s.count, env, -h))];
+  const out: Part[] = [part('Wandplatte', 0.5, { kind: 'dockPlate', env, n: s.count, sp: s.space, z: -h }, () => dockPlate(s.count, env, -h, s.space))];
   lay.xs.forEach((x, i) => {
     const tag = s.count > 1 ? ` ${i + 1}` : '';
     const mv = (q: Part): Part => (x ? { ...q, name: `${q.name}${tag}`, key: JSON.stringify([JSON.parse(q.key), x]), make: () => q.make().translate([x, 0, 0]) as Shape3D } : { ...q, name: `${q.name}${tag}` });
@@ -757,7 +757,7 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const base = { g: p.maleFemaleGapSize, W: p.generalMaterialWidth };
   let x = 0;
   items.forEach((r, i) => {
-    const pq = r.t === 'P' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
+    const pq = r.t === 'P' || r.t === 'D' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
     const rad = probeRadius(pq, r);
     if (i > 0) x += rad;
     const at = x;
@@ -773,6 +773,16 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
         part(`${name} oben`, 0.3, k, () => mv(swivelProbe(pq, r.housed, r.orig).top), ex()),
         part(`${name} unten`, 1, k, () => mv(swivelProbe(pq, r.housed, r.orig).bottom), ex()),
       );
+    } else if (r.t === 'D') {
+      // Geräteanschluss der Freiform ohne Formstücke: Anfang (Seite zum Adapter) auf dem Bett, Achse senkrecht
+      const plan = planFree(r.free);
+      for (const b of plan.bodies.filter((q) => q.device?.end === r.end)) {
+        const { o: O, t: T, u: U, v: V } = b.device!.frame;
+        // Welt → Rahmen: Zeilen von R sind u, v, t
+        const R: [V3, V3, V3] = [U, V, T];
+        const tr: V3 = [0, 1, 2].map((k) => -(R[k][0] * O[0] + R[k][1] * O[1] + R[k][2] * O[2])) as V3;
+        out.push(part(`${name} · ${b.name.replace(/^Geräteanschluss · /, '')}`, b.cost, { kind: 'probeD', dep: b.dep, x: at }, () => mv(placeShape(b.make(), { R, tr })), ex()));
+      }
     } else {
       // wie im Adapter: offenes Ende (gerundet) unten; Unterkante auf z = 0
       const s = { ...r.pipe, screwHoles: false };

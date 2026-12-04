@@ -196,6 +196,22 @@ export function probesOf(req: BuildRequest): ProbeRef[] {
   return sortProbes([...out.values()]);
 }
 
+/**
+ * Volumen und Oberfläche je Objekt (3MF-Objekt bzw. Körper) einer Berechnung, ohne die laufende Berechnung abzubrechen.
+ * Die Aufträge gehören zur aktuellen Berechnung: Beginnt eine neue, werden sie verworfen (Promise abgelehnt).
+ */
+export async function measureObjects(req: BuildRequest): Promise<Map<string, { volume: number; area: number }>> {
+  const parts = partsOf(req);
+  const res = await Promise.all(parts.map((q, i) => enqueue<Extract<WorkerReply, { type: 'part' }>>({ type: 'part', id: nextId++, ...ref(req, i) }, q.cost, q.key).then((r) => ({ q, r }))));
+  const out = new Map<string, { volume: number; area: number }>();
+  for (const { q, r } of res) {
+    const k = q.object ?? q.name;
+    const m = out.get(k) ?? { volume: 0, area: 0 };
+    out.set(k, { volume: m.volume + r.volume, area: m.area + r.area });
+  }
+  return out;
+}
+
 export function makeBuild(kind: string, input: OsvacInput, options: BuildOptions): BuildRequest {
   return { type: 'build', id: nextId++, kind, input: { ...input }, options: { ...options } };
 }

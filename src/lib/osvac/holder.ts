@@ -22,6 +22,8 @@ export interface HolderSpec {
   type: HolderType;
   /** Docks bzw. Röhren nebeneinander */
   count: number;
+  /** Docks: Platz zwischen zwei Anschlüssen (mm), für dicke Schlauchenden oder breite Düsen größer */
+  space: number;
   /** Köcher: Innen-Ø und Höhe der Röhre */
   quiverD: number;
   quiverH: number;
@@ -31,10 +33,11 @@ export interface HolderSpec {
   hookW: number;
 }
 
-export const DEFAULT_HOLDER: HolderSpec = { type: 'female', count: 1, quiverD: 50, quiverH: 120, hoseOD: 42, coils: 3, hookW: 30 };
+export const DEFAULT_HOLDER: HolderSpec = { type: 'female', count: 1, space: 6, quiverD: 50, quiverH: 120, hoseOD: 42, coils: 3, hookW: 30 };
 
 export const HOLDER_LIMITS = {
   count: { female: [1, 4], male: [1, 4], quiver: [1, 3] } as Record<string, [number, number]>,
+  space: [6, 150],
   quiverD: [20, 120],
   quiverH: [40, 220],
   hoseOD: [20, 80],
@@ -50,7 +53,7 @@ export const HOLDER_LABELS: Record<HolderType, string> = {
 };
 
 /** Maße der Wandplatten und Schrauben (Senkkopf Ø4, wie beim Schieber) */
-export const HOLD = { plate: 5, margin: 3, hole: 2.3, sink: 4.3, gap: 6, quiverWall: 2.4, quiverFloor: 2.4, quiverPlate: 4, tab: 14, hookPlate: 6, arm: 12, lip: 6 };
+export const HOLD = { edge: 2.5, plate: 5, margin: 3, hole: 2.3, sink: 4.3, gap: 6, quiverWall: 2.4, quiverFloor: 2.4, quiverPlate: 4, tab: 14, hookPlate: 6, arm: 12, lip: 6 };
 
 const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
   makeBox([Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)]) as unknown as Shape3D;
@@ -70,8 +73,8 @@ function roundPlate(x0: number, x1: number, y0: number, y1: number, z0: number, 
 // ---------------------------------------------------------------- Docks
 
 /** Lage der Docks (x) und der Schrauben auf der Platte; env = Außenradius eines Docks mit Gegenstück */
-export function dockLayout(count: number, env: number) {
-  const pitch = 2 * env + HOLD.gap;
+export function dockLayout(count: number, env: number, space: number = HOLD.gap) {
+  const pitch = 2 * env + Math.max(HOLD.gap, space);
   const xs = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * pitch);
   const half = (count - 1) * pitch / 2;
   const yH = env + HOLD.sink + 3;
@@ -81,8 +84,8 @@ export function dockLayout(count: number, env: number) {
 }
 
 /** Wandplatte der Docks: Oberseite bei zTop, Dicke HOLD.plate, Senklöcher von oben */
-export function dockPlate(count: number, env: number, zTop: number): Shape3D {
-  const L_ = dockLayout(count, env);
+export function dockPlate(count: number, env: number, zTop: number, space: number = HOLD.gap): Shape3D {
+  const L_ = dockLayout(count, env, space);
   let pl = roundPlate(-L_.X, L_.X, -L_.Y, L_.Y, zTop - HOLD.plate, zTop, 6);
   for (const [x, y] of L_.holes) pl = pl.cut(sinkHoleZ(x, y, zTop, HOLD.plate)) as Shape3D;
   return pl;
@@ -150,6 +153,14 @@ export function hook(s: HolderSpec): Shape3D {
     .lineTo([0, plateH])
     .close();
   let body = prof.sketchOnPlane('XY').extrude(s.hookW) as unknown as Shape3D;
+  // Kanten der Ablage, auf denen der Schlauch liegt: oben (letzte Schichten) gerundet, am Druckbett 45° abgeschrägt
+  // (eine Rundung dort finge waagerecht über dem Bett an)
+  const x0 = T + gusset, x1 = armEnd, e = HOLD.edge;
+  const round = box(x0, x1, A - e, A + 1, s.hookW - e, s.hookW + 1).cut(
+    makeCylinder(e, x1 - x0 + 2, [x0 - 1, A - e, s.hookW - e], [1, 0, 0]) as unknown as Shape3D,
+  ) as Shape3D;
+  const bevel = draw([A + 1, -1]).lineTo([A - e - 1, -1]).lineTo([A + 1, e + 1]).close().sketchOnPlane('YZ', x0).extrude(x1 - x0) as unknown as Shape3D;
+  body = body.cut(round).cut(bevel) as Shape3D;
   // Senklöcher durch die Platte (Achse x), Senkung vorne (Seite +x)
   for (const y of h.holeY) {
     const tool = sinkHoleZ(0, 0, 0, T).rotate(90, [0, 0, 0], [0, 1, 0]).translate([T, y, s.hookW / 2]) as Shape3D;

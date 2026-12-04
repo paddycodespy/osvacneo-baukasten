@@ -896,6 +896,11 @@ export interface FreeBody {
   make: () => Shape3D;
   /** Schieber teilt den Adapter: Körper des Teils mit Ende B (sonst Teil mit Anschluss A) */
   part2?: boolean;
+  /**
+   * Körper des Geräteanschlusses (aufgesteckt/eingesteckt, ohne Übergang): Rahmen am Anfang (dort liegt das Probestück
+   * auf dem Bett), größter Außenradius, Ende B oder C
+   */
+  device?: { frame: Frame; r: number; end: 'B' | 'C' };
 }
 
 /** Eigenes Teil, das flach neben dem Adapter gedruckt wird (Platte des Schiebers); x0 … x1 und ±hw im eigenen System */
@@ -1491,7 +1496,7 @@ function planRaw(spec: FreeSpec, adj: GateAdj): FreePlan {
         text: toC(x.text),
         fixes: x.fixes?.map((fx) => ({ label: toC(fx.label), fields: fx.fields.map(toC), set: (sp) => fx.set({ ...sp, b: (sp.c ??= defaultC(br.section.d)), bed: 'B' }) })),
       });
-    for (const x of bod) bodies.push({ ...x, name: cName(x.name), part2: !!ga && branchIdx > ga.block });
+    for (const x of bod) bodies.push({ ...x, name: cName(x.name), part2: !!ga && branchIdx > ga.block, ...(x.device ? { device: { ...x.device, end: 'C' as const } } : {}) });
     plan.cChainEnd = rc.chainEnd;
     plan.cEnd = rc.end;
     plan.cCut = br.n;
@@ -1774,6 +1779,10 @@ function planDevice(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
   }
 
   const base = { kind: 'free', t: 'device', f: frameKey(f), F: secKey(F.inn), Fo: secKey(F.out), B: secKey(B.inn), Bo: secKey(B.out), rot: r6(rot1) };
+  // Körper ab hier gehören zum Geräteanschluss (Probestück „Rohrteil“)
+  const n0 = bodies.length;
+  const devStart = f;
+  const devR = Math.max(...[dv.mode === 'into' && dv.collar ? grow(F.out, 3) : F.out, B.out].flatMap((sct) => samplePoints(sct, 96, rot1).map(([x, y]) => Math.hypot(x, y))));
   if (dv.mode === 'into' && dv.collar) {
     const tc = 3, bw = 3;
     const fc = f;
@@ -1824,6 +1833,7 @@ function planDevice(spec: FreeSpec, ce: { frame: Frame; section: Section; rot: n
     });
   }
   if (X.ribs) bodies.push({ name: 'Geräteanschluss · Klemmrippen', cost: 0.5, dep: { ...base, part: 'ribs', L, mode: dv.mode, x: X.key }, make: X.ribs });
+  for (let i = n0; i < bodies.length; i++) bodies[i].device = { frame: devStart, r: devR, end: 'B' };
   f = advance(fb, L);
   path.push(f.o);
   return f;

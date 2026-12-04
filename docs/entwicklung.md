@@ -57,7 +57,9 @@ tools/druck/            Schichtprüfung für die Druckbarkeit (Python)
 | `npm run test:bleed` | Ring des Nebenluft-Reglers |
 | `npm run test:islands` | Druckbarkeit ohne Stützen |
 
-`test:sketches` und `test:ui` brauchen vorher `npm run build` und Chrome, Chromium oder Edge. `test:bleed` und `test:islands` brauchen python3 mit trimesh und shapely.
+`test:sketches` und `test:ui` brauchen vorher `npm run build` und Chrome, Chromium oder Edge. `test:bleed` und `test:islands` brauchen python3 mit trimesh, shapely, rtree, networkx und scipy (`pip install trimesh shapely rtree networkx scipy`; ohne networkx/rtree/scipy meldet `test:islands` falsche schwebende Stellen).
+
+`test:islands` schneidet jeden Fall in Schichten von 0,2 mm (tools/druck/islands.py) und meldet Flächen ohne Verbindung zur Schicht darunter. Das Teil liegt dabei mit seiner Unterkante auf dem Druckbett; eine Druckhilfe darunter zählt nicht mit (bis Dezember 2026 begann die Prüfung fest bei z = 0, Teile unter z = 0 wurden dadurch gar nicht geprüft). Erlaubt sind nur gewollte Stellen, festgelegt in `allowFor` (scripts/islands.ts): Ein Eintrag mit `start:` erlaubt nur die erste Schicht des Körpers (der druckoptimierte Drehring und beim Stecker mit Schlauch die Unterkante des Gehäuses beginnen frei über dem Teil darunter), ohne `start:` den ganzen Körper (Außenring des Drehrings wie im Original: er hängt auch weiter oben flach über dem Spalt). Bei Probestücken mit zwei Ringen prüft der Test außerdem, dass sie sich nicht durchdringen.
 
 Auf GitHub laufen alle Prüfungen von Hand (**Actions → Tests → Run workflow**) und vor jedem Release, zusammen etwa 20 Minuten. Bei einem normalen Push laufen sie nicht, nach größeren Änderungen also von Hand starten.
 

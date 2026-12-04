@@ -384,11 +384,11 @@ Halter für die Wand, alle zum Anschrauben mit Senkkopfschrauben (Ø4 mm). Unter
 ![Einstellungen der Halter](anleitung/halter.webp){klein}
 
 - **Dock für Stecker:** eine bis vier Kupplungen auf einer Wandplatte, hinten geschlossen. Schlauchenden und Düsen mit Stecker steckst du ein und drehst sie wie an einem Gerät, dann hängen sie fest. Darunter wählst du die Größe; Spiel und Materialstärke stellst du wie gewohnt in [Passung](#passung) ein.
-- **Dock für Kupplungen:** dasselbe mit Steckern, Spitze vorne. Für Schlauchenden und Teile mit Kupplung.
+- **Dock für Kupplungen:** dasselbe mit Steckern, Spitze vorne. Für Schlauchenden und Teile mit Kupplung. Bei mehreren Docks stellst du den *Platz zwischen den Docks* ein, wenn dicke Schlauchenden (mit Drehring) oder breite Düsen nebeneinander hängen sollen.
 - **Düsenköcher:** eine bis drei oben offene Röhren mit Wandplatte und seitlichen Laschen zum Anschrauben. Innen-Ø und Höhe stellst du ein; etwa halb so hoch wie die längste Düse reicht. Im Boden ist ein Loch, damit Staub durchfällt.
-- **Schlauchhaken:** für den aufgerollten Schlauch. Du gibst den Außendurchmesser des Schlauchs und die Zahl der Windungen an, daraus ergibt sich die Länge der Ablage. Vorne hält ein Rand den Schlauch.
+- **Schlauchhaken:** für den aufgerollten Schlauch. Du gibst den Außendurchmesser des Schlauchs und die Zahl der Windungen an, daraus ergibt sich die Länge der Ablage. Vorne hält ein Rand den Schlauch, die Kanten der Ablage sind gerundet.
 
-Gedruckt wird ohne Stützen: Die Docks liegen mit der Wandplatte auf dem Druckbett, der Köcher steht auf dem Boden, der Haken liegt auf der Seite. So verlaufen die Schichten beim Haken entlang des Arms, und er bricht nicht an der Wand ab. Für den Haken mindestens 4 Wände und 30 % Füllung einstellen.
+Gedruckt wird ohne Stützen: Die Docks liegen mit der Wandplatte auf dem Druckbett, der Köcher steht auf dem Boden, der Haken liegt auf der Seite. So verlaufen die Schichten beim Haken entlang des Arms, dann ist er an der Wand am stabilsten. Für den Haken mindestens 4 Wände und 30 % Füllung einstellen.
 
 ## Magnet-Schnellkupplung Ø100 {#magnet}
 
@@ -473,7 +473,7 @@ Die Standardwerte passen meistens. Ändern lohnt sich erst, wenn ein Testdruck n
 - **STL:** funktioniert mit jedem Slicer.
 - **STEP:** das exakte CAD-Modell, zum Weiterkonstruieren.
 - **Druckhinweise:** was du beim Drucken und Zusammenbauen beachten musst. Lies sie vor dem ersten Druck.
-- **Dichtung in der Kupplung:** Maße der Nut unten in der Kupplung (Bohrung, größter Durchmesser, Rundung außen, Höhe, Abstand der Steckerspitze vom Boden), mit Skizze. Damit kannst du eine passende Dichtung kaufen, ohne eine Kupplung aufzuschneiden. Der Kasten schlägt dazu O-Ringe mit 3,5 mm Schnur vor, die außen so groß sind wie der größte Durchmesser der Nut oder etwas größer (Händler geben mal den Innen-, mal den Außen-Ø an, am besten außen nachmessen). Oder du lädst dort eine **Lippendichtung aus TPU** herunter, die genau in die Nut passt: Ihre dünne Lippe legt sich von unten an die Steckerspitze. Der Stecker biegt sie beim Eindrehen etwas nach unten, so liegt sie rundum an und dichtet. Mit *Vorspannung der Lippe* stellst du ein, wie weit der Stecker sie nach unten biegt (Standard 0,5 mm). Neues TPU ist leicht klebrig, die ersten Male geht die Verriegelung deshalb schwerer. Sie wird flach ohne Stützen gedruckt, aus TPU 85A–95A; bewährt haben sich 0,16 mm Schichthöhe, 0,4-mm-Düse, Füllung 100 % und Nahtposition „Zufällig“. Zum Einsetzen die Lippendichtung etwas oval drücken, schräg durch die Bohrung schieben und rundum in die Nut drücken, Lippe nach oben. Der Kasten erscheint bei jedem Adapter mit Kupplung.
+- **Dichtung in der Kupplung:** Maße der Nut unten in der Kupplung (Bohrung, größter Durchmesser, Rundung außen, Höhe, Abstand der Steckerspitze vom Boden), mit Skizze. Damit kannst du eine passende Dichtung kaufen, ohne eine Kupplung aufzuschneiden. Der Kasten schlägt dazu O-Ringe mit 3,5 mm Schnur vor, die außen so groß sind wie der größte Durchmesser der Nut oder etwas größer (Händler geben mal den Innen-, mal den Außen-Ø an, am besten außen nachmessen). Oder du lädst dort eine **Lippendichtung aus TPU** herunter, die genau in die Nut passt: Ihre dünne Lippe legt sich von unten an die Steckerspitze. Der Stecker biegt sie beim Eindrehen etwas nach unten, so liegt sie rundum an und dichtet. Mit *Vorspannung der Lippe* stellst du ein, wie weit der Stecker sie nach unten biegt (Standard 0,5 mm). Neues TPU ist leicht klebrig, die ersten Male geht die Verriegelung deshalb schwerer. Sie wird flach ohne Stützen gedruckt, aus TPU 85A–95A; bewährt haben sich 0,16 mm Schichthöhe, 0,4-mm-Düse, Füllung 100 % und Nahtposition „Zufällig“. Zum Einsetzen die Lippendichtung etwas oval drücken, schräg durch die Bohrung schieben und rundum in die Nut drücken, Lippe nach oben. Der Kasten erscheint bei jedem Adapter mit Kupplung, nicht bei den Docks.
 
 ### Probestück zum Testen der Passung {#probestueck}
 
@@ -485,8 +485,9 @@ Bevor du einen ganzen Adapter druckst, kannst du nur die Stellen drucken, auf di
 - **Stecker:** der vordere Teil des Steckers mit den Nasen, 16 mm hoch, Spitze oben. Kupplung und Stecker gibt es immer beide in derselben Größe, damit du sie ineinanderdrehen kannst.
 - **Drehring:** beide Ringe wie im Adapter, unten ein Sockel, oben ein Bund zum Anfassen. Es gilt die Bauart, die in [Passung](#passung) gewählt ist, druckoptimiert oder wie im Original.
 - **Rohrteil am Stutzen:** das Rohrteil eines [Stutzen-Adapters](#stutzen) ohne Anschluss, zum Ausprobieren am Gerät.
+- **Geräteanschluss der Freiform:** Muffe oder Zapfen am Gerät mit Fase, Klemmrippen und Anschlagring, ohne Formstücke. Die Seite zum Adapter liegt auf dem Druckbett.
 
-Häkchen setzen, dann *Probestück herunterladen*. Alle gewählten Stücke kommen nebeneinander in eine Datei. Auf jedem Stück steht das Spiel (beim Rohrteil die Maße), so lassen sich mehrere Versuche auseinanderhalten. Passt etwas nicht, in [Passung](#passung) das Spiel ändern und noch einmal probieren.
+Neben jedem Stück steht, wie viel Material es ungefähr braucht. Häkchen setzen, dann *Probestück herunterladen*. Alle gewählten Stücke kommen nebeneinander in eine Datei. Auf jedem Stück steht das Spiel (beim Rohrteil die Maße), so lassen sich mehrere Versuche auseinanderhalten. Passt etwas nicht, in [Passung](#passung) das Spiel ändern und noch einmal probieren.
 
 > Hinweis: Beim Probestück steht der Stecker mit der Spitze oben. Bei *Stecker einzeln* und *Stecker ↔ Kupplung* wird er mit der Spitze nach unten auf einer Druckhilfe gedruckt; dort kann die Passung leicht anders ausfallen.
 

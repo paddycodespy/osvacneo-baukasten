@@ -283,6 +283,8 @@ const scenes: Scene[] = [
       await ready(pg);
       const box = pg.locator('details.box', { hasText: 'Probestück zum Testen' });
       await box.locator('summary').click();
+      // Gramm je Stück abwarten (werden nach dem Aufklappen gemessen)
+      for (let i = 0; i < 600 && ((await box.innerText()).match(/\u00a0g/g) ?? []).length < 3; i++) await pg.waitForTimeout(100);
       await shotPanel(pg, 'probestueck', box, box);
     },
   },

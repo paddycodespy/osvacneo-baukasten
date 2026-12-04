@@ -123,10 +123,15 @@
       </div>
     </Field>
   {/if}
-  <p class="hint">{app.holderSize}.</p>
-  {#if !app.holderDock}
-    <ResetLink show={!app.holderIsDefault} label="Maße auf Standard zurücksetzen" onclick={() => app.resetHolder()} />
+  {#if app.holderDock && h.count > 1}
+    <div class="grid2">
+      <Field label="Platz zwischen den Docks" help="Abstand von Anschluss zu Anschluss. Für dicke Schlauchenden (mit Drehring) oder breite Düsen größer stellen, damit sie nebeneinander Platz haben.">
+        <NumberField bind:value={app.holder.space} min={HOLDER_LIMITS.space[0]} max={HOLDER_LIMITS.space[1]} step={1} label="Platz zwischen den Docks" />
+      </Field>
+    </div>
   {/if}
+  <p class="hint">{app.holderSize}.</p>
+  <ResetLink show={!app.holderIsDefault} label="Maße auf Standard zurücksetzen" onclick={() => app.resetHolder()} />
 {:else if app.kind.helper}
   <p class="lead">Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern. <HelpToggle id="helperLabel" /></p>
   <HelpText id="helperLabel" />

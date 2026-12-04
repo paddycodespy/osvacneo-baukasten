@@ -571,6 +571,7 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('fieldset.dia').count()) === 1, 'Größe der Kupplung fehlt');
     await pg.getByRole('radio', { name: '3', exact: true }).click();
     await ready(pg);
+    expect(await pg.locator('input[aria-label="Platz zwischen den Docks"]').isVisible(), 'Platz zwischen den Docks fehlt');
     expect((await pg.locator('.stage-head .code').innerText()).trim() === 'Dock F32 x3', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
     await pg.getByRole('radio', { name: 'Dock für Kupplungen' }).click();
     await ready(pg);
@@ -615,9 +616,21 @@ await withPreview(4180, async (url, browser) => {
     await step(pg, 'Download');
     if ((await box.getAttribute('open')) === null) await box.locator('summary').click();
     expect((await box.innerText()).includes('Drehring wie im Original für Schlauch H36'), 'Probestück Drehring wie im Original fehlt');
+    // Material je Stück erscheint, sobald gemessen
+    for (let i = 0; i < 600 && !(await box.innerText()).includes('\u00a0g'); i++) await pg.waitForTimeout(100);
+    expect(/Kupplung F32[^\n]*ca\. \d+(–\d+)?\u00a0g/.test(await box.innerText()), 'Gramm beim Probestück fehlen: ' + (await box.innerText()));
     await step(pg, 'Passung');
     await pg.getByRole('radio', { name: 'Druckoptimiert' }).click();
     await ready(pg);
+    // Freiform: Geräteanschluss als Probestück
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Freiform/ }).click();
+    await step(pg, 'Aufbau');
+    await pickTemplate(pg, 'Gerade auf Stutzen');
+    await ready(pg);
+    await step(pg, 'Download');
+    if ((await box.getAttribute('open')) === null) await box.locator('summary').click();
+    expect((await box.innerText()).includes('Geräteanschluss: Muffe (über den Stutzen)'), 'Probestück Geräteanschluss fehlt: ' + (await box.innerText()));
   });
 
   await test('Magnet-Schnellkupplung: Teile, Magnete, Druckpause', pg, async () => {
