@@ -421,7 +421,7 @@ class AppState {
     if (k.gate) return gateName(this.gate).code;
     if (k.magnet) return magnetName(this.magnet, !!k.magnetOsvac).code;
     // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
-    if (k.bleed) return this.baseName.replace(/^osVAC neo (Nebenluft|Kit Air bleed) /, '');
+    if (k.bleed) return this.baseName.replace(/^osVAC neo (Kit )?(Nebenluft|Air bleed) /, '');
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;

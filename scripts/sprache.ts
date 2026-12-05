@@ -73,6 +73,9 @@ async function scan(pg: Page, where: string) {
     // auch HTML-Entitäten, die als Text erscheinen (&nbsp; in einem t('…') ist kein Leerzeichen)
     if ((GERMAN.test(line) || /&[a-z]+;/.test(line)) && !found.has(line)) found.set(line, where);
   }
+  // Überschrift (Kurzname) ohne „osVAC neo“, wie auf Deutsch
+  const code = (await pg.locator('h1.code').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  if (/osVAC/.test(code) && !found.has('Überschrift: ' + code)) found.set('Überschrift: ' + code, where);
   for (const r of (await pg.evaluate(OVERLAP)) as string[]) if (!overlaps.has(r)) overlaps.set(r, where);
 }
 
