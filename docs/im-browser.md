@@ -59,6 +59,9 @@ Beim nächsten Mal genügen Schritt 3 und Schritt 5.
 
 ## Auf eine neue Version aktualisieren
 
+Gibt es eine neue Version, zeigt der Baukasten kurz nach dem Start unter der Kopfzeile einen Hinweis. **Update herunterladen**
+öffnet die Release-Seite.
+
 1. Die neue ZIP-Datei herunterladen und entpacken (Schritt 2). Den alten Ordner kannst du danach löschen.
 2. Im neuen Ordner wieder `npm ci` und `npm run build` ausführen (Schritt 4), dann starten (Schritt 5).
 

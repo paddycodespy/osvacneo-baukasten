@@ -13,6 +13,7 @@
   import { lang } from './lib/lang.svelte';
   import { t } from './lib/i18n';
   import Flag from './components/Flag.svelte';
+  import UpdateBanner from './components/UpdateBanner.svelte';
   import { overhangArea, belowBedEnd, COUNTED, COUNTED_MACHINE, COUNTED_GATE } from './lib/overhang';
   import { freeSummary, sectionPlanes, inPart2, tiltedEnds } from './lib/osvac/freeform';
   import { gateBed } from './lib/osvac/gate';
@@ -282,6 +283,8 @@
     {/if}
   </button>
 </header>
+
+<UpdateBanner />
 
 <div class="app">
   <section class="stage" aria-label={t('3D-Vorschau', '3D preview')}>

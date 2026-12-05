@@ -4,6 +4,8 @@
 
 ## Unveröffentlicht
 
+- **Hinweis auf neue Versionen:** Kurz nach dem Start fragt die App bei GitHub nach der neuesten Version. Ist sie neuer, erscheint unter der Kopfzeile ein Hinweis mit **Update herunterladen** (öffnet die Release-Seite im Browser), **Später** (bis zum nächsten Start) und **Diese Version überspringen** (meldet erst die nächste wieder). Heruntergeladen oder übertragen wird dabei nichts außer der Abfrage selbst; ohne Internet erscheint kein Hinweis. Gilt für das Programm und den im Browser gestarteten Baukasten.
+
 ## 0.8.1
 
 - Schrift auf den Teilen: Zahlen stehen jetzt überall mit Punkt, wie auf Kupplung, Stecker und Rohrteil im Original (Schieber „Ø32.2“ statt „Ø32,2“, Lösehilfe „M34.5“ statt „M34,5“, Probestücke „Spiel 0.2“). Wörter folgen der Sprache: auf Englisch tragen die Probestücke „Clearance 0.2“ bzw. „Swivel 0.35“ und die Lösehilfe „Swivel release tool“ statt „Spiel“, „Drehring“ bzw. „Drehring-Lösehilfe“.

@@ -1,6 +1,6 @@
 # osVAC neo Baukasten
 
-Der **osVAC neo Baukasten** gestaltet Absaugadapter für das System osVAC neo. Ein Wizard führt durch Verbindung, Größen, Passung und Download. Am Ende gibt es das Teil als **3MF**, **STL** oder **STEP**. Alles wird auf dem eigenen Rechner berechnet, ohne Anmeldung und ohne Server.
+Der **osVAC neo Baukasten** gestaltet Absaugadapter für das System osVAC neo. Ein Wizard führt durch Verbindung, Größen, Passung und Download. Am Ende gibt es das Teil als **3MF**, **STL** oder **STEP**. Alles wird auf dem eigenen Rechner berechnet, ohne Anmeldung und ohne Server. Nur beim Start fragt die App bei GitHub nach, ob es eine neue Version gibt, und zeigt dann einen Hinweis mit Link zur Release-Seite.
 
 Jedes Standardteil ist ein parametrisiertes Originalteil von osVAC neo. Maße und Formeln stammen aus dem Fusion-360-Master **osVAC neo v366 (beta)** und wurden gegen Fusion-Exporte geprüft (Abweichung unter 0,1 mm).
 

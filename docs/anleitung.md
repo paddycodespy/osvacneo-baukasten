@@ -542,3 +542,13 @@ Im Schritt *Verbindung* ganz unten auf **Neu anfangen** klicken. Einzelne Bereic
 Mit dem runden Knopf ganz rechts in der Kopfzeile (Mond bzw. Sonne) wechselst du zwischen heller und dunkler Ansicht. Die App startet immer hell und merkt sich deine Wahl.
 
 Daneben zeigt eine Flagge die Sprache der App. Beim ersten Start richtet sie sich nach der Sprache deines Systems bzw. Browsers: Deutsch, wenn es auf Deutsch eingestellt ist, sonst Englisch. Ein Klick auf die Flagge schaltet um; auch das merkt sich die App. Auf Englisch heißt die App *osVAC neo Kit*, und auch die Dateinamen und die Angaben in den Dateien sind dann englisch. Die Anleitung gibt es ebenfalls auf Englisch: oben rechts auf *English* klicken.
+
+## Neue Version {#update}
+
+Kurz nach dem Start fragt die App bei GitHub nach, ob es eine neuere Version gibt. Wenn ja, erscheint unter der Kopfzeile ein Hinweis mit der neuen Versionsnummer:
+
+- **Update herunterladen** öffnet die Release-Seite im Browser. Dort lädst du die neue Version herunter und installierst sie wie beim ersten Mal. Deine Eingaben bleiben erhalten.
+- **Später** blendet den Hinweis bis zum nächsten Start aus.
+- **Diese Version überspringen** meldet diese Version nicht mehr. Kommt danach eine noch neuere, erscheint der Hinweis wieder.
+
+Die App lädt dabei nichts herunter und schickt keine Daten über deine Adapter. Sie ruft nur die öffentliche Angabe zur neuesten Version ab; GitHub sieht dabei, wie bei jeder Webseite, deine IP-Adresse. Ohne Internet erscheint einfach kein Hinweis.

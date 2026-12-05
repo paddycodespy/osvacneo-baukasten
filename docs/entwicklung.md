@@ -86,6 +86,12 @@ Die Anleitung in der App kommt aus `docs/anleitung.md`, die englische aus `docs/
 
 **Bei jeder Änderung an der Oberfläche prüfen, ob die Anleitung betroffen ist.** Dann beide Anleitungen anpassen, betroffene Bilder neu aufnehmen und alles mit committen. Ein Eintrag im CHANGELOG reicht dafür nicht. Der Workflow „Tests“ warnt, wenn ein Bild nicht mehr zur App passt.
 
+## Hinweis auf neue Versionen
+
+`src/lib/update.svelte.ts` fragt 3 s nach dem Start `api.github.com/repos/paddycodespy/osvacneo-baukasten/releases/latest` ab (ohne Anmeldung, Grenze 60 Abfragen pro Stunde und IP-Adresse; Entwürfe und Vorabversionen liefert GitHub dort nicht). Ist der Tag neuer als `__APP_VERSION__` (Vergleich in `src/lib/update.ts`), zeigt `UpdateBanner.svelte` den Hinweis unter der Kopfzeile. Übersprungene Version im `localStorage` unter `osvacneo-update-skip`. Im Programm öffnet der Link über `lib/desktop.ts` den Standardbrowser; die Tauri-Einstellungen brauchen dafür nichts Neues (`csp` ist `null`, `opener:allow-open-url` erlaubt https).
+
+Mit `npm run dev` und in automatisierten Browsern (`navigator.webdriver`) wird nicht gefragt, damit Prüfungen und Anleitungsbilder nicht vom Stand auf GitHub abhängen. `test:ui` setzt `window.__OSVAC_UPDATE_TEST__ = true` und beantwortet die Abfrage selbst (neuere, gleiche, ältere Version, keine Verbindung, Überspringen, Englisch).
+
 ## Abgleich mit Fusion
 
 Die Standardteile sind gegen STEP-Exporte aus dem Fusion-Master osVAC neo v366 geprüft, in mehreren Größen und mit beiden Materialstärken. Alle Flächen liegen innerhalb von 0,1 mm am Original, nur die Schrift ist ausgenommen. Werkzeuge und Einzelheiten stehen in `tools/fusion/`.

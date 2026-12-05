@@ -6,7 +6,7 @@
  * Chrome/Chromium/Edge wird gesucht (scripts/lib/preview.ts), sonst CHROME_PATH angeben. Andere Adresse statt eigenem Server: BASE_URL=http://localhost:5173/
  */
 import type { Page } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const fixture = (n: string) => path.join(import.meta.dirname, 'fixtures', n);
@@ -840,6 +840,74 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
     expect((await mode()) === 'light', 'hell nach dem Neuladen nicht gemerkt');
   });
+
+  // Hinweis auf neue Version: eigener Browser-Kontext, Antwort von GitHub kommt von hier (latest = undefined: keine Verbindung)
+  {
+    const uctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
+    await uctx.addInitScript(() => ((window as { __OSVAC_UPDATE_TEST__?: boolean }).__OSVAC_UPDATE_TEST__ = true));
+    let latest: string | undefined = 'v99.0.0';
+    await uctx.route('https://api.github.com/**', (r) =>
+      latest === undefined
+        ? r.abort('internetdisconnected')
+        : r.fulfill({ json: { tag_name: latest, html_url: `https://github.com/paddycodespy/osvacneo-baukasten/releases/tag/${latest}`, draft: false, prerelease: false } }),
+    );
+    const up = await uctx.newPage();
+    up.on('pageerror', (e) => errors.push(String(e)));
+    up.setDefaultTimeout(20000);
+    const bar = up.getByTestId('update-bar');
+    const shows = async () => {
+      await until(up, async () => (await bar.count()) > 0, 'Hinweis auf neue Version erscheint nicht');
+    };
+    const absent = async (msg: string) => {
+      await up.waitForTimeout(4500); // Abfrage startet 3 s nach dem Öffnen
+      expect((await bar.count()) === 0, msg);
+    };
+    const own = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
+
+    await test('neue Version: Hinweis mit Link, Später, Überspringen', up, async () => {
+      await up.goto(url);
+      await shows();
+      const text = await bar.innerText();
+      expect(text.includes('Neue Version 99.0.0 verfügbar') && text.includes(`Du hast ${own}`), 'Text des Hinweises: ' + text);
+      const link = bar.getByRole('link', { name: 'Update herunterladen' });
+      expect((await link.getAttribute('href')) === 'https://github.com/paddycodespy/osvacneo-baukasten/releases/tag/v99.0.0', 'Link zur Release-Seite falsch');
+      expect((await link.getAttribute('target')) === '_blank', 'Link öffnet nicht in neuem Fenster');
+      await bar.getByRole('button', { name: 'Später' }).click();
+      expect((await bar.count()) === 0, '„Später“ blendet nicht aus');
+      await up.reload();
+      await shows();
+      await bar.getByRole('button', { name: 'Diese Version überspringen' }).click();
+      expect((await bar.count()) === 0, '„Überspringen“ blendet nicht aus');
+      await up.reload();
+      await absent('übersprungene Version wird wieder gemeldet');
+      latest = 'v99.1.0';
+      await up.reload();
+      await shows();
+      expect((await bar.innerText()).includes('99.1.0'), 'noch neuere Version nach dem Überspringen nicht gemeldet');
+    });
+
+    await test('neue Version: kein Hinweis bei gleicher oder älterer Version und ohne Verbindung', up, async () => {
+      latest = 'v' + own;
+      await up.reload();
+      await absent('Hinweis bei gleicher Version');
+      latest = 'v0.0.1';
+      await up.reload();
+      await absent('Hinweis bei älterer Version');
+      latest = undefined;
+      await up.reload();
+      await absent('Hinweis ohne Verbindung');
+    });
+
+    await test('neue Version: Hinweis auf Englisch', up, async () => {
+      latest = 'v99.2.0';
+      await up.evaluate(() => localStorage.setItem('osvacneo-lang', 'en'));
+      await up.reload();
+      await shows();
+      const text = await bar.innerText();
+      expect(text.includes('New version 99.2.0 available') && text.includes('Download update') && text.includes('Skip this version'), 'englischer Text: ' + text);
+    });
+    await uctx.close();
+  }
 
   if (errors.length) results.push({ name: 'keine Skriptfehler im Browser', ok: false, msg: errors.join(' | ') });
   await ctx.close();
