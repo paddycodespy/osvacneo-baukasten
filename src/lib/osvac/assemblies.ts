@@ -445,8 +445,8 @@ export function partsHelper(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const xF = both ? -(helperSide(pF) / 2 + 3) : 0, xM = both ? helperSide(pM) / 2 + 3 : 0;
   const text = o.text !== false;
   const out: Part[] = [];
-  if (s.forF) out.push(part('Lösehilfe für Kupplung', 1.5, { kind: 'helperF', d: p.femaleDiameterInner, ...base, text, x: xF }, () => helperForFemale(pF, text).translate([xF, 0, 0]) as Shape3D));
-  if (s.forM) out.push(part('Lösehilfe für Stecker', 1.5, { kind: 'helperM', d: p.maleDiameterInner, ...base, text, x: xM }, () => helperForMale(pM, text).translate([xM, 0, 0]) as Shape3D, both ? { object: 'Lösehilfe für Stecker' } : {}));
+  if (s.forF) out.push(part('Lösehilfe für Kupplung', 1.5, { kind: 'helperF', d: p.femaleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xF }, () => helperForFemale(pF, text).translate([xF, 0, 0]) as Shape3D));
+  if (s.forM) out.push(part('Lösehilfe für Stecker', 1.5, { kind: 'helperM', d: p.maleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xM }, () => helperForMale(pM, text).translate([xM, 0, 0]) as Shape3D, both ? { object: 'Lösehilfe für Stecker' } : {}));
   return out;
 }
 

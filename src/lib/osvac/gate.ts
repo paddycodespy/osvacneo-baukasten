@@ -279,7 +279,8 @@ export function gateLower(s: GateSpec, text = true): Shape3D {
   }
   // Rohr-Ø vorne (Seite gegenüber der Wand), 0,4 mm tief, zum Sortieren
   if (text) {
-    const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE');
+    // Zahlen auf den Teilen immer mit Punkt, wie im Original
+    const f = (v: number) => String(Math.round(v * 10) / 10);
     // passt auf die gerade Vorderseite (die Schrift ist etwa 2,3 × so breit wie hoch)
     const size = Math.min(5, zT - zL - 2.4, (1.7 * g.front) / 2.3);
     const tool = textOnFlat(g.hy, 90, (zL + zT) / 2, `Ø${f(s.d)}`, size, 0.4);

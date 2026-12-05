@@ -150,12 +150,14 @@
     void app.buildKey;
     if (viewer) schedule();
   });
-  // Sprache gewechselt: Hinweise und Fehler aus der Berechnung kommen aus dem Worker in der Sprache des Auftrags,
-  // dann neu rechnen (die Körper kommen aus dem Zwischenspeicher; der Worker baut nur Körper mit Hinweis neu)
+  // Sprache gewechselt: neu rechnen. Hinweise und Fehler kommen aus dem Worker in der Sprache des Auftrags, und einige
+  // Teile tragen Wörter in der Sprache (Lösehilfe, Probestücke). Alles andere kommt aus dem Zwischenspeicher.
+  let langSeen = lang.current;
   $effect(() => {
-    void lang.current;
+    const l = lang.current;
     untrack(() => {
-      if (viewer && (app.buildNotes.length || app.errorMsg)) schedule();
+      if (l !== langSeen && viewer) schedule();
+      langSeen = l;
     });
   });
 

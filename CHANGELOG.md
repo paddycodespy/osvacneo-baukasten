@@ -4,7 +4,9 @@
 
 ## Unveröffentlicht
 
-- Englische Oberfläche: Die Probestücke tragen jetzt englische Schrift („Clearance 0.2“, „Swivel 0.3“, Ø mit Punkt) statt „Spiel 0,2“ bzw. „Drehring 0,3“.
+## 0.8.1
+
+- Schrift auf den Teilen: Zahlen stehen jetzt überall mit Punkt, wie auf Kupplung, Stecker und Rohrteil im Original (Schieber „Ø32.2“ statt „Ø32,2“, Lösehilfe „M34.5“ statt „M34,5“, Probestücke „Spiel 0.2“). Wörter folgen der Sprache: auf Englisch tragen die Probestücke „Clearance 0.2“ bzw. „Swivel 0.35“ und die Lösehilfe „Swivel release tool“ statt „Spiel“, „Drehring“ bzw. „Drehring-Lösehilfe“.
 - Englische Exporte: In der 3MF-Datei hießen die Schlauchplatte und die Anschlussplatte der Magnet-Schnellkupplung sowie die Rändelungen noch deutsch, Maße in den Namen der Probestücke hatten ein Komma. Eine neue Prüfung geht alle Teilenamen durch.
 - Hinweise aus der Berechnung (z. B. weggelassene Klemmrippen) und Fehlermeldungen erscheinen nach dem Umschalten der Sprache sofort in der neuen Sprache; vorher blieben sie bis zur nächsten Änderung in der alten.
 - Programm für Windows, macOS und Linux: Der Fenstertitel folgt jetzt der Sprache („osVAC neo Kit“ auf Englisch); vorher blieb er „osVAC neo Baukasten“.

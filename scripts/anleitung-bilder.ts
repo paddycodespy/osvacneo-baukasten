@@ -45,7 +45,8 @@ async function setLang(pg: Page, l: 'de' | 'en') {
   // per Skript klicken: bei offenem Dialog liegt der Hintergrund über dem Knopf
   await pg.evaluate(() => (document.querySelector('[data-testid=lang-toggle]') as HTMLButtonElement).click());
   await pg.waitForFunction((l) => document.documentElement.lang === l, l);
-  await pg.waitForTimeout(400);
+  // die App rechnet nach dem Umschalten neu (Schrift auf manchen Teilen folgt der Sprache)
+  await ready(pg);
 }
 /** Bild in jeder Sprache: `shoot` misst und nimmt auf, nachdem umgeschaltet ist; danach wieder Deutsch */
 async function bilingual(pg: Page, name: string, shoot: () => Promise<Buffer>) {
@@ -61,13 +62,13 @@ async function ready(pg: Page) {
   const status = pg.locator('.stage-foot .status');
   for (let i = 0; i < 600; i++) {
     const t = await status.innerText();
-    if (/Bereit|nicht druckbar|fehlt noch|Fehler/.test(t)) break;
+    if (/Bereit|nicht druckbar|fehlt noch|Fehler|Ready|Not printable|still missing|error/.test(t)) break;
     await pg.waitForTimeout(250);
   }
   // Filamentangabe abwarten (kommt kurz nach „Bereit“), höchstens 10 s
   for (let i = 0; i < 40 && (await pg.locator('.dims').count()); i++) {
     const t = await pg.locator('.dims').innerText();
-    if (!/PETG ca\.\s*–/.test(t)) break;
+    if (!/PETG (ca|approx)\.\s*–/.test(t)) break;
     await pg.waitForTimeout(250);
   }
   await pg.waitForTimeout(400);

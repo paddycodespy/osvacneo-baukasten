@@ -14,7 +14,7 @@
  * Lokales System je Stück: Achse z, unten z = 0 (der Export legt jedes Objekt einzeln aufs Druckbett).
  */
 import { makeCylinder, type Shape3D } from 'replicad';
-import { t as tr, getLang } from '../i18n';
+import { t as tr } from '../i18n';
 import type { OsvacParams } from './params';
 import { femaleRing } from './female';
 import { maleTube } from './male';
@@ -66,8 +66,8 @@ export function probeKey(r: ProbeRef): string {
 }
 
 const n = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE');
-/** Zahl in der Schrift auf dem Stück: in der Sprache der Oberfläche (der Schlüssel der Stücke enthält die Sprache) */
-const nl = (v: number) => (Math.round(v * 100) / 100).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
+/** Zahl in der Schrift auf dem Stück: immer mit Punkt wie auf den Teilen im Original (F34.5); die Wörter folgen der Sprache */
+const nl = (v: number) => String(Math.round(v * 100) / 100);
 
 /** Kurzname für Dateinamen und Liste */
 export function probeCode(r: ProbeRef): string {

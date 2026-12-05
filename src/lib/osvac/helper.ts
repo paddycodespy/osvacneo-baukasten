@@ -14,6 +14,7 @@
  * Kupplung (F32).
  * Lokales System: Unterseite bei z = 0, Mitte auf der Achse.
  */
+import { t as tr } from '../i18n';
 import { draw, drawCircle, makeBox, type Drawing, type Shape3D } from 'replicad';
 import type { OsvacParams } from './params';
 import { revolveProfile, L, A, rad } from './geom';
@@ -47,14 +48,14 @@ function lobed(R: number, Rout: number, hw: number, angles: number[], fillet: nu
   return pen.close().fillet(fillet);
 }
 
-/** Schrift auf der Vorderseite (−y): „osVAC neo“, Größe, „Drehring-Lösehilfe“ (zu breit: kleiner) */
+/** Schrift auf der Vorderseite (−y): „osVAC neo“, Größe, „Drehring-Lösehilfe“ bzw. „Swivel release tool“ (zu breit: kleiner) */
 function frontText(body: Shape3D, S: number, H: number, size: string): Shape3D {
   const half = S / 2, mid = H / 2, maxW = S - 6;
   const fit = (t: string, s: number) => Math.min(s, (s * maxW) / textWidth(t, s));
   const lines: [string, number, number][] = [
     ['osVAC neo', mid + 7.5, 5.7],
     [size, mid - 0.05, 11.25],
-    ['Drehring-Lösehilfe', mid - 7.5, 5.7],
+    [tr('Drehring-Lösehilfe', 'Swivel release tool'), mid - 7.5, 5.7],
   ];
   for (const [t, z, s] of lines) {
     const tool = textOnFlat(half, 270, z, t, fit(t, s), TEXT_DEPTH);
@@ -97,4 +98,5 @@ export function helperForMale(p: OsvacParams, text = true): Shape3D {
   return body;
 }
 
-const num = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace('.', ','));
+/** Zahlen auf den Teilen immer mit Punkt, wie im Original (F34.5) */
+const num = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
