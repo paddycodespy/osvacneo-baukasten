@@ -14,6 +14,7 @@
  * Lokales System je Stück: Achse z, unten z = 0 (der Export legt jedes Objekt einzeln aufs Druckbett).
  */
 import { makeCylinder, type Shape3D } from 'replicad';
+import { t as tr, getLang } from '../i18n';
 import type { OsvacParams } from './params';
 import { femaleRing } from './female';
 import { maleTube } from './male';
@@ -65,6 +66,8 @@ export function probeKey(r: ProbeRef): string {
 }
 
 const n = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE');
+/** Zahl in der Schrift auf dem Stück: in der Sprache der Oberfläche (der Schlüssel der Stücke enthält die Sprache) */
+const nl = (v: number) => (Math.round(v * 100) / 100).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
 
 /** Kurzname für Dateinamen und Liste */
 export function probeCode(r: ProbeRef): string {
@@ -99,7 +102,7 @@ export function femaleProbe(p: OsvacParams): Shape3D {
   const rFo = p.femaleDiameterOuter / 2;
   const ring = femaleRing(p, { text: false }).intersect(cylZ(rFo + 1, -H - 1, -H + PROBE.femaleH)).translate([0, 0, H]) as Shape3D;
   // Grundlinie über der 1-mm-Fase unten; Schrift außen, die Kanäle liegen innen
-  return label(ring, rFo, 2, [`F${n(p.femaleDiameterInner)}`, `Spiel ${n(p.maleFemaleGapSize)}`], Math.PI * rFo);
+  return label(ring, rFo, 2, [`F${nl(p.femaleDiameterInner)}`, tr(`Spiel ${nl(p.maleFemaleGapSize)}`, `Clearance ${nl(p.maleFemaleGapSize)}`)], Math.PI * rFo);
 }
 
 /**
@@ -114,7 +117,7 @@ export function maleProbe(p: OsvacParams): Shape3D {
     .intersect(cylZ(rMo + p.bajonettNaseDicke + 1, -H - 1, cut))
     .rotate(180, [0, 0, 0], [1, 0, 0])
     .translate([0, 0, cut]) as Shape3D;
-  return label(tube, rMo, 1, [`M${n(p.maleDiameterInner)}`, `Spiel ${n(p.maleFemaleGapSize)}`], Math.PI * rMo);
+  return label(tube, rMo, 1, [`M${nl(p.maleDiameterInner)}`, tr(`Spiel ${nl(p.maleFemaleGapSize)}`, `Clearance ${nl(p.maleFemaleGapSize)}`)], Math.PI * rMo);
 }
 
 /**
@@ -150,7 +153,7 @@ function swivelProbeOriginal(p: OsvacParams, housed: boolean): { top: Shape3D; b
   const top = swivelOuter(p, housed).fuse(ring(rH, rH + collar, -0.01, PROBE.collar)) as Shape3D;
   // swivelInnerPts endet mit außen am Konus, Fuß des Konus (q12), Bohrung
   let bottom = swivelInner(p, housed).translate([0, 0, -INNER_BELOW_OUTER]).fuse(baseUnder(pts.slice(-3) as [number, number][], z0)) as Shape3D;
-  bottom = label(bottom, rH + outer, z0 + 1, [`H${n(p.hoseDiameterInner)}`, `Drehring ${n(g)}`], Math.PI * (rH + outer));
+  bottom = label(bottom, rH + outer, z0 + 1, [`H${nl(p.hoseDiameterInner)}`, tr(`Drehring ${nl(g)}`, `Swivel ${nl(g)}`)], Math.PI * (rH + outer));
   return { top: top.translate([0, 0, -z0]) as Shape3D, bottom: bottom.translate([0, 0, -z0]) as Shape3D };
 }
 
@@ -175,7 +178,7 @@ export function swivelProbe(p: OsvacParams, housed: boolean, orig = false): { to
   // prof.bottom endet mit außen am Konus, Fuß des Konus, Bohrung (x ab Bohrung)
   const under = prof.bottom.slice(-3).map(([x, z]): [number, number] => [rH + x, z]);
   let bottom = swivelPrintBottom(p, housed).fuse(baseUnder(under, z0)) as Shape3D;
-  bottom = label(bottom, rH + outer, z0 + 1, [`H${n(p.hoseDiameterInner)}`, `Drehring ${n(g)}`], Math.PI * (rH + outer));
+  bottom = label(bottom, rH + outer, z0 + 1, [`H${nl(p.hoseDiameterInner)}`, tr(`Drehring ${nl(g)}`, `Swivel ${nl(g)}`)], Math.PI * (rH + outer));
   return { top: top.translate([0, 0, -z0]) as Shape3D, bottom: bottom.translate([0, 0, -z0]) as Shape3D };
 }
 

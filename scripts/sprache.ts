@@ -12,6 +12,15 @@
 import type { Page } from 'playwright-core';
 import { withPreview } from './lib/preview';
 import { OVERLAP } from './lib/overlap';
+import { setLang } from '../src/lib/i18n';
+import { exportName } from '../src/lib/partnames';
+import { deriveParams } from '../src/lib/osvac/params';
+import { KINDS, PROBE_KIND } from '../src/lib/osvac/catalog';
+import { partsFree } from '../src/lib/osvac/assemblies';
+import { TEMPLATES } from '../src/lib/osvac/freeform';
+import { DEFAULT_HOLDER, type HolderType } from '../src/lib/osvac/holder';
+import { DEFAULT_MAGNET } from '../src/lib/osvac/magnet';
+import { DEFAULT_PIPE } from '../src/lib/osvac/machine';
 
 const results: { name: string; ok: boolean; msg?: string }[] = [];
 function expect(cond: unknown, msg: string) {
@@ -135,6 +144,33 @@ async function freeformCards(pg: Page, where: string) {
     await heads.nth(i).click();
   }
 }
+
+/** Namen der Teile im 3MF auf Englisch: nur die Namensliste der Teile (ohne Geometrie), über alle Typen und Arten */
+await test('Teilenamen im Export englisch', async () => {
+  const p = deriveParams({});
+  const names = new Set<string>();
+  type Opts = Parameters<NonNullable<(typeof KINDS)[number]['parts']>>[1];
+  const base: Opts[] = [{}, { supports: true }];
+  for (const k of [...KINDS, PROBE_KIND]) {
+    if (!k.parts) continue;
+    const v: Opts[] = [...base];
+    if (k.holder) for (const type of ['female', 'male', 'quiver', 'hook'] as HolderType[]) v.push({ holder: { ...DEFAULT_HOLDER, type, count: 2 } });
+    if (k.magnet)
+      v.push(
+        { magnet: { ...DEFAULT_MAGNET, hoseMode: 'small', hoses: [{ d: 32, hand: 'left' }, { d: 32, hand: 'right' }] } },
+        { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 32, cap: true }] } },
+      );
+    if (k === PROBE_KIND)
+      v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }] } } as Opts);
+    for (const o of v) for (const q of k.parts(p, { text: true, knurl: true, ...o })) names.add(q.name);
+  }
+  for (const tp of TEMPLATES) for (const q of partsFree(p, { text: true, knurl: true, supports: true, free: tp.make() })) names.add(q.name);
+  setLang('en');
+  const bad = [...names].map((n) => [n, exportName(n)]).filter(([, e]) => GERMAN.test(e) || /\d,\d/.test(e));
+  setLang('de');
+  expect(names.size > 40, `nur ${names.size} Namen gefunden`);
+  expect(!bad.length, bad.map(([n, e]) => `„${n}“ → „${e}“`).join(', '));
+});
 
 await withPreview(4181, async (url, browser) => {
   const errors: string[] = [];

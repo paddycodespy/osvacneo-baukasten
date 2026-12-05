@@ -4,6 +4,12 @@
 
 ## Unveröffentlicht
 
+- Englische Oberfläche: Die Probestücke tragen jetzt englische Schrift („Clearance 0.2“, „Swivel 0.3“, Ø mit Punkt) statt „Spiel 0,2“ bzw. „Drehring 0,3“.
+- Englische Exporte: In der 3MF-Datei hießen die Schlauchplatte und die Anschlussplatte der Magnet-Schnellkupplung sowie die Rändelungen noch deutsch, Maße in den Namen der Probestücke hatten ein Komma. Eine neue Prüfung geht alle Teilenamen durch.
+- Hinweise aus der Berechnung (z. B. weggelassene Klemmrippen) und Fehlermeldungen erscheinen nach dem Umschalten der Sprache sofort in der neuen Sprache; vorher blieben sie bis zur nächsten Änderung in der alten.
+- Programm für Windows, macOS und Linux: Der Fenstertitel folgt jetzt der Sprache („osVAC neo Kit“ auf Englisch); vorher blieb er „osVAC neo Baukasten“.
+- Englische Anleitung: Das Beispiel für den Dateinamen lautete fälschlich „osVAC neo Kit M32F36“; die Datei heißt „osVAC neo M32F36“.
+
 ## 0.8.0
 
 - **Englische Oberfläche (osVAC neo Kit):** Die App gibt es jetzt auch auf Englisch. Beim ersten Start gilt die Sprache des Systems bzw. Browsers: Deutsch, wenn es auf Deutsch eingestellt ist, sonst Englisch. Ein Knopf mit Flagge neben hell/dunkel zeigt die aktuelle Sprache und schaltet um; die Wahl bleibt gemerkt. Auf Englisch sind auch Dateinamen, die Namen der Objekte in der 3MF-Datei und die Angaben in den Dateien englisch, Zahlen erscheinen mit Punkt. Die eingeprägte Schrift auf den Teilen bleibt unverändert. Die Anleitung gibt es ebenfalls auf Englisch (`manual.html`, mit eigenen Bildern der englischen Oberfläche), ebenso die Seite mit den Lizenzen (`licenses.html`); oben auf jeder dieser Seiten führt ein Link zur anderen Sprache.

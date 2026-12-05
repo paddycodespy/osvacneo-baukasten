@@ -7,6 +7,8 @@ import { getLang } from './i18n';
 /** längere Begriffe zuerst, damit „Schlauchteil“ nicht als „Schlauch“ + „teil“ übersetzt wird */
 const WORDS: [string, string][] = [
   ['Lösehilfe für Stecker', 'Release tool for plugs'],
+  ['Anschlussplatte', 'Port plate'],
+  ['Schlauchplatte', 'Hose plate'],
   ['Lösehilfe für Kupplung', 'Release tool for couplings'],
   ['Geräteanschluss', 'Device connection'],
   ['Geraeteanschluss', 'Device connection'],
@@ -29,6 +31,8 @@ const WORDS: [string, string][] = [
   ['Einführfase', 'Lead-in chamfer'],
   ['Anschlagring', 'Stop collar'],
   ['Klemmrippen', 'Crush ribs'],
+  ['Rändelung', 'Knurl'],
+  ['Stopfen', 'Stopper'],
   ['Knickschutz', 'Kink guard'],
   ['Kappenboden', 'Cap bottom'],
   ['Wandplatte', 'Wall plate'],
@@ -45,6 +49,9 @@ const WORDS: [string, string][] = [
   ['Abzweig', 'Branch'],
   ['Flansch', 'Flange'],
   ['Gewinde', 'Thread'],
+  ['Anschluss', 'Connection'],
+  ['Schlauch', 'Hose'],
+  ['Gerät', 'Device'],
   ['Kupplung', 'Coupling'],
   ['Stecker', 'Plug'],
   ['Female', 'Coupling'],
@@ -74,5 +81,6 @@ export function exportName(name: string): string {
   if (getLang() !== 'en') return name;
   let s = name;
   for (const [de, en] of WORDS) s = s.split(de).join(en);
-  return s;
+  // Maße in Namen (z. B. Probestück „Rohrteil 29,3-33,3x30“) mit Dezimalpunkt
+  return s.replace(/(\d),(\d)/g, '$1.$2');
 }

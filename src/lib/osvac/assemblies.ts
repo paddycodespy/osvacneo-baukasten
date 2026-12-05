@@ -3,7 +3,7 @@
  * (wie in Fusion: Körper überlappen/berühren sich und werden vom Slicer verschmolzen).
  * Globales System: Achse Z, Oberkante des Adapters bei z = 0.
  */
-import { t as tr } from '../i18n';
+import { t as tr, getLang } from '../i18n';
 import type { Shape3D } from 'replicad';
 import type { OsvacParams } from './params';
 import { femaleRing, femaleFields, femaleFieldsOverlap, femaleKnurl, femaleKnurlOverlap } from './female';
@@ -758,7 +758,8 @@ export function partsSealRing(p: OsvacParams, o: BuildOptions = {}): Part[] {
 export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const items: ProbeRef[] = o.probe?.items ?? [{ t: 'F', d: p.femaleDiameterInner }, { t: 'M', d: p.femaleDiameterInner }];
   const out: Part[] = [];
-  const base = { g: p.maleFemaleGapSize, W: p.generalMaterialWidth };
+  // lang: die Stücke tragen Schrift in der Sprache der Oberfläche („Spiel 0,2“ bzw. „Clearance 0.2“)
+  const base = { g: p.maleFemaleGapSize, W: p.generalMaterialWidth, lang: getLang() };
   let x = 0;
   items.forEach((r, i) => {
     const pq = r.t === 'P' || r.t === 'D' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
@@ -772,7 +773,7 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
     if (r.t === 'F') out.push(part(name, 4, { kind: 'probeF', d: r.d, ...base, x: at }, () => mv(femaleProbe(pq)), ex()));
     else if (r.t === 'M') out.push(part(name, 4, { kind: 'probeM', d: r.d, ...base, x: at }, () => mv(maleProbe(pq)), ex()));
     else if (r.t === 'S') {
-      const k = { kind: 'probeS', ...dH(pq), housed: r.housed, x: at, ...(r.orig ? { orig: true } : {}) };
+      const k = { kind: 'probeS', ...dH(pq), housed: r.housed, x: at, lang: getLang(), ...(r.orig ? { orig: true } : {}) };
       out.push(
         part(`${name} oben`, 0.3, k, () => mv(swivelProbe(pq, r.housed, r.orig).top), ex()),
         part(`${name} unten`, 1, k, () => mv(swivelProbe(pq, r.housed, r.orig).bottom), ex()),

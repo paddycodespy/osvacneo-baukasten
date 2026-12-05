@@ -53,7 +53,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
-Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo Kit M32F36*.
+Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
 
 ## Plug ↔ coupling {#plug-coupling}
 

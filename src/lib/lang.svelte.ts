@@ -28,7 +28,11 @@ class LangState {
     this.current = l
     setLang(l)
     document.documentElement.lang = l
-    document.title = l === 'en' ? 'osVAC neo Kit' : 'osVAC neo Baukasten'
+    const title = l === 'en' ? 'osVAC neo Kit' : 'osVAC neo Baukasten'
+    document.title = title
+    // Im Programm (Tauri) folgt der Fenstertitel nicht document.title: eigens setzen
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window)
+      void import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().setTitle(title)).catch(() => {})
   }
 
   set(l: Lang) {

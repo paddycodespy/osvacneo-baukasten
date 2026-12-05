@@ -4,7 +4,7 @@
    * Die Eingaben liegen in `app` (lib/app.svelte.ts), die Schritte in components/steps.
    * Hier passiert nur, was die Vorschau betrifft: Berechnen, Anzeigen, Speichern des Stands.
    */
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { PartViewer } from './lib/viewer';
   import { build, partNames, measureBodies, sealGroovesOf, probesOf } from './lib/cad';
   import type { MeshBody } from './lib/worker/protocol';
@@ -149,6 +149,14 @@
   $effect(() => {
     void app.buildKey;
     if (viewer) schedule();
+  });
+  // Sprache gewechselt: Hinweise und Fehler aus der Berechnung kommen aus dem Worker in der Sprache des Auftrags,
+  // dann neu rechnen (die Körper kommen aus dem Zwischenspeicher; der Worker baut nur Körper mit Hinweis neu)
+  $effect(() => {
+    void lang.current;
+    untrack(() => {
+      if (viewer && (app.buildNotes.length || app.errorMsg)) schedule();
+    });
   });
 
   // Freiform: Schnitt je Baustein entlang der Mittellinie (eine einzige Ebene träfe bei räumlichen Ketten nur einen Teil)
