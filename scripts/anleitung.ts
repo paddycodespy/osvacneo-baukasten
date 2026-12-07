@@ -1,6 +1,6 @@
 /**
  * Anleitung bauen: docs/anleitung.md → public/anleitung.html und die englische docs/manual.md → public/manual.html
- * (je eine Seite, ohne fremde Bibliothek; oben ein Link zur anderen Sprache).
+ * (je eine Seite, ohne fremde Bibliothek; oben rechts ein Flaggen-Knopf zur anderen Sprache).
  *   npm run docs
  * Die Bilder liegen in public/anleitung/ (englische Oberfläche: public/anleitung/en/) und werden mit
  * `npm run docs:bilder` neu aufgenommen.
@@ -17,10 +17,16 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
+/** Flagge der aktuellen Sprache im Knopf oben rechts, wie in der App (src/components/Flag.svelte) */
+const FLAG: Record<string, string> = {
+  de: '<svg class="flag" viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#dd0000"/><rect width="5" height="1" y="2" fill="#ffce00"/></svg>',
+  en: '<svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="flag-uk-s"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="flag-uk-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#flag-uk-s)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#flag-uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
+}
+
 /** je Sprache: Quelle, Ziel und die festen Texte der Seite */
 const LANGS = [
-  { lang: 'de', src: 'docs/anleitung.md', out: 'public/anleitung.html', title: 'Anleitung', app: 'osVAC neo Baukasten', sub: 'BAUKASTEN', toc: 'Inhalt', up: 'nach oben', big: 'Bild groß', close: 'Schließen', other: { href: './manual.html', text: 'English', lang: 'en' } },
-  { lang: 'en', src: 'docs/manual.md', out: 'public/manual.html', title: 'Manual', app: 'osVAC neo Kit', sub: 'KIT', toc: 'Contents', up: 'back to top', big: 'Large image', close: 'Close', other: { href: './anleitung.html', text: 'Deutsch', lang: 'de' } },
+  { lang: 'de', src: 'docs/anleitung.md', out: 'public/anleitung.html', title: 'Anleitung', app: 'osVAC neo Baukasten', sub: 'BAUKASTEN', toc: 'Inhalt', up: 'nach oben', big: 'Bild groß', close: 'Schließen', other: { href: './manual.html', title: 'Sprache: Deutsch – Switch to English', label: 'Switch to English', lang: 'en' } },
+  { lang: 'en', src: 'docs/manual.md', out: 'public/manual.html', title: 'Manual', app: 'osVAC neo Kit', sub: 'KIT', toc: 'Contents', up: 'back to top', big: 'Large image', close: 'Close', other: { href: './anleitung.html', title: 'Language: English – Auf Deutsch umschalten', label: 'Auf Deutsch umschalten', lang: 'de' } },
 ];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -193,8 +199,9 @@ html[data-theme=dark]{color-scheme:dark;--fg:#e3e7ea;--bg:#14181b;--card:#1d2226
 html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;font-family:Poppins,system-ui,sans-serif;color:var(--fg);background:var(--bg);line-height:1.6;font-size:16px}
 header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:#333}
-.other-lang{color:#fff;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:6px 14px;text-decoration:none}
-.other-lang:hover{border-color:#fff}
+.other-lang{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;text-decoration:none}
+.other-lang:hover{border-color:#fff;background:rgba(255,255,255,.14)}
+.other-lang .flag{display:block;width:22px;height:14px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
 html[data-theme=dark] header{background:#0c0f11;border-bottom:1px solid var(--line)}
 .wordmark{margin:0;display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap}
 .wm-logo{display:block;width:34px;height:34px} .wm-text{display:flex;flex-direction:column;line-height:1}
@@ -232,7 +239,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 .lead{font-size:17px;color:var(--grey)}
 @media (max-width:900px){.wrap{grid-template-columns:1fr;gap:18px;padding:16px 14px 60px}.toc{position:static;max-height:none}section{padding:18px 16px 8px}header{padding:0 16px}}
 </style></head><body>
-<header id="oben"><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">${L.sub}</span></span></p><a class="other-lang" href="${L.other.href}" hreflang="${L.other.lang}" lang="${L.other.lang}">${L.other.text}</a></header>
+<header id="oben"><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">${L.sub}</span></span></p><a class="other-lang" href="${L.other.href}" hreflang="${L.other.lang}" lang="${L.other.lang}" title="${L.other.title}" aria-label="${L.other.label}">${FLAG[L.lang]}</a></header>
 <div class="wrap">${tocHtml}<main>
 ${out.join('\n').replace('\u0001TOC\u0001', '')}
 </main></div>

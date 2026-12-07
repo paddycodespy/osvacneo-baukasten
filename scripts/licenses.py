@@ -135,6 +135,11 @@ def rust_en(x):
     return x
 TITLE_EN = {RUST_TITLE: 'Program for Windows, macOS and Linux (Tauri and Rust crates)'}
 
+# Flagge der aktuellen Sprache im Knopf oben rechts, wie in der App (src/components/Flag.svelte)
+FLAG_DE = '<svg class="flag" viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#dd0000"/><rect width="5" height="1" y="2" fill="#ffce00"/></svg>'
+FLAG_EN = '<svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="flag-uk-s"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="flag-uk-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#flag-uk-s)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#flag-uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#c8102e" stroke-width="6"/></g></svg>'
+
+
 def write_page(lang):
     en = lang == 'en'
     L = (lambda de, en_: en_) if en else (lambda de, en_: de)
@@ -155,8 +160,9 @@ def write_page(lang):
 <style>
 {faces}body{{margin:0;font-family:Poppins,system-ui,sans-serif;color:#333;background:#f5f7f8;line-height:1.5}}
 header{{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:#333}}
-.other-lang{{color:#fff;font-weight:600;font-size:14px;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:6px 14px}}
-.other-lang:hover{{color:#fff;border-color:#fff}}
+.other-lang{{flex:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;text-decoration:none}}
+.other-lang:hover{{border-color:#fff;background:rgba(255,255,255,.14)}}
+.other-lang .flag{{display:block;width:22px;height:14px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}}
 .wordmark{{margin:0;display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap}}
 .wm-logo{{display:block;width:34px;height:34px}} .wm-text{{display:flex;flex-direction:column;line-height:1}}
 .wm-os{{font-weight:700;font-size:13px;letter-spacing:-0.01em}}
@@ -177,10 +183,9 @@ html[data-theme=dark] body{{color:#e3e7ea;background:#14181b}} html[data-theme=d
 html[data-theme=dark] .lead{{color:#b4bec5}} html[data-theme=dark] a{{color:#62c1f4}} html[data-theme=dark] a:hover{{color:#ff5a4f}}
 html[data-theme=dark] ul,html[data-theme=dark] section{{background:#1d2226;border-color:#323a40}}
 html[data-theme=dark] li span,html[data-theme=dark] .meta{{color:#9aa5ad}} html[data-theme=dark] pre{{background:#14181b}}
-html[data-theme=dark] header .other-lang{{color:#fff}}
 </style>
 <script>try{{if(localStorage.getItem('osvacneo-theme')==='dark')document.documentElement.dataset.theme='dark'}}catch(e){{}}</script></head><body>
-<header><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{L("BAUKASTEN", "KIT")}</span></span></p><a class="other-lang" href="{L("./licenses.html", "./lizenzen.html")}" hreflang="{L("en", "de")}" lang="{L("en", "de")}">{L("English", "Deutsch")}</a></header>
+<header><p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{L("BAUKASTEN", "KIT")}</span></span></p><a class="other-lang" href="{L("./licenses.html", "./lizenzen.html")}" hreflang="{L("en", "de")}" lang="{L("en", "de")}" title="{L("Sprache: Deutsch – Switch to English", "Language: English – Auf Deutsch umschalten")}" aria-label="{L("Switch to English", "Auf Deutsch umschalten")}">{FLAG_EN if en else FLAG_DE}</a></header>
 <main><h1>{L("Lizenzen", "Licences")}</h1><p class="lead">{e(INTRO_EN if en else intro)} <a href="./LICENSE.txt">{L("Lizenztext CC BY-NC-SA 4.0", "Licence text CC BY-NC-SA 4.0")}</a></p>
 <ul>{toc}</ul>{secs}</main></body></html>
 '''

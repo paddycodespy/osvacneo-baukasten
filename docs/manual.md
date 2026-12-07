@@ -540,7 +540,7 @@ In the *Connection* step, click **Start over** at the very bottom. You reset ind
 
 The round button on the far right of the header (moon or sun) switches between light and dark mode. The app always starts in light mode and remembers your choice.
 
-Next to it, a flag shows the language of the app. On first start it follows the language of your system or browser: German if it is set to German, otherwise English. One click on the flag switches; the app remembers this too. In English the app is called *osVAC neo Kit*, and the file names and the information in the files are in English as well. This manual is also available in German: click *Deutsch* at the top right.
+Next to it, a flag shows the language of the app. On first start it follows the language of your system or browser: German if it is set to German, otherwise English. One click on the flag switches; the app remembers this too. In English the app is called *osVAC neo Kit*, and the file names and the information in the files are in English as well. This manual is also available in German: click the flag at the top right.
 
 ## New version {#update}
 

@@ -4,6 +4,8 @@
 
 ## Unveröffentlicht
 
+- **Sprache der Anleitung und der Lizenzseite per Flagge umschalten:** Oben rechts steht statt des Textlinks *English*/*Deutsch* jetzt ein runder Knopf mit der Flagge der aktuellen Sprache, wie in der App.
+
 ## 0.9.0
 
 - **Hinweis auf neue Versionen:** Kurz nach dem Start fragt die App bei GitHub nach der neuesten Version. Ist sie neuer, erscheint unter der Kopfzeile ein Hinweis mit **Update herunterladen** (öffnet die Release-Seite im Browser), **Später** (bis zum nächsten Start) und **Diese Version überspringen** (meldet erst die nächste wieder). Heruntergeladen oder übertragen wird dabei nichts außer der Abfrage selbst; ohne Internet erscheint kein Hinweis. Gilt für das Programm und den im Browser gestarteten Baukasten. Der Hinweis kommt erst ab dieser Version, auf 0.9.0 also noch einmal von Hand aktualisieren.
