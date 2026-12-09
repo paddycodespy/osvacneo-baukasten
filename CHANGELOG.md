@@ -4,6 +4,8 @@
 
 ## Unveröffentlicht
 
+## 0.9.1
+
 - **Sprache der Anleitung und der Lizenzseite per Flagge umschalten:** Oben rechts steht statt des Textlinks *English*/*Deutsch* jetzt ein runder Knopf mit der Flagge der aktuellen Sprache, wie in der App.
 
 ## 0.9.0
