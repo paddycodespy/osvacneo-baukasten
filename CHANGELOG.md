@@ -4,7 +4,7 @@
 
 ## Unveröffentlicht
 
-- **Kabelclip:** neue Art in *Docks und Halter*. Ein Clip schnappt über den Saugschlauch und hält daneben das Netzkabel des Werkzeugs. Einstellbar sind Schlauch außen, Kabel-Ø und Anzahl (1 bis 10); alle Clips liegen flach auf einem Druckbett, jeder als eigenes Teil im 3MF.
+- **Kabelclip:** neue Art in *Docks und Halter*. Ein Clip schnappt über den Saugschlauch und hält daneben das Netzkabel des Werkzeugs. Einstellbar sind Schlauch außen, Kabel-Ø und Anzahl (1 bis 10); alle Clips liegen flach auf einem Druckbett (höchstens 220 mm breit; passen nicht alle drauf, sagt ein Hinweis, wie viele passen), jeder als eigenes Teil im 3MF. Beide Ringe haben unten innen eine kleine Fase gegen den „Elefantenfuß“ der ersten Schicht.
 
 ## 0.9.1
 

@@ -185,16 +185,19 @@ export function hook(s: HolderSpec): Shape3D {
 /**
  * Maße eines Kabelclips (Mitte des Schlauchrings im Ursprung, Kabelring bei +x):
  * - Schlauchring innen = Schlauch außen (der Schlauch gibt nach), Wand 6 % des Ø (2,4 … 3,6 mm), Öffnung nach −x.
- * - Kabelring innen = Kabel + 0,2 mm, Wand 2 … 2,4 mm, Öffnung nach +x (nach außen).
- * - Öffnung zwischen den runden Enden: 80 % des Schlauchs bzw. 70 % des Kabels, damit der Clip einschnappt.
+ * - Kabelring innen = Kabel + 0,2 mm, Wand 25 % des Kabels (1,6 … 2,4 mm), Öffnung nach +x (nach außen).
+ * - Öffnung zwischen den runden Enden: 80 % des Schlauchs bzw. des Kabels, damit der Clip einschnappt. Dehnung beim
+ *   Aufspreizen (Überschlag gekrümmter Balken, ε ≈ Δ·t / (3π·r²)): Schlauchring 0,3–0,8 %, Kabelring höchstens ca. 1,6 %
+ *   (vorher mit 70 % und Wand ab 2 mm bis 2,8 % – grenzwertig für PLA).
+ * - Unten innen an beiden Ringen eine Fase CLIP_CHAMFER gegen den „Elefantenfuß“ der ersten Schicht.
  */
 export function clipLayout(s: HolderSpec) {
   const R = s.hoseOD / 2;
   const t = Math.min(3.6, Math.max(2.4, 0.06 * s.hoseOD));
   const rc = (s.cableD + 0.2) / 2;
-  const tc = Math.min(2.4, Math.max(2, 0.25 * s.cableD));
+  const tc = Math.min(2.4, Math.max(1.6, 0.25 * s.cableD));
   const xc = R + t + rc; // Kabelring innen berührt den Schlauchring außen
-  const gap = 0.8 * s.hoseOD, gapC = 0.7 * s.cableD;
+  const gap = CLIP_OPEN * s.hoseOD, gapC = CLIP_OPEN * s.cableD;
   // halber Öffnungswinkel: Abstand der runden Enden (Mitte auf der Wandmitte, Radius = halbe Wand) = gap
   const a = Math.asin(Math.min(0.95, (gap + t) / (2 * R + t)));
   const b = Math.asin(Math.min(0.95, (gapC + tc) / (2 * rc + tc)));
@@ -203,23 +206,51 @@ export function clipLayout(s: HolderSpec) {
   return { R, t, rc, tc, xc, gap, gapC, a, b, x0, x1, width: x1 - x0, depth: 2 * y, W: HOLD.clipW as number };
 }
 
+/** Öffnung der Clip-Ringe im Verhältnis zum Ø, Fase unten innen, größtes Druckbett für die Anordnung */
+export const CLIP_OPEN = 0.8;
+export const CLIP_CHAMFER = 0.4;
+export const CLIP_BED = 220;
+
 /** Anzahl der Clips (ganze Zahl im erlaubten Bereich, auch wenn im Feld gerade etwas anderes steht) */
 export const clipCount = (s: HolderSpec) => Math.min(HOLDER_LIMITS.count.clip[1], Math.max(1, Math.round(s.count)));
 
-/** Lage der Clips auf dem Druckbett (x, y der Schlauchring-Mitte), möglichst quadratisch angeordnet */
+/**
+ * Spalten und Reihen der Clips: möglichst quadratisch, aber höchstens CLIP_BED breit; wenn die Reihen zu tief werden, mehr
+ * Spalten (solange sie passen). perBed = wie viele Clips auf ein Bett von CLIP_BED × CLIP_BED passen.
+ */
+export function clipGrid(s: HolderSpec) {
+  const c = clipLayout(s), n = clipCount(s), g = HOLD.clipGap;
+  const fit = (size: number) => Math.max(1, Math.floor((CLIP_BED + g) / (size + g)));
+  const maxCols = fit(c.width), maxRows = fit(c.depth);
+  let cols = Math.min(maxCols, Math.ceil(Math.sqrt(n)));
+  while (cols < maxCols && Math.ceil(n / cols) > maxRows) cols++;
+  cols = Math.min(cols, n);
+  const rows = Math.ceil(n / cols);
+  return { cols, rows, perBed: maxCols * maxRows, width: cols * c.width + (cols - 1) * g, depth: rows * c.depth + (rows - 1) * g };
+}
+
+/** Lage der Clips auf dem Druckbett (x, y der Schlauchring-Mitte), Mitte des Ganzen im Ursprung */
 export function clipPlaces(s: HolderSpec): [number, number][] {
-  const c = clipLayout(s);
-  const n = clipCount(s), cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+  const c = clipLayout(s), { cols, rows } = clipGrid(s);
   const px = c.width + HOLD.clipGap, py = c.depth + HOLD.clipGap;
   const ox = -c.x0 - c.width / 2; // Clip mittig um seine Breite
-  return Array.from({ length: n }, (_, i) => [ox + ((i % cols) - (cols - 1) / 2) * px, (((rows - 1) / 2) - Math.floor(i / cols)) * py]);
+  return Array.from({ length: clipCount(s) }, (_, i) => [ox + ((i % cols) - (cols - 1) / 2) * px, ((rows - 1) / 2 - Math.floor(i / cols)) * py]);
 }
 
 /** Abmessungen aller Clips zusammen auf dem Bett */
-export function clipBed(s: HolderSpec) {
-  const c = clipLayout(s);
-  const n = clipCount(s), cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
-  return { width: cols * c.width + (cols - 1) * HOLD.clipGap, depth: rows * c.depth + (rows - 1) * HOLD.clipGap };
+export const clipBed = (s: HolderSpec) => clipGrid(s);
+
+/** Bohrung r durch die Höhe h, unten mit 45°-Fase CLIP_CHAMFER (Kegelstumpf, unter das Bett verlängert) */
+function bore(r: number, h: number, x: number, y: number): Shape3D {
+  const c = CLIP_CHAMFER, e = 1;
+  const cone = draw([0, -e])
+    .hLineTo(r + c + e)
+    .lineTo([r, c])
+    .lineTo([0, c])
+    .close()
+    .sketchOnPlane('XZ')
+    .revolve() as unknown as Shape3D;
+  return cylZ(r, -e, h + e).fuse(cone).translate([x, y, 0]) as Shape3D;
 }
 
 /** Keil (Prisma, z −1 … h + 1) vom Mittelpunkt (cx, 0) in Richtung dir (±1 in x), halber Öffnungswinkel a, Reichweite r */
@@ -241,7 +272,7 @@ export function cableClip(s: HolderSpec): Shape3D {
   let body = cylZ(R + t, 0, W)
     .fuse(cylZ(rc + tc, 0, W, xc, 0))
     .fuse(box(R + t / 2, xc, -webH / 2, webH / 2, 0, W)) as Shape3D;
-  body = body.cut(cylZ(R, -1, W + 1)).cut(cylZ(rc, -1, W + 1, xc, 0)) as Shape3D;
+  body = body.cut(bore(R, W, 0, 0)).cut(bore(rc, W, xc, 0)) as Shape3D;
   body = body.cut(wedge(0, -1, a, R + t, W)).cut(wedge(xc, 1, b, rc + tc, W)) as Shape3D;
   // Enden an den Öffnungen rund (Einführhilfe beim Aufschnappen): senkrechte Kanten der Schnittflächen
   const ends: [number, number, number][] = [];

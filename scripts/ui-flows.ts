@@ -592,10 +592,9 @@ await withPreview(4180, async (url, browser) => {
     await step(pg, 'Halter');
     await pg.getByRole('radio', { name: 'Kabelclip' }).click();
     expect((await pg.locator('fieldset.dia').count()) === 0, 'Kabelclip fragt eine Größe ab');
+    expect((await pg.locator('input[aria-label="Anzahl der Clips"]').inputValue()) === '4', 'Kabelclip beginnt nicht mit 4 Stück');
     await pg.locator('input[aria-label="Durchmesser des Kabels"]').fill('7');
     await pg.locator('input[aria-label="Durchmesser des Kabels"]').press('Enter');
-    await pg.locator('input[aria-label="Anzahl der Clips"]').fill('4');
-    await pg.locator('input[aria-label="Anzahl der Clips"]').press('Enter');
     await ready(pg);
     expect((await pg.locator('.stage-head .code').innerText()).trim() === 'Kabelclip 42', 'Kopfzeile Kabelclip: ' + (await pg.locator('.stage-head .code').innerText()));
     expect((await pg.locator('.step-body').innerText()).includes('alle zusammen'), 'Maße aller Clips fehlen');
@@ -605,7 +604,20 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.tips').innerText()).includes('liegen flach'), 'Druckhinweis zum Kabelclip fehlt');
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.locator('.dl', { hasText: '3MF' }).click()]);
     expect(dl.suggestedFilename() === 'osVAC neo Kabelclip 42-7 x4.3mf', 'Dateiname Kabelclip: ' + dl.suggestedFilename());
+    // viele große Clips: Hinweis, wie viele auf ein Bett passen, statt der allgemeinen Größenwarnung
     await step(pg, 'Halter');
+    await pg.locator('input[aria-label="Außendurchmesser des Schlauchs"]').fill('80');
+    await pg.locator('input[aria-label="Außendurchmesser des Schlauchs"]').press('Enter');
+    await pg.locator('input[aria-label="Anzahl der Clips"]').fill('10');
+    await pg.locator('input[aria-label="Anzahl der Clips"]').press('Enter');
+    await ready(pg);
+    expect((await pg.locator('.step-body').innerText()).includes('passen 4.'), 'Maßzeile sagt nicht, wie viele Clips auf ein Bett passen');
+    await step(pg, 'Download');
+    const warn = await pg.locator('ul.warn').innerText();
+    expect(warn.includes('passen 4') && !warn.includes('nicht auf jeden Drucker'), 'Hinweis zu vielen Clips: ' + warn);
+    await step(pg, 'Halter');
+    await pg.locator('input[aria-label="Außendurchmesser des Schlauchs"]').fill('42');
+    await pg.locator('input[aria-label="Außendurchmesser des Schlauchs"]').press('Enter');
     await pg.getByRole('radio', { name: 'Dock für Stecker' }).click();
     await pg.getByRole('radio', { name: '1', exact: true }).click();
     await ready(pg);

@@ -122,7 +122,7 @@
       <Field label={t('Kabel-Ø', 'Cable Ø')} help={t('Dicke des Netzkabels, mit dem Messschieber gemessen. Typische runde Kabel haben 6 bis 9 mm.', 'Thickness of the power cable, measured with calipers. Typical round cables are 6 to 9 mm.')}>
         <NumberField bind:value={app.holder.cableD} min={HOLDER_LIMITS.cableD[0]} max={HOLDER_LIMITS.cableD[1]} step={0.5} label={t('Durchmesser des Kabels', 'Diameter of the cable')} />
       </Field>
-      <Field label={t('Anzahl', 'Quantity')} help={t('Etwa ein Clip alle 50 cm Schlauch. Alle liegen zusammen auf einem Druckbett, jeder als eigenes Teil.', 'About one clip every 50 cm of hose. They all go on one print bed, each as a separate part.')}>
+      <Field label={t('Anzahl', 'Quantity')} help={t('Etwa ein Clip alle 50 cm Schlauch. Alle liegen zusammen auf einem Druckbett, jeder als eigenes Teil. Passen nicht alle auf ein Bett, steht unten, wie viele passen.', 'About one clip every 50 cm of hose. They all go on one print bed, each as a separate part. If they don\'t all fit on one bed, a note below says how many fit.')}>
         <NumberField bind:value={app.holder.count} min={HOLDER_LIMITS.count.clip[0]} max={HOLDER_LIMITS.count.clip[1]} step={1} unit="" label={t('Anzahl der Clips', 'Number of clips')} />
       </Field>
     </div>

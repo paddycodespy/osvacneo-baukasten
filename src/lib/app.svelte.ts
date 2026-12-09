@@ -8,7 +8,7 @@ import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } fr
 import { saveTarget } from './save.svelte';
 import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
 import { probeKey, probeCode, type ProbeRef } from './osvac/probe';
-import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, clipLayout, clipBed, type HolderSpec, type HolderType } from './osvac/holder';
+import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, clipLayout, clipBed, clipCount, CLIP_BED, type HolderSpec, type HolderType } from './osvac/holder';
 import { DEFAULT_INPUT, deriveParams, type OsvacInput } from './osvac/params';
 import type { ExportFormat } from './worker/protocol';
 import { SEAL_RING, type SealGroove } from './osvac/seal';
@@ -175,6 +175,8 @@ class AppState {
   /** Dock (Kupplung oder Stecker auf Wandplatte): Größe und Passung zählen */
   holderDock = $derived(this.holder.type === 'female' || this.holder.type === 'male');
   setHolderType(t: HolderType) {
+    // Kabelclips braucht man meist mehrere (etwa einer alle 50 cm Schlauch): beim Wechsel zum Clip mit 4 anfangen
+    if (t === 'clip' && this.holder.type !== 'clip') this.holder.count = 4;
     this.holder.type = t;
     const lim = HOLDER_LIMITS.count[t];
     if (lim) this.holder.count = Math.min(lim[1], Math.max(lim[0], this.holder.count));
@@ -201,7 +203,8 @@ class AppState {
     if (s.type === 'clip') {
       const c = clipLayout(s), b = clipBed(s);
       const each = t(`Ein Clip ${fmt(c.width, 0)} × ${fmt(c.depth, 0)} mm, ${fmt(c.W, 0)} mm breit`, `One clip ${fmt(c.width, 0)} × ${fmt(c.depth, 0)} mm, ${fmt(c.W, 0)} mm wide`);
-      return s.count > 1 ? `${each}${t(`, alle zusammen ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm auf dem Druckbett`, `, all together ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm on the print bed`)}` : each;
+      const all = s.count > 1 ? `${each}${t(`, alle zusammen ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm auf dem Druckbett`, `, all together ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm on the print bed`)}` : each;
+      return clipCount(s) > b.perBed ? `${all}. ${t(`Auf ein Bett von ${CLIP_BED} × ${CLIP_BED} mm passen ${b.perBed}.`, `A ${CLIP_BED} × ${CLIP_BED} mm bed holds ${b.perBed}.`)}` : all;
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
     const L = dockLayout(s.count, d / 2 + W + 1.5, s.space);
@@ -520,7 +523,18 @@ class AppState {
       for (const x of this.buildNotes) sizes(x);
     }
     // übliche Druckbetten: 220–256 mm Kantenlänge, Bauhöhe ab 250 mm
-    if (this.dims && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
+    const clips = this.kind.holder && this.holder.type === 'clip';
+    if (clips) {
+      const b = clipBed(this.holder), n = clipCount(this.holder);
+      if (n > b.perBed)
+        sizes(
+          t(
+            `Alle ${n} Clips zusammen brauchen ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm. Auf ein Druckbett mit ${CLIP_BED} × ${CLIP_BED} mm passen ${b.perBed}. Ist dein Bett kleiner als ${fmt(b.depth, 0)} mm, stell die Anzahl auf ${b.perBed} und drucke die Datei mehrmals.`,
+            `All ${n} clips together need ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm. A ${CLIP_BED} × ${CLIP_BED} mm print bed holds ${b.perBed}. If your bed is smaller than ${fmt(b.depth, 0)} mm, set the quantity to ${b.perBed} and print the file several times.`,
+          ),
+        );
+    }
+    if (this.dims && !clips && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
       sizes(
         t(
           `${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`,
