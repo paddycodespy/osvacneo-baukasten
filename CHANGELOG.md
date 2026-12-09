@@ -4,6 +4,8 @@
 
 ## Unveröffentlicht
 
+- **Kabelclip:** neue Art in *Docks und Halter*. Ein Clip schnappt über den Saugschlauch und hält daneben das Netzkabel des Werkzeugs. Einstellbar sind Schlauch außen, Kabel-Ø und Anzahl (1 bis 10); alle Clips liegen flach auf einem Druckbett, jeder als eigenes Teil im 3MF.
+
 ## 0.9.1
 
 - **Sprache der Anleitung und der Lizenzseite per Flagge umschalten:** Oben rechts steht statt des Textlinks *English*/*Deutsch* jetzt ein runder Knopf mit der Flagge der aktuellen Sprache, wie in der App.

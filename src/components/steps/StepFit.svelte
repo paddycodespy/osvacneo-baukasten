@@ -13,7 +13,7 @@
 <p class="lead">{t('Die Standardwerte passen meistens. Ändern lohnt sich erst, wenn ein Testdruck nicht gut sitzt.', 'The defaults usually fit. Only change them if a test print doesn\'t sit well.')}</p>
 
 {#if app.kind.holder && !app.holderDock}
-<p class="hint">{t(`Beim ${app.holder.type === 'quiver' ? 'Düsenköcher' : 'Schlauchhaken'} gibt es keine Passung einzustellen. Weiter zum Download.`, `The ${app.holder.type === 'quiver' ? 'nozzle quiver' : 'hose hook'} has no fit to set. Continue to the download.`)}</p>
+<p class="hint">{t(`Beim ${app.holder.type === 'quiver' ? 'Düsenköcher' : app.holder.type === 'clip' ? 'Kabelclip' : 'Schlauchhaken'} gibt es keine Passung einzustellen. Weiter zum Download.`, `The ${app.holder.type === 'quiver' ? 'nozzle quiver' : app.holder.type === 'clip' ? 'cable clip' : 'hose hook'} has no fit to set. Continue to the download.`)}</p>
 {:else if app.kind.magnet}
 {#if app.magnet.adapter}
 <fieldset class="opt">

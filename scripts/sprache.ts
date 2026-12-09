@@ -154,7 +154,7 @@ await test('Teilenamen im Export englisch', async () => {
   for (const k of [...KINDS, PROBE_KIND]) {
     if (!k.parts) continue;
     const v: Opts[] = [...base];
-    if (k.holder) for (const type of ['female', 'male', 'quiver', 'hook'] as HolderType[]) v.push({ holder: { ...DEFAULT_HOLDER, type, count: 2 } });
+    if (k.holder) for (const type of ['female', 'male', 'quiver', 'hook', 'clip'] as HolderType[]) v.push({ holder: { ...DEFAULT_HOLDER, type, count: 2 } });
     if (k.magnet)
       v.push(
         { magnet: { ...DEFAULT_MAGNET, hoseMode: 'small', hoses: [{ d: 32, hand: 'left' }, { d: 32, hand: 'right' }] } },

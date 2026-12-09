@@ -8,7 +8,7 @@ import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } fr
 import { saveTarget } from './save.svelte';
 import { kindById, kindSelectable, SEAL_RING_KIND, PROBE_KIND, type DiameterKey } from './osvac/catalog';
 import { probeKey, probeCode, type ProbeRef } from './osvac/probe';
-import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, type HolderSpec, type HolderType } from './osvac/holder';
+import { DEFAULT_HOLDER, HOLDER_LABELS, HOLDER_LIMITS, holderName, hookLayout, quiverLayout, dockLayout, clipLayout, clipBed, type HolderSpec, type HolderType } from './osvac/holder';
 import { DEFAULT_INPUT, deriveParams, type OsvacInput } from './osvac/params';
 import type { ExportFormat } from './worker/protocol';
 import { SEAL_RING, type SealGroove } from './osvac/seal';
@@ -197,6 +197,11 @@ class AppState {
         `${fmt(h.depth, 0)} mm von der Wand, Ablage ${fmt(h.reach, 0)} mm lang, Arm ${fmt(h.A, 0)} mm stark, Platte ${fmt(h.plateH, 0)} mm hoch`,
         `${fmt(h.depth, 0)} mm from the wall, rest ${fmt(h.reach, 0)} mm long, arm ${fmt(h.A, 0)} mm thick, plate ${fmt(h.plateH, 0)} mm high`,
       );
+    }
+    if (s.type === 'clip') {
+      const c = clipLayout(s), b = clipBed(s);
+      const each = t(`Ein Clip ${fmt(c.width, 0)} × ${fmt(c.depth, 0)} mm, ${fmt(c.W, 0)} mm breit`, `One clip ${fmt(c.width, 0)} × ${fmt(c.depth, 0)} mm, ${fmt(c.W, 0)} mm wide`);
+      return s.count > 1 ? `${each}${t(`, alle zusammen ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm auf dem Druckbett`, `, all together ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm on the print bed`)}` : each;
     }
     const d = s.type === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner;
     const L = dockLayout(s.count, d / 2 + W + 1.5, s.space);
@@ -823,6 +828,12 @@ class AppState {
         t('Der Haken liegt auf der Seite: So verlaufen die Schichten entlang des Arms, dann ist er an der Wand am stabilsten. Zwei Löcher für Senkkopfschrauben (Ø4 mm), die Senkung vorne.', 'The hook lies on its side: the layers then run along the arm, which makes it strongest at the wall. Two holes for countersunk screws (Ø4 mm), countersunk at the front.'),
         t('Für einen festen Haken mindestens 4 Wände und 30 % Füllung einstellen. Mit Dübeln in die Wand schrauben, die obere Schraube trägt das meiste.', 'For a sturdy hook, set at least 4 walls and 30 % infill. Screw it to the wall with wall plugs; the upper screw carries most of the load.'),
       ];
+    if (s.type === 'clip')
+      return [
+        t('Die Clips liegen flach auf dem Druckbett, jeder ist ein eigenes Teil. So biegen sich die Ringe beim Aufschnappen entlang der Schichten und brechen nicht.', 'The clips lie flat on the print bed, each as a separate part. That way the rings bend along the layers when snapped on and don\'t break.'),
+        t('PETG ist zäher als PLA und bricht beim Aufschnappen seltener. 3 Wände, Füllung egal. Erst einen Clip drucken und am Schlauch ausprobieren.', 'PETG is tougher than PLA and breaks less often when snapped on. 3 walls, infill doesn\'t matter. Print one clip first and try it on the hose.'),
+        t('Den großen Ring über den Schlauch drücken, dann das Kabel von außen in den kleinen Ring. Sitzt der Clip zu locker, „Schlauch außen“ um 1 mm kleiner stellen; geht er schwer drauf, um 1 mm größer.', 'Press the large ring over the hose, then the cable into the small ring from the outside. If the clip is too loose, set "Hose outside" 1 mm smaller; if it is hard to put on, 1 mm larger.'),
+      ];
     const fem = s.type === 'female';
     return [
       fem
@@ -1244,7 +1255,7 @@ class AppState {
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
         if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;
-        for (const k of ['space', 'quiverD', 'quiverH', 'hoseOD', 'coils', 'hookW'] as const) if (num(z[k])) h[k] = Math.min(HOLDER_LIMITS[k][1], Math.max(HOLDER_LIMITS[k][0], z[k]));
+        for (const k of ['space', 'quiverD', 'quiverH', 'hoseOD', 'coils', 'hookW', 'cableD'] as const) if (num(z[k])) h[k] = Math.min(HOLDER_LIMITS[k][1], Math.max(HOLDER_LIMITS[k][0], z[k]));
         if (num(z.count)) h.count = Math.round(z.count);
         this.setHolderType(h.type);
       }

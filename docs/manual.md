@@ -377,7 +377,7 @@ How it works: push the adapter on, hold the block (e.g. in a vice) and turn the 
 
 ## Docks and holders {#holders}
 
-Holders for the wall, all to be screwed on with countersunk screws (Ø4 mm). Under *Holder* you choose the type:
+Holders for the wall, to be screwed on with countersunk screws (Ø4 mm), and clips for the cable on the hose. Under *Holder* you choose the type:
 
 ![Holder in the preview: dock with two couplings](anleitung/en/halter-vorschau.webp)
 
@@ -387,8 +387,9 @@ Holders for the wall, all to be screwed on with countersunk screws (Ø4 mm). Und
 - **Dock for couplings:** the same with plugs, tip at the front. For hose ends and parts with a coupling. With several docks you set the *Space between the docks* if thick hose ends (with swivel ring) or wide nozzles should hang side by side.
 - **Nozzle quiver:** one to three tubes open at the top, with a wall plate and side tabs for screwing on. You set the inner Ø and height; about half the height of the longest nozzle is enough. There is a hole in the bottom so dust falls through.
 - **Hose hook:** for the coiled hose. You enter the outer diameter of the hose and the number of coils; this gives the length of the rest. A rim at the front holds the hose, the edges of the rest are rounded. With a long rest the arm becomes thicker so that it bends no more under the weight than with the default length.
+- **Cable clip:** holds the power cable of the tool on the suction hose so it doesn't dangle. The large ring snaps over the hose; you press the cable into the small ring from the outside. You enter the outer diameter of the hose, the thickness of the cable and the quantity; about one clip every 50 cm of hose. All clips go on one print bed, each as a separate part. If a clip is too loose, set *Hose outside* 1 mm smaller; if it is hard to put on, 1 mm larger. Best print one first and try it.
 
-Everything prints without supports: the docks lie on the print bed with the wall plate, the quiver stands on its bottom, the hook lies on its side. That way the layers of the hook run along the arm, which makes it strongest at the wall. For the hook, set at least 4 walls and 30 % infill.
+Everything prints without supports: the docks lie on the print bed with the wall plate, the quiver stands on its bottom, the hook lies on its side, the clips lie flat. That way the layers of the hook run along the arm, which makes it strongest at the wall; the rings of the clips bend along the layers when snapped on and don't break. For the hook, set at least 4 walls and 30 % infill. PETG is better than PLA for the clips because it is tougher.
 
 ## Magnetic quick coupling Ø100 {#magnet}
 

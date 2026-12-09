@@ -101,6 +101,9 @@ const others: [string, string, object, RegExp, object?][] = [
   ['halter-koecher-2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'quiver', count: 2 } }, /^$/],
   ['halter-haken', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'hook' } }, /^$/],
   ['halter-haken-lang-schmal', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'hook', coils: 6, hoseOD: 80, hookW: 20 } }, /^$/],
+  ['halter-kabelclip', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'clip', count: 1 } }, /^$/],
+  ['halter-kabelclip-x5-duenn', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'clip', count: 5, hoseOD: 20, cableD: 3 } }, /^$/],
+  ['halter-kabelclip-x2-dick', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'clip', count: 2, hoseOD: 80, cableD: 16 } }, /^$/],
   // Probestücke (Schritt Download): Bajonett-Ringe, Drehring an der Kupplung und im Gehäuse, Rohrteil am Stutzen
   ['probe-F32-M32-drehring', 'PROBE', { probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36, housed: false }, { t: 'S', d: 27, housed: true }] } }, /^$/, { slipRingGapSize: 0.35 }],
   ['probe-F15-M50-W9', 'PROBE', { probe: { items: [{ t: 'F', d: 15 }, { t: 'M', d: 15 }, { t: 'F', d: 50 }, { t: 'M', d: 50 }, { t: 'S', d: 50, housed: false }] } }, /^$/, { generalMaterialWidth: 9, maleFemaleGapSize: 0.4, slipRingGapSize: 0.5 }],

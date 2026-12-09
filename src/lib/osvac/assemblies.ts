@@ -21,7 +21,7 @@ import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
-import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, type HolderSpec } from './holder';
+import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
 import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
 
 export interface Body {
@@ -701,6 +701,13 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
   }
   if (s.type === 'hook') {
     return [part('Schlauchhaken', 1, { kind: 'hook', od: s.hoseOD, c: s.coils, w: s.hookW }, () => hook(s), { cut: { p: [0, 0, s.hookW / 2], n: [0, 0, 1] } })];
+  }
+  if (s.type === 'clip') {
+    // jeder Clip ein eigenes Objekt im 3MF (der Slicer kann sie einzeln verschieben oder weglassen)
+    return clipPlaces(s).map(([x, y], i) => {
+      const name = s.count > 1 ? `Kabelclip ${i + 1}` : 'Kabelclip';
+      return part(name, 0.3, { kind: 'cableClip', od: s.hoseOD, cd: s.cableD, at: [x, y] }, () => cableClip(s).translate([x, y, 0]) as Shape3D, { object: name, cut: { p: [x, y, 0], n: [0, 1, 0] } });
+    });
   }
   const fem = s.type === 'female';
   const d = fem ? p.femaleDiameterInner : p.maleDiameterInner;

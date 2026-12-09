@@ -20,6 +20,7 @@
     male: () => t('Stecker auf einer Wandplatte, Spitze vorne, hinten geschlossen. Für Schlauchenden und Teile mit Kupplung.', 'Plugs on a wall plate, tip at the front, closed at the back. For hose ends and parts with a coupling.'),
     quiver: () => t('Oben offene Röhren für Düsen und Rohre, hinten eine Wandplatte. Im Boden ein Loch, damit Staub durchfällt.', 'Tubes open at the top for nozzles and pipes, with a wall plate at the back. A hole in the bottom lets dust fall through.'),
     hook: () => t('Haken für den aufgerollten Schlauch. Die Ablage ist so lang wie die gewählte Zahl Windungen, vorne hält ein Rand den Schlauch.', 'Hook for the coiled hose. The rest is as long as the chosen number of coils; a rim at the front holds the hose.'),
+    clip: () => t('Clip zum Aufschnappen auf den Saugschlauch, daneben ein kleiner Ring für das Netzkabel des Werkzeugs. So hängt das Kabel nicht lose herum. Nicht zum Anschrauben.', 'Clip that snaps onto the suction hose, with a small ring beside it for the power cable of the tool. That way the cable doesn\'t dangle. Not screwed to the wall.'),
   };
 
   // Felder markieren, die ein Hinweis zum Stutzen betrifft
@@ -85,7 +86,7 @@
   <ResetLink show={!app.gateIsDefault} label={t('Schieber auf Standard zurücksetzen', 'Reset gate to default')} onclick={() => app.resetGate()} />
 {:else if app.kind.holder}
   {@const h = app.holder}
-  <p class="lead">{t('Halter für die Wand, zum Anschrauben mit Senkkopfschrauben (Ø4 mm).', 'Holders for the wall, to be screwed on with countersunk screws (Ø4 mm).')}</p>
+  <p class="lead">{t('Halter für die Wand, zum Anschrauben mit Senkkopfschrauben (Ø4 mm), und Clips für das Kabel am Schlauch.', 'Holders for the wall, to be screwed on with countersunk screws (Ø4 mm), and clips for the cable on the hose.')}</p>
   <div class="seg wide holder-type" role="radiogroup" aria-label={t('Art des Halters', 'Type of holder')}>
     {#each Object.entries(HOLDER_LABELS) as [ty, label]}
       <button role="radio" aria-checked={h.type === ty} class:sel={h.type === ty} onclick={() => app.setHolderType(ty as HolderType)}>{label}</button>
@@ -113,8 +114,20 @@
         <NumberField bind:value={app.holder.hookW} min={HOLDER_LIMITS.hookW[0]} max={HOLDER_LIMITS.hookW[1]} step={1} label={t('Breite des Hakens', 'Width of the hook')} />
       </Field>
     </div>
+  {:else if h.type === 'clip'}
+    <div class="grid2">
+      <Field label={t('Schlauch außen', 'Hose outside')} help={t('Außendurchmesser des Saugschlauchs, mit dem Messschieber an der dicksten Stelle gemessen. Der Clip ist innen genau so weit und schnappt über den Schlauch.', 'Outer diameter of the suction hose, measured with calipers at the thickest point. The clip is exactly this wide inside and snaps over the hose.')}>
+        <NumberField bind:value={app.holder.hoseOD} min={HOLDER_LIMITS.hoseOD[0]} max={HOLDER_LIMITS.hoseOD[1]} step={1} label={t('Außendurchmesser des Schlauchs', 'Outer diameter of the hose')} />
+      </Field>
+      <Field label={t('Kabel-Ø', 'Cable Ø')} help={t('Dicke des Netzkabels, mit dem Messschieber gemessen. Typische runde Kabel haben 6 bis 9 mm.', 'Thickness of the power cable, measured with calipers. Typical round cables are 6 to 9 mm.')}>
+        <NumberField bind:value={app.holder.cableD} min={HOLDER_LIMITS.cableD[0]} max={HOLDER_LIMITS.cableD[1]} step={0.5} label={t('Durchmesser des Kabels', 'Diameter of the cable')} />
+      </Field>
+      <Field label={t('Anzahl', 'Quantity')} help={t('Etwa ein Clip alle 50 cm Schlauch. Alle liegen zusammen auf einem Druckbett, jeder als eigenes Teil.', 'About one clip every 50 cm of hose. They all go on one print bed, each as a separate part.')}>
+        <NumberField bind:value={app.holder.count} min={HOLDER_LIMITS.count.clip[0]} max={HOLDER_LIMITS.count.clip[1]} step={1} unit="" label={t('Anzahl der Clips', 'Number of clips')} />
+      </Field>
+    </div>
   {/if}
-  {#if h.type !== 'hook'}
+  {#if h.type !== 'hook' && h.type !== 'clip'}
     {@const lim = HOLDER_LIMITS.count[h.type]}
     <Field label={h.type === 'quiver' ? t('Röhren nebeneinander', 'Tubes side by side') : t('Docks nebeneinander', 'Docks side by side')}>
       <div class="seg" role="radiogroup" aria-label={t('Anzahl', 'Count')}>
@@ -242,9 +255,10 @@
 {/if}
 
 <style>
-  /* vier Arten in zwei Reihen, sonst passt „Schlauchhaken“ nicht */
+  /* fünf Arten in zwei Reihen (2 + 3), sonst passt „Schlauchhaken“ nicht */
   .holder-type { flex-wrap: wrap; }
   .holder-type button { flex: 1 1 50%; }
+  .holder-type button:nth-child(n + 3) { flex-basis: 33.3%; }
   .holder-type button:nth-child(3) { border-left: 0; }
   .holder-type button:nth-child(n + 3) { border-top: 1px solid var(--line); }
 </style>
