@@ -22,7 +22,7 @@
  * Oberkante gegen einen 45°-Kegel (beides ohne Stützen druckbar); dazwischen bleibt nur ein schmaler Spalt an den
  * Enden der Welle.
  */
-import { makeCylinder, draw, type Drawing, type Shape3D } from 'replicad';
+import { makeCylinder, makeSphere, draw, type Drawing, type Shape3D } from 'replicad';
 import { revolveProfile, L, tangentPlane } from './geom';
 import { textOnCylinder } from './text';
 import { STOP, SOCKET_WALL, SOCKET_CH, WALL_T, box, cylZ, sinkHole, gateLayout, gateClip, type GateSpec } from './gate';
@@ -37,6 +37,14 @@ const SHAFT_GAP = 0.25, HUB_GAP = 0.12;
 const BOSS_WALL = 2.4, BOSS_OUT = 2;
 /** Hebel: Dicke (entlang der Welle), Breite, Abstand zum Lagerauge */
 const LEVER_T = 5, LEVER_W = 7, LEVER_GAP = 0.3;
+/**
+ * Rasten bei „zu“ und „offen“: im Hebelfuß eine Federzunge (1,2 mm dick, 7,5 mm lang, hinten ein Schlitz), auf ihr ein
+ * Noppen zum Lagerauge; im Lagerauge zwei Mulden. Die Zunge biegt sich in der Schichtebene (Hebel liegt flach) und
+ * federt um etwa 0,5 mm, daher hängt die Raste kaum vom axialen Spiel der Welle ab. Überschlag PETG: Dehnung ≈ 1,1 %,
+ * etwa 1 N an der Hebelspitze zum Lösen.
+ */
+const BUMP_R = 1, BUMP_H = 0.8, DIMPLE_R = 1.1, DIMPLE_D = 0.6, TONGUE_T = 1.2, TONGUE_L = 7.5, SLOT_W = 0.8;
+
 /** Sicherungsclip: Dicke, Tiefe der Nut in der Welle */
 const CLIP_T = 2, GROOVE = 0.8;
 /** Seite des Hebels (x-Vorzeichen): von vorne (+y) gesehen rechts */
@@ -56,7 +64,9 @@ export function flapLayout(s: GateSpec) {
    * bis zu 1,5 mm dickerer Wand als der Anschlag (also bis etwa 3,8 mm Wand) berührt sie so nicht. Mindestens so lang,
    * dass das Lagerauge ganz auf dem Mittelstück sitzt.
    */
-  const rb = rS + SHAFT_GAP + BOSS_WALL;
+  /** Rasten: Abstand von Noppen und Mulden zur Welle; das Lagerauge ist groß genug für die Mulden */
+  const rd = rS + SHAFT_GAP + 2.35;
+  const rb = Math.max(rS + SHAFT_GAP + BOSS_WALL, rd + DIMPLE_R + 0.7);
   // … und so lang, dass der untere Anschlag (unten 45°) ganz über der Bohrung sitzt, nicht über dem Anschlag der Muffe
   const hc = Math.max(Math.sqrt(Rf ** 2 - (Rf - 1.5) ** 2) + 0.6, rb + 1.5, rh + SEAT_T + SEAT_W + 0.6 + (Rs - Rm));
   const zL = s.depth, zc = zL + hc, zU = zc + hc, H = zU + s.depth;
@@ -74,7 +84,7 @@ export function flapLayout(s: GateSpec) {
   const keyTurned = s.mount === 'keyhole' && s.orient === 'turned';
   const keyZ = 7.5, keyX = holeX;
   const pitch: [number, number] = s.mount === 'plate' ? [2 * holeX, H - 2 * holeZ] : keyTurned ? [0, H - 2 * keyZ] : s.mount === 'clip' ? lay.pitch : [2 * holeX, 0];
-  return { Rs, Rm, Ro, rS, flat, rh, Rf, rb, hc, zL, zc, zU, H, xb, xLever, xLeverOut, xClipOut, leverLen, minA, maxA: minA + (lay.maxA - lay.minA), A, holeX, holeZ, keyTurned, keyZ, keyX, pitch };
+  return { Rs, Rm, Ro, rS, flat, rh, Rf, rb, rd, hc, zL, zc, zU, H, xb, xLever, xLeverOut, xClipOut, leverLen, minA, maxA: minA + (lay.maxA - lay.minA), A, holeX, holeZ, keyTurned, keyZ, keyX, pitch };
 }
 export type FlapLayout = ReturnType<typeof flapLayout>;
 
@@ -175,6 +185,11 @@ export function flapHousing(s: GateSpec, text = true): Shape3D {
   h = h.fuse(lower).fuse(upper);
   // Lager der Welle (durch beide Augen), Tropfenform nach oben
   h = h.cut(teardropX(rS + SHAFT_GAP, -xb - 1, xb + 1, zc));
+  // Mulden der Rasten in der Stirnfläche des Lagerauges auf der Hebelseite: bei „zu“ (Noppen vorne, +y) und „offen“ (oben)
+  for (const [y, z] of [[f.rd, zc], [0, zc + f.rd]] as const)
+    // Kugel nur als Kappe abziehen (Pole und Naht der Kugel weit weg von der Stirnfläche, sonst kippt der Boolesche Schnitt)
+    h = h.cut(makeSphere(DIMPLE_R).rotate(90, [0, 0, 0], [0, 1, 0]).translate([LS * (xb + DIMPLE_R - DIMPLE_D), y, z])
+      .intersect(box(LS * (xb - DIMPLE_D - 0.1), LS * (xb + 0.5), y - 2, y + 2, z - 2, z + 2)) as Shape3D);
   // Schrauben der Wandplatte bzw. Schlüssellöcher
   if (s.mount === 'plate') for (const sx of [1, -1]) for (const z of [holeZ, H - holeZ]) h = h.cut(sinkHole(sx * holeX, z, -A + WALL_T, WALL_T));
   if (s.mount === 'keyhole') {
@@ -232,6 +247,12 @@ export function flapShaft(s: GateSpec): Shape3D {
   const zTop = zc + flat, zBot = zTop - LEVER_W;
   let lv = box(xLever, xLeverOut, -LEVER_W / 2, leverLen - LEVER_W / 2, zBot, zTop);
   lv = lv.fillet(Math.min(2.4, LEVER_T / 2 - 0.2), (e) => e.inDirection('X').inBox([xLever - 1, leverLen - LEVER_W - 1, zBot - 1], [xLeverOut + 1, leverLen + 1, zTop + 1])) as Shape3D;
+  // Federzunge: innen am Hebel (zum Lagerauge), frei zur Welle hin, angebunden weiter außen am Hebel
+  const yFree = f.rd - 1.5, yRoot = yFree + TONGUE_L;
+  lv = lv.cut(box(xLever - 1, xLever + TONGUE_T + SLOT_W, yFree - SLOT_W, yFree, zBot - 1, zTop + 1)) as Shape3D;
+  lv = lv.cut(box(xLever + TONGUE_T, xLever + TONGUE_T + SLOT_W, yFree - SLOT_W, yRoot, zBot - 1, zTop + 1)) as Shape3D;
+  // Noppen auf der Zunge, steht BUMP_H vor
+  lv = lv.fuse(makeSphere(BUMP_R).translate([xLever + BUMP_R - BUMP_H, f.rd, zc]).intersect(box(xLever - BUMP_H - 0.1, xLever + 0.01, -10, 30, zc - 2, zc + 2)) as Shape3D) as Shape3D;
   w = w.fuse(lv) as Shape3D;
   return LS > 0 ? w : (w.mirror('YZ', [0, 0, 0]) as Shape3D);
 }
