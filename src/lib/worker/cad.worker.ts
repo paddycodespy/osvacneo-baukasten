@@ -75,7 +75,10 @@ type Entry = { shape: Shape3D; volume: number; area: number; zMin: number; notes
 const cache = new Map<string, Entry>();
 
 // --- Dauerhafter Zwischenspeicher im Browser (IndexedDB): teure Körper überleben ein Neuladen der Seite ---
-// Schlüssel enthält die Prüfsumme des Geometrie-Codes, damit nach einem Update nichts Veraltetes erscheint.
+// Schlüssel enthält eine Prüfsumme des Geometrie-Codes, damit nach einem Update nichts Veraltetes erscheint:
+// - Teile mit Herkunft (Part.origin): Prüfsumme nur über ihre Module (samt Importen, __GEOM_MODULES__) und den
+//   Quelltext von make. Bleiben über ein Update gültig, wenn sich daran nichts geändert hat. Beginnt mit „m“.
+// - alle anderen: Prüfsumme über den ganzen Geometrie-Code (__GEOM_VERSION__, 16 Hex-Zeichen, nie „m“).
 const STORE = 'parts';
 const MAX_STORED = 150;
 const persist = !import.meta.env.DEV && typeof indexedDB !== 'undefined';
@@ -94,14 +97,38 @@ function db() {
   return dbp;
 }
 const reqP = <T>(r: IDBRequest<T>) => new Promise<T>((res, rej) => ((r.onsuccess = () => res(r.result)), (r.onerror = () => rej(r.error))));
+/** FNV-1a (53 Bit) als Hex: kurzer Schlüssel aus Modul-Versionen und Quelltext */
+function fnv(s: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Schlüssel im dauerhaften Speicher (siehe oben) */
+function storeKey(q: Part): string {
+  const o = q.origin;
+  if (o && o.make === q.make) {
+    const vs = o.mods.map((m) => __GEOM_MODULES__[m]);
+    if (vs.length && vs.every(Boolean)) return 'm' + fnv(o.mods.map((m, i) => `${m}=${vs[i]}`).join(',') + '\n' + o.code.join('\n')) + q.key;
+  }
+  return __GEOM_VERSION__ + q.key;
+}
+/** Eintrag gehört zur aktuellen Version: Teile mit Herkunft immer (veraltete fallen über MAX_STORED heraus) */
+const current = (k: string) => k.startsWith('m') || k.startsWith(__GEOM_VERSION__);
+
 type Stored = { brep: string; volume: number; area: number; zMin: number; used: number; notes?: string[]; lang?: Lang };
 async function loadStored(key: string): Promise<Stored | undefined> {
+  // key: storeKey(q)
   if (!persist) return undefined;
   try {
     const d = await db();
     if (!d) return undefined;
-    const v = (await reqP(d.transaction(STORE, 'readonly').objectStore(STORE).get(__GEOM_VERSION__ + key))) as Stored | undefined;
-    if (v) d.transaction(STORE, 'readwrite').objectStore(STORE).put({ ...v, used: Date.now() }, __GEOM_VERSION__ + key);
+    const v = (await reqP(d.transaction(STORE, 'readonly').objectStore(STORE).get(key))) as Stored | undefined;
+    if (v) d.transaction(STORE, 'readwrite').objectStore(STORE).put({ ...v, used: Date.now() }, key);
     return v;
   } catch {
     return undefined;
@@ -113,15 +140,15 @@ async function saveStored(key: string, e: Entry) {
     const d = await db();
     if (!d) return;
     const st = d.transaction(STORE, 'readwrite').objectStore(STORE);
-    st.put({ brep: e.shape.serialize(), volume: e.volume, area: e.area, zMin: e.zMin, notes: e.notes, lang: e.lang, used: Date.now() } satisfies Stored, __GEOM_VERSION__ + key);
+    st.put({ brep: e.shape.serialize(), volume: e.volume, area: e.area, zMin: e.zMin, notes: e.notes, lang: e.lang, used: Date.now() } satisfies Stored, key);
     // aufräumen: fremde Versionen und die am längsten unbenutzten Einträge entfernen
     const keys = (await reqP(d.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys())) as string[];
-    const stale = keys.filter((k) => !k.startsWith(__GEOM_VERSION__));
+    const stale = keys.filter((k) => !current(k));
     let drop = stale;
     const own = keys.length - stale.length;
     if (own > MAX_STORED) {
       const all = (await reqP(d.transaction(STORE, 'readonly').objectStore(STORE).getAll())) as Stored[];
-      const used = keys.map((k, i) => ({ k, u: all[i]?.used ?? 0 })).filter((x) => x.k.startsWith(__GEOM_VERSION__));
+      const used = keys.map((k, i) => ({ k, u: all[i]?.used ?? 0 })).filter((x) => current(x.k));
       used.sort((a, b) => a.u - b.u);
       drop = [...stale, ...used.slice(0, own - MAX_STORED).map((x) => x.k)];
     }
@@ -170,7 +197,7 @@ async function getPart(r: PartRef) {
   }
   // teure Körper zuerst im Browser-Speicher suchen
   if (q.cost >= 0.5) {
-    const st = await loadStored(q.key);
+    const st = await loadStored(storeKey(q));
     if (st && usable(st)) {
       try {
         const entry: Entry = { shape: deserializeShape(st.brep) as Shape3D, volume: st.volume, area: st.area, zMin: st.zMin, notes: st.notes ?? [], lang: st.lang };
@@ -209,7 +236,7 @@ async function getPart(r: PartRef) {
   const area = measureArea(shape) - (q.areaOffset ?? 0);
   const entry: Entry = { shape, volume, area, zMin: shape.boundingBox.bounds[0][2], notes: [...partNotes], lang: getLang() };
   remember(q.key, entry);
-  if (q.cost >= 0.5) void saveStored(q.key, entry);
+  if (q.cost >= 0.5) void saveStored(storeKey(q), entry);
   return { q, ...entry };
 }
 

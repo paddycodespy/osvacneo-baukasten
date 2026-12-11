@@ -1,5 +1,6 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
+import { geomModuleHashes } from './scripts/lib/geom-modules.ts';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
@@ -41,12 +42,14 @@ function geomVersion() {
 // base './' → der Build läuft aus jedem Unterordner (lokaler Webserver, Windows-Programm)
 export default defineConfig({
   base: './',
-  define: { __GEOM_VERSION__: JSON.stringify(geomVersion()), __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
+  define: { __GEOM_VERSION__: JSON.stringify(geomVersion()), __GEOM_MODULES__: JSON.stringify(geomModuleHashes('.')), __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   plugins: [svelte(), replicadStub()],
   // Worker als eine einzige Datei: Würde ein nachgeladener Teil (z. B. Clipper) Code aus der Worker-Datei
   // importieren, wertet WebKit (Programm unter Linux/macOS) die Worker-Datei ein zweites Mal aus. Die zweite
   // Kopie übernimmt dann self.onmessage ohne geladenes OpenCascade, und die Berechnung scheitert zufällig.
-  worker: { format: 'es', rolldownOptions: { output: { codeSplitting: false } } },
+  // Namen im Worker nicht kürzen: der Quelltext von make dient als Teil des Speicher-Schlüssels (Part.origin); gekürzte
+  // Namen könnten sich bei jeder Änderung irgendwo im Code verschieben, dann wäre der Speicher nach jedem Update leer.
+  worker: { format: 'es', rolldownOptions: { output: { codeSplitting: false, minify: { mangle: false, compress: true } } } },
   // fester Port für „npm run desktop:dev“ (Tauri erwartet http://localhost:5173)
   server: { port: 5173, strictPort: true },
   optimizeDeps: { exclude: ['replicad-opencascadejs'] },

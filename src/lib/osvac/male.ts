@@ -74,6 +74,11 @@ export function maleTube(p: OsvacParams, opt: MaleOptions = {}): Shape3D {
   return body;
 }
 
+/** Male mit Spitze nach oben (Anschluss unten bei z = -maleHeight); Nasen wie im Original bei 30/150/270°. */
+export function flippedMale(p: OsvacParams, opt: MaleOptions = {}): Shape3D {
+  return maleTube(p, opt).rotate(180, [0, 0, 0], [1, 0, 0]).rotate(180, [0, 0, 0], [0, 0, 1]).translate([0, 0, -p.maleHeight]);
+}
+
 /**
  * Druckhilfe unter der Steckerspitze: Teller (0.5 mm) + Fangring + 3 Stützrippen (0.8 mm).
  * Gleiches lokales System wie maleTube (Steckeroberkante z = 0).

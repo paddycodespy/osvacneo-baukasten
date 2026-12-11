@@ -7,7 +7,7 @@ import { t as tr, getLang } from '../i18n';
 import type { Shape3D } from 'replicad';
 import type { OsvacParams } from './params';
 import { femaleRing, femaleFields, femaleFieldsOverlap, femaleKnurl, femaleKnurlOverlap } from './female';
-import { maleTube, maleSupport } from './male';
+import { maleTube, maleSupport, flippedMale } from './male';
 import { sealGroove, sealRing, SEAL_RING, type SealGroove } from './seal';
 import { sealRingSolid } from './sealring';
 import { revolveProfile, L, L as L_ } from './geom';
@@ -55,6 +55,20 @@ export interface Part {
   seal?: SealGroove;
   /** Teil, für das es ein Probestück gibt (Kupplung, Stecker, Drehring, Rohrteil am Stutzen; Kasten im Download-Schritt) */
   probe?: ProbeRef;
+  make: () => Shape3D;
+  /**
+   * Herkunft für den dauerhaften Zwischenspeicher im Browser: Geometrie-Module (Dateinamen in src/lib/osvac ohne .ts),
+   * aus deren Funktionen make das Teil baut, und der Quelltext von make (und von Hüllen wie placedPart). Ein
+   * gespeichertes Teil bleibt dann gültig, solange sich weder diese Module (samt Importen) noch dieser Code ändern
+   * (cad.worker.ts storeKey). Gilt nur, solange origin.make === make; wer make ersetzt, ohne rewrap zu nehmen, fällt
+   * auf die globale Version zurück. Ob make nur Funktionen dieser Module aufruft, prüft npm run test:keys.
+   */
+  origin?: PartOrigin;
+}
+
+export interface PartOrigin {
+  mods: string[];
+  code: string[];
   make: () => Shape3D;
 }
 
@@ -108,11 +122,6 @@ export interface HelperSpec {
 }
 export const DEFAULT_HELPER: HelperSpec = { forF: true, forM: true };
 
-/** Male mit Spitze nach oben (Anschluss unten bei z = -maleHeight); Nasen wie im Original bei 30/150/270°. */
-function flippedMale(p: OsvacParams, o: BuildOptions): Shape3D {
-  return maleTube(p, o).rotate(180, [0, 0, 0], [1, 0, 0]).rotate(180, [0, 0, 0], [0, 0, 1]).translate([0, 0, -p.maleHeight]);
-}
-
 /** Übergangskonus Female-Unterseite → Male-Oberseite (MxxFyyTransitionCone). */
 export function transitionConeMF(p: OsvacParams): Shape3D {
   const h = p.mxxFyyTransitionConeHeight;
@@ -132,18 +141,30 @@ interface PartExtra {
   object?: string;
   volumeOffset?: number;
   areaOffset?: number;
+  /** Geometrie-Module, aus denen make baut (siehe Part.origin); nur für teure Teile, die man oft wieder braucht */
+  src?: string[];
 }
 
 function part(name: string, cost: number, dep: Dep, make: () => Shape3D, extra: PartExtra = {}): Part {
-  return { name, cost, key: JSON.stringify([name, dep]), make, ...extra };
+  const { src, ...rest } = extra;
+  return { name, cost, key: JSON.stringify([name, dep]), make, ...rest, ...(src ? { origin: { mods: src, code: [make.toString()], make } } : {}) };
 }
+
+/** make eines Teils durch eine Hülle ersetzen (Verschieben, Drehen) und die Herkunft mitführen; mods: Module der Hülle */
+function rewrap(q: Part, make: () => Shape3D, mods: string[], over: Partial<Part> = {}): Part {
+  const origin = q.origin && q.origin.make === q.make ? { mods: [...q.origin.mods, ...mods], code: [...q.origin.code, make.toString()], make } : undefined;
+  return { ...q, ...over, make, origin };
+}
+
+// Herkunft der teuren Teile (Part.origin)
+const SRC_F = ['female'], SRC_M = ['male'], SRC_H = ['hose'], SRC_PIPE = ['machine'], SRC_HELPER = ['helper'];
 
 /* Schlüssel: gleicher Name + gleiche Abhängigkeiten = gleicher Körper. Gleichnamige Körper verschiedener
    Adaptertypen mit anderer Form (z. B. „Übergang“) tragen deshalb kind im Schlüssel. */
 
 /** Rändelring als eigener Körper (entfällt in der schnellen Vorschau); Überlappung mit dem Grundkörper herausgerechnet */
-function knurlPart(name: string, o: BuildOptions, dep: Dep, make: () => Shape3D, ov: { volume: number; area: number }): Part[] {
-  return o.knurl === false ? [] : [part(name, 2, dep, make, { volumeOffset: ov.volume, areaOffset: ov.area })];
+function knurlPart(name: string, o: BuildOptions, dep: Dep, make: () => Shape3D, ov: { volume: number; area: number }, src?: string[]): Part[] {
+  return o.knurl === false ? [] : [part(name, 2, dep, make, { volumeOffset: ov.volume, areaOffset: ov.area, src })];
 }
 
 /** Alle Körper sofort bauen (Skripte, Tests). */
@@ -158,7 +179,7 @@ const dFK = (p: OsvacParams) => ({ femaleDiameterOuter: p.femaleDiameterOuter })
 const dFT = (p: OsvacParams, o: BuildOptions) => ({ ...dFK(p), femaleDiameterInner: p.femaleDiameterInner, text: o.text });
 const dM = (p: OsvacParams, o: BuildOptions) => ({ maleDiameterInner: p.maleDiameterInner, maleFemaleGapSize: p.maleFemaleGapSize, generalMaterialWidth: p.generalMaterialWidth, text: o.text });
 /** Stecker: Probestück gleicher Größe */
-const mP = (p: OsvacParams): PartExtra => ({ probe: { t: 'M', d: p.maleDiameterInner } });
+const mP = (p: OsvacParams): PartExtra => ({ probe: { t: 'M', d: p.maleDiameterInner }, src: SRC_M });
 const dS = (p: OsvacParams) => ({ maleDiameterInner: p.maleDiameterInner, maleFemaleGapSize: p.maleFemaleGapSize, generalMaterialWidth: p.generalMaterialWidth, supportStructureGapSize: p.supportStructureGapSize });
 /** Schlüssel des Gewindekörpers: Rechtsgewinde nur, wenn gewählt (Linksgewinde behält die alten Schlüssel) */
 const dHand = (o: BuildOptions) => (o.hoseHand === 'right' ? { hand: 'right' } : {});
@@ -170,9 +191,9 @@ const dHK = (p: OsvacParams, housed = false) => ({ hoseDiameterInner: p.hoseDiam
 const dAll = (p: OsvacParams, _o?: BuildOptions) => ({ ...p });
 
 const female = (p: OsvacParams, o: BuildOptions): Part[] => [
-  part('Female', 8, dF(p), () => femaleRing(p, { text: false }), { seal: sealGroove(p), probe: { t: 'F', d: p.femaleDiameterInner } }),
-  ...knurlPart('Rändelung Female', o, dFK(p), () => femaleKnurl(p), femaleKnurlOverlap(p)),
-  part('Textfeld Female', 7, dFT(p, o), () => femaleFields(p, o), { volumeOffset: femaleFieldsOverlap(p) }),
+  part('Female', 8, dF(p), () => femaleRing(p, { text: false }), { seal: sealGroove(p), probe: { t: 'F', d: p.femaleDiameterInner }, src: SRC_F }),
+  ...knurlPart('Rändelung Female', o, dFK(p), () => femaleKnurl(p), femaleKnurlOverlap(p), SRC_F),
+  part('Textfeld Female', 7, dFT(p, o), () => femaleFields(p, o), { volumeOffset: femaleFieldsOverlap(p), src: SRC_F }),
 ];
 
 /** Einzelteil Female (Kupplung). */
@@ -183,7 +204,7 @@ export function partsFemale(p: OsvacParams, o: BuildOptions = {}): Part[] {
 /** Einzelteil Male (Stecker) inkl. Druckhilfe. */
 export function partsMale(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const out = [part('Male', 9, dM(p, o), () => maleTube(p, o), mP(p))];
-  if (o.supports !== false) out.push(part('Druckhilfe', 1, dS(p), () => maleSupport(p), { helper: true }));
+  if (o.supports !== false) out.push(part('Druckhilfe', 1, dS(p), () => maleSupport(p), { helper: true, src: SRC_M }));
   return out;
 }
 
@@ -196,7 +217,7 @@ export function partsMxxFyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Übergang', 0.1, { ...dAll(p, o), kind: 'MF' }, () => transitionConeMF(p).translate([0, 0, zCone])),
     part('Male', 9, { ...dM(p, o), z: zMale }, () => maleTube(p, o).translate([0, 0, zMale]), mP(p)),
   ];
-  if (o.supports !== false) out.push(part('Druckhilfe', 1, { ...dS(p), z: zMale }, () => maleSupport(p).translate([0, 0, zMale]), { helper: true }));
+  if (o.supports !== false) out.push(part('Druckhilfe', 1, { ...dS(p), z: zMale }, () => maleSupport(p).translate([0, 0, zMale]), { helper: true, src: SRC_M }));
   return out;
 }
 
@@ -208,7 +229,7 @@ export function partsMachineF(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return [
     ...female(p, o),
     part('Übergang', 0.1, { ...dAll(p, o), pipe: s, kind: 'pipeF' }, () => pipeTransition(rFi, rFi + p.generalMaterialWidth, s).translate([0, 0, zT])),
-    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s } }),
+    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
     ...pipeRibPart(s, o, zT - s.transition),
   ];
 }
@@ -226,18 +247,19 @@ export function partsMachineM(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return [
     part('Male', 9, { ...dM(p, o), rot: 'flip' }, () => flippedMale(p, o), mP(p)),
     part('Übergang', 0.1, { ...dAll(p, o), pipe: s, kind: 'pipeM' }, () => pipeTransition(p.maleDiameterInner / 2, p.maleDiameterOuter / 2, s).translate([0, 0, zT])),
-    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s } }),
+    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
     ...pipeRibPart(s, o, zT - s.transition),
   ];
 }
 
 /** Hose (Schlauch) einzeln: Gewindekörper + Knickschutz. */
 export function partsHose(p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const hd = hand(o);
   return [
     part('Schlauchteil', 0.5, { ...dHK(p), variant: 'plain' }, () => hoseBody(p, 'plain')),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), variant: 'plain' }, () => hoseKnurl(p, 'plain'), hoseKnurlOverlap(p, 'plain')),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, variant: 'plain' }, () => hoseFields(p, 'plain', o), { volumeOffset: hoseFieldsOverlap(p, 'plain') }),
-    part('Gewinde', 8, { ...dH(p), variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hand(o))),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), variant: 'plain' }, () => hoseKnurl(p, 'plain'), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, variant: 'plain' }, () => hoseFields(p, 'plain', o), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd), { src: SRC_H }),
     part('Knickschutz', 0.1, dH(p), () => hoseSkirt(p)),
   ];
 }
@@ -276,14 +298,15 @@ export function partsFxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const zO = -p.femaleHeight - h;
   const zH = zO - swivelHoseBelow(o);
   const t = (sh: Shape3D, z: number) => sh.translate([0, 0, z]);
+  const hd = hand(o);
   return [
     ...female(p, o),
     part('Übergang', 0.1, { ...dAll(p, o), kind: 'FH' }, () => t(transitionConeFH(p).shape, -p.femaleHeight)),
     ...swivelParts(p, o, zO, false),
     part('Schlauchteil', 0.5, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseKnurl(p, 'plain'), zH), hoseKnurlOverlap(p, 'plain')),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => t(hoseFields(p, 'plain', o), zH), { volumeOffset: hoseFieldsOverlap(p, 'plain') }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => t(hoseThreadBody(p, true, hand(o)), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
     part('Knickschutz', 0.1, { ...dH(p), z: zH }, () => t(hoseSkirt(p), zH)),
   ];
 }
@@ -298,16 +321,17 @@ export function partsMxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
   // druckoptimiert: Gehäuse-Unterkante 45°, Schulter des Schlauchteils folgt (eigene Schlüssel)
   const pr = o.swivel === 'print';
   const sw = pr ? { swivel: 'print' } : {};
+  const hd = hand(o);
   return [
     part('Male', 9, { ...dM(p, o), rot: 'flip' }, () => flippedMale(p, o), mP(p)),
     part('Gehäuse', 0.5, { ...dHM, z: zHousing, ...sw }, () => t(maleHousing(p, { print: pr }), zHousing)),
-    ...knurlPart('Rändelung Gehäuse', o, { ...dHK(p), z: zHousing }, () => t(housingKnurl(p), zHousing), housingKnurlOverlap(p)),
-    part('Textfeld Gehäuse', 2, { ...dHK(p), text: o.text, z: zHousing }, () => t(housingFields(p, o), zHousing), { volumeOffset: housingFieldsOverlap(p) }),
+    ...knurlPart('Rändelung Gehäuse', o, { ...dHK(p), z: zHousing }, () => housingKnurl(p).translate([0, 0, zHousing]), housingKnurlOverlap(p), SRC_H),
+    part('Textfeld Gehäuse', 2, { ...dHK(p), text: o.text, z: zHousing }, () => housingFields(p, o).translate([0, 0, zHousing]), { volumeOffset: housingFieldsOverlap(p), src: SRC_H }),
     ...swivelParts(p, o, zO, true),
     part('Schlauchteil', 0.5, { ...dH(p), z: zH, variant: 'housed', ...sw }, () => t(hoseBody(p, 'housed', { print: pr }), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p, true), z: zH, variant: 'housed', ...sw }, () => t(hoseKnurl(p, 'housed', pr), zH), hoseKnurlOverlap(p, 'housed', pr)),
-    part('Textfeld Schlauchteil', 5, { ...dHK(p, true), text: o.text, z: zH, variant: 'housed', ...sw }, () => t(hoseFields(p, 'housed', { ...o, print: pr }), zH), { volumeOffset: hoseFieldsOverlap(p, 'housed', pr) }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'plain', ...dHand(o) }, () => t(hoseThreadBody(p, false, hand(o)), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p, true), z: zH, variant: 'housed', ...sw }, () => hoseKnurl(p, 'housed', pr).translate([0, 0, zH]), hoseKnurlOverlap(p, 'housed', pr), SRC_H),
+    part('Textfeld Schlauchteil', 5, { ...dHK(p, true), text: o.text, z: zH, variant: 'housed', ...sw }, () => hoseFields(p, 'housed', { ...o, print: pr }).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'housed', pr), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'plain', ...dHand(o) }, () => hoseThreadBody(p, false, hd).translate([0, 0, zH]), { src: SRC_H }),
   ];
 }
 
@@ -316,7 +340,7 @@ export function partsMxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
 /** Teil an eine andere Lage legen (Schlüssel bekommt die Lage dazu; unverändert bei Einheitslage). */
 function placedPart(q: Part, pl: Placement): Part {
   if (isIdentity(pl)) return q;
-  return { ...q, key: JSON.stringify([JSON.parse(q.key), placementKey(pl)]), make: () => placeShape(q.make(), pl) };
+  return rewrap(q, () => placeShape(q.make(), pl), ['freeform'], { key: JSON.stringify([JSON.parse(q.key), placementKey(pl)]) });
 }
 
 /** Parameter mit eigenem Durchmesser für ein Ende (Spaltmaß, Materialstärke usw. bleiben). */
@@ -369,7 +393,7 @@ export function partsFree(p: OsvacParams, o: BuildOptions = {}): Part[] {
   } else {
     out.push(part('Male', 9, { ...dM(pA, o), rot: 'flip' }, () => flippedMale(pA, o), mP(pA)));
     if (support && bedA && spec.a.type === 'male')
-      out.push(part('Druckhilfe', 1, { ...dS(pA), rot: 'flip' }, () => maleSupport(pA).rotate(180, [0, 0, 0], [1, 0, 0]).rotate(180, [0, 0, 0], [0, 0, 1]).translate([0, 0, -pA.maleHeight]), { helper: true }));
+      out.push(part('Druckhilfe', 1, { ...dS(pA), rot: 'flip' }, () => maleSupport(pA).rotate(180, [0, 0, 0], [1, 0, 0]).rotate(180, [0, 0, 0], [0, 0, 1]).translate([0, 0, -pA.maleHeight]), { helper: true, src: SRC_M }));
     out.push(part('Übergang A', 0.1, { kind: 'freeA', a: 'male', ...dAll(pA), w }, () => pipeTransition(rA.rIn, rA.rOut, pipeFor(spec.a.d)).translate([0, 0, -pA.maleHeight])));
   }
 
@@ -391,7 +415,7 @@ export function partsFree(p: OsvacParams, o: BuildOptions = {}): Part[] {
       const neg: V3 = [-fe.t[0], -fe.t[1], -fe.t[2]];
       const pl = localPlacement(at(OSVAC_TRANSITION), fe.u, neg);
       out.push(placedPart(part(`Male ${tag}`, 9, dM(pB, o), () => maleTube(pB, o), mP(pB)), pl));
-      if (withSupport) out.push(placedPart(part(`Druckhilfe ${tag}`, 1, dS(pB), () => maleSupport(pB), { helper: true }), pl));
+      if (withSupport) out.push(placedPart(part(`Druckhilfe ${tag}`, 1, dS(pB), () => maleSupport(pB), { helper: true, src: SRC_M }), pl));
     }
   };
   if (spec.b.type === 'female' || spec.b.type === 'male') osvacEnd({ type: spec.b.type, d: spec.b.d }, plan.chainEnd.frame, 'B', support && bedB && spec.b.type === 'male');
@@ -445,8 +469,8 @@ export function partsHelper(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const xF = both ? -(helperSide(pF) / 2 + 3) : 0, xM = both ? helperSide(pM) / 2 + 3 : 0;
   const text = o.text !== false;
   const out: Part[] = [];
-  if (s.forF) out.push(part('Lösehilfe für Kupplung', 1.5, { kind: 'helperF', d: p.femaleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xF }, () => helperForFemale(pF, text).translate([xF, 0, 0]) as Shape3D));
-  if (s.forM) out.push(part('Lösehilfe für Stecker', 1.5, { kind: 'helperM', d: p.maleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xM }, () => helperForMale(pM, text).translate([xM, 0, 0]) as Shape3D, both ? { object: 'Lösehilfe für Stecker' } : {}));
+  if (s.forF) out.push(part('Lösehilfe für Kupplung', 1.5, { kind: 'helperF', d: p.femaleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xF }, () => helperForFemale(pF, text).translate([xF, 0, 0]) as Shape3D, { src: SRC_HELPER }));
+  if (s.forM) out.push(part('Lösehilfe für Stecker', 1.5, { kind: 'helperM', d: p.maleDiameterInner, ...base, text, lang: text ? getLang() : undefined, x: xM }, () => helperForMale(pM, text).translate([xM, 0, 0]) as Shape3D, { src: SRC_HELPER, ...(both ? { object: 'Lösehilfe für Stecker' } : {}) }));
   return out;
 }
 
@@ -463,6 +487,7 @@ export function partsBleed(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const { rH, rO, D, L, zT, zB, hC } = lay;
   const t = (sh: Shape3D, z: number) => sh.translate([0, 0, z]);
   const dB = { ...dH(p), gap: s.gap, top: s.top, kind: 'bleedH' };
+  const hd = hand(o);
   const out: Part[] = [];
   if (s.top === 'female') {
     out.push(...female(p, o));
@@ -480,9 +505,9 @@ export function partsBleed(p: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Nebenluft · Drehring', 1, { ...dB, z: zB }, () => t(bleedRing(D), zB)),
     ...swivelParts(p, o, zO, false),
     part('Schlauchteil', 0.5, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseKnurl(p, 'plain'), zH), hoseKnurlOverlap(p, 'plain')),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => t(hoseFields(p, 'plain', o), zH), { volumeOffset: hoseFieldsOverlap(p, 'plain') }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => t(hoseThreadBody(p, true, hand(o)), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
     part('Knickschutz', 0.1, { ...dH(p), z: zH }, () => t(hoseSkirt(p), zH)),
   );
   return out;
@@ -717,7 +742,7 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const out: Part[] = [part('Wandplatte', 0.5, { kind: 'dockPlate', env, n: s.count, sp: s.space, z: -h }, () => dockPlate(s.count, env, -h, s.space))];
   lay.xs.forEach((x, i) => {
     const tag = s.count > 1 ? ` ${i + 1}` : '';
-    const mv = (q: Part): Part => (x ? { ...q, name: `${q.name}${tag}`, key: JSON.stringify([JSON.parse(q.key), x]), make: () => q.make().translate([x, 0, 0]) as Shape3D } : { ...q, name: `${q.name}${tag}` });
+    const mv = (q: Part): Part => (x ? rewrap(q, () => q.make().translate([x, 0, 0]) as Shape3D, [], { name: `${q.name}${tag}`, key: JSON.stringify([JSON.parse(q.key), x]) }) : { ...q, name: `${q.name}${tag}` });
     const list = fem ? female(p, o) : [part('Male', 9, { ...dM(p, o), rot: 'flip' }, () => flippedMale(p, o), mP(p))];
     out.push(...list.map(mv));
   });

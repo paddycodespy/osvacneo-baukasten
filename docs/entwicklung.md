@@ -8,6 +8,18 @@ Die Oberfläche ist mit Svelte gebaut. Die Teile berechnet OpenCascade (über re
 
 Jeder Adapter ist eine Liste einzelner Teile, zum Beispiel Kupplung, Drehring, Gewinde und Beschriftung. Jedes Teil hat einen Schlüssel aus den Werten, von denen es abhängt. Ändert man nur einen Wert, wird nur das betroffene Teil neu berechnet, der Rest kommt aus dem Zwischenspeicher. Teure Teile werden auch im Browser gespeichert, damit ein Adapter beim nächsten Öffnen schnell wieder da ist.
 
+### Gespeicherte Teile und Updates
+
+Teure Teile (Kupplung, Stecker, Rändelung, Textfelder, Gewinde, Rohr, Lösehilfe) speichert der Browser dauerhaft (IndexedDB, `src/lib/worker/cad.worker.ts`). Damit nach einem Update keine veraltete Geometrie erscheint, steckt im Schlüssel eine Prüfsumme des Codes:
+
+- Teile mit Herkunft (`src` in `assemblies.ts`, z. B. `src: SRC_F` für die Kupplung): Prüfsumme nur über die genannten Module in `src/lib/osvac` samt allem, was sie importieren (`scripts/lib/geom-modules.ts`, beim Build als `__GEOM_MODULES__`), über die Schrift, `package-lock.json` und den Quelltext der `make`-Funktion. Ein Update, das andere Dateien ändert (neuer Halter, Texte in `assemblies.ts` …), lässt diese Teile im Speicher. Damit der Quelltext von `make` stabil bleibt, kürzt der Build im Worker keine Namen.
+- alle anderen Teile: Prüfsumme über den ganzen Geometrie-Code wie bisher (`__GEOM_VERSION__`).
+
+Regeln für Teile mit Herkunft:
+- `make` ruft nur Funktionen auf, die `assemblies.ts` aus den genannten Modulen (oder deren Importen) importiert, dazu Methoden wie `.translate()`. Keine lokalen Hilfsfunktionen aus `assemblies.ts` (z. B. `t(…)` zum Verschieben): ändert man sie, bliebe der Schlüssel gleich. `npm run test:keys` prüft das.
+- Wer `make` durch eine Hülle ersetzt (Verschieben, Drehen), nimmt `rewrap` (wie `placedPart`). Ohne `rewrap` fällt das Teil sicher auf die globale Prüfsumme zurück.
+- Alle Werte, die `make` benutzt, gehören wie immer in den Schlüssel (`dep`).
+
 Ein Adapter besteht wie in Fusion aus mehreren Körpern, die sich berühren oder überlappen. Der Slicer verschmilzt sie beim Laden.
 
 Die genaue Geometrie der einzelnen Teile steht im Code unter `src/lib/osvac/`, jeweils am Anfang der Datei und an den Funktionen.

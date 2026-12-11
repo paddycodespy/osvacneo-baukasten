@@ -5,6 +5,8 @@
 ## Unveröffentlicht
 
 - **Kabelclip:** neue Art in *Docks und Halter*. Ein Clip schnappt über den Saugschlauch und hält daneben das Netzkabel des Werkzeugs. Einstellbar sind Schlauch außen, Kabel-Ø und Anzahl (1 bis 10); alle Clips liegen flach auf einem Druckbett (höchstens 220 mm breit; passen nicht alle drauf, sagt ein Hinweis, wie viele passen), jeder als eigenes Teil im 3MF. Beide Ringe haben unten innen eine kleine Fase gegen den „Elefantenfuß“ der ersten Schicht.
+- **Schneller nach Updates:** Gespeicherte Teile wie Kupplung, Stecker, Gewinde und Beschriftung bleiben nach einem Update erhalten, wenn sich an ihnen nichts geändert hat. Bisher wurde nach jedem Update alles beim ersten Mal neu berechnet. Nach diesem Update einmal noch nicht, danach schon.
+- **Beschriftung etwas schneller berechnet** (gleiche Form, insgesamt rund 6 %, beim Stutzen-Rohr 10–15 %).
 
 ## 0.9.1
 
