@@ -17,9 +17,9 @@ Die App gibt es auf Deutsch und Englisch (englisch: *osVAC neo Kit*); sie starte
 - **Kupplung oder Stecker ↔ Schlauch** mit Drehring und Gewinde
 - **Kupplung oder Stecker → Stutzen** für Geräte mit rundem Anschluss
 - **Freiform** für Geräte ohne runden Stutzen, mit Winkeln, Versätzen, Abzweig, Schieber, Flansch und eigener Kontur (SVG, DXF oder gezeichnet)
-- **Saugdüse**, **Absperrschieber**, **Nebenluft-Regler**
+- **Saugdüse**, **Absperrschieber** (als Schieber mit Platte oder als Klappe mit Hebel), **Nebenluft-Regler**
 - **Magnet-Schnellkupplung Ø100**, **Drehring-Lösehilfe** und eine **Lippendichtung** aus TPU für die Kupplung
-- **Halter für die Wand:** Docks für Stecker oder Kupplungen, Düsenköcher, Schlauchhaken
+- **Halter für die Wand:** Docks für Stecker oder Kupplungen, Düsenköcher, Schlauchhaken; **Kabelclips** für den Schlauch
 - **Probestücke** zum Einstellen der Passung, bevor der ganze Adapter gedruckt wird
 
 ## Entwickeln

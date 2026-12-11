@@ -73,6 +73,11 @@ const others: [string, string, object, RegExp, object?][] = [
   ['stutzen-M-ein', 'MACHINE_M', { pipe: { ...DEFAULT_PIPE, d1Inner: 26.8, d2Inner: 25.8, mode: 'into', screwHoles: true, ribs: true } as PipeSpec }, COUNTED_MACHINE],
   ['schieber-50-wandplatte', 'GATE', { gate: { ...DEFAULT_GATE, d: 50, mount: 'plate' } as GateSpec }, COUNTED_GATE],
   ['schieber-32-wandhalter', 'GATE', { gate: { ...DEFAULT_GATE, d: 32, mount: 'clip' } as GateSpec }, COUNTED_GATE],
+  // Bauart Klappe: Gehäuse steht, Klappe/Welle/Clip liegen flach (die Klappe zählt nicht: D-Loch mit 4-mm-Brücke)
+  ['klappe-50-wandplatte', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 50, mount: 'plate' } as GateSpec }, COUNTED_GATE],
+  ['klappe-25-ohne', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 25, mount: 'none' } as GateSpec }, COUNTED_GATE],
+  ['klappe-32-wandhalter', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 32, mount: 'clip' } as GateSpec }, COUNTED_GATE],
+  ['klappe-60-schluessel-quer', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 60, mount: 'keyhole', orient: 'turned' } as GateSpec }, COUNTED_GATE],
   ['loesehilfe-32', 'HELPER', {}, /^Lösehilfe/],
   // wie beim ersten Öffnen der App (Nebenluft-Ring 0,35, Drehring 0,35)
   ['nebenluft-F32-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 } }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36, slipRingGapSize: 0.35 }],

@@ -12,6 +12,8 @@ import { t as tr, getLang } from '../i18n';
 import { makeBox, makeCylinder, draw, type Shape3D } from 'replicad';
 import { revolveProfile, L } from './geom';
 import { textOnFlat } from './text';
+// Zyklus gate ↔ flap ist unkritisch: beide benutzen die Funktionen des anderen erst beim Aufruf
+import { flapLayout } from './flap';
 
 /** Griff und Anschlag der Platte: so viel dicker als die Platte */
 const GRIP_H = 2.5;
@@ -20,11 +22,11 @@ export const GATE_GAP = 0.3;
 /** Wand der Muffen beim Schieber einzeln */
 export const SOCKET_WALL = 2.4;
 /** Anschlag in der Muffe: so viel enger als das Rohr außen (Radius) */
-const STOP = 2;
+export const STOP = 2;
 
-const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+export const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
   makeBox([Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)]) as unknown as Shape3D;
-const cylZ = (r: number, z0: number, z1: number, x = 0, y = 0) => makeCylinder(r, Math.abs(z1 - z0), [x, y, Math.min(z0, z1)], [0, 0, 1]) as unknown as Shape3D;
+export const cylZ = (r: number, z0: number, z1: number, x = 0, y = 0) => makeCylinder(r, Math.abs(z1 - z0), [x, y, Math.min(z0, z1)], [0, 0, 1]) as unknown as Shape3D;
 
 // ---------------------------------------------------------------- Schieber einzeln
 
@@ -42,7 +44,18 @@ export const ORIENT_LABELS: Record<GateOrient, string> = {
   get turned() { return tr('Rohr waagerecht', 'Pipe horizontal'); },
 };
 
+/** Bauart: Schieber (Platte gleitet seitlich) oder Klappe (dreht sich im Rohr, flap.ts) */
+export type GateStyle = 'slide' | 'flap';
+export const STYLE_LABELS: Record<GateStyle, string> = {
+  get slide() { return tr('Schieber', 'Slide gate'); },
+  get flap() { return tr('Klappe', 'Flap'); },
+};
+/** Rohr-Ø der Klappe: darunter verengt die Welle die Bohrung zu stark */
+export const FLAP_D_MIN = 25;
+
 export interface GateSpec {
+  /** Bauart; fehlt bei älteren gespeicherten Ständen (= Schieber) */
+  style?: GateStyle;
   /** Außendurchmesser des Rohrs */
   d: number;
   /** Tiefe der Muffen */
@@ -58,12 +71,13 @@ export interface GateSpec {
 }
 
 /** Spiel der Platte beim Schieber einzeln: die Dichtlippen (0,4 mm) drücken dann je Seite 0,1 mm auf die Platte */
-export const DEFAULT_GATE: GateSpec = { d: 50, depth: 20, mount: 'plate', orient: 'upright', wallDist: 0, pipeGap: 0.4, plateGap: 0.3 };
+export const DEFAULT_GATE: GateSpec = { style: 'slide', d: 50, depth: 20, mount: 'plate', orient: 'upright', wallDist: 0, pipeGap: 0.4, plateGap: 0.3 };
 /** so viel weiter als der kleinste Wandabstand geht es höchstens */
 export const WALL_MORE = 50;
 
 /** Wandplatte und Wandhalter: Dicke, Höhe des Halters, Lage der Schrauben */
-const WALL_T = 3, CLIP_H = 14, CLIP_W = 3.5;
+export const WALL_T = 3;
+const CLIP_H = 14, CLIP_W = 3.5;
 
 /**
  * Schieber einzeln, zweiteilig verschraubt (Sandwich): Unterteil mit Muffe, Kanal für die Platte und Wandplatte,
@@ -88,7 +102,7 @@ const onGrid = (v: number) => Math.ceil(v / LAYER - 1e-6) * LAYER;
 export const PLATE_GAP_MIN = 0.2, PLATE_GAP_MAX = 0.5;
 export const snapPlateGap = (v: number) => Math.min(PLATE_GAP_MAX, Math.max(PLATE_GAP_MIN, Math.round(v * 10) / 10));
 /** Einführfase an den Muffen (gegen den breiter gedrückten ersten Layer, das Rohr findet leichter hinein) */
-const SOCKET_CH = 0.6;
+export const SOCKET_CH = 0.6;
 /**
  * Schrauben M3: Loch, Mutter (Schlüsselweite 5,5 + Luft), Kopf. Mutter und Kopf sitzen je 2,4 mm vor dem Kanal
  * (Vielfaches der Schichthöhe, damit die Brückenhilfe genau auf den Schichten liegt).
@@ -179,7 +193,7 @@ export function gateLayout(s: GateSpec) {
 }
 
 /** Senkloch für Ø-4-Senkkopfschrauben, Achse +y, Senkung an der Fläche bei y = yFace (Kopf auf der Seite +y) */
-function sinkHole(x: number, z: number, yFace: number, depth: number): Shape3D {
+export function sinkHole(x: number, z: number, yFace: number, depth: number): Shape3D {
   const hr = 2.3, sr = 4.3;
   return revolveProfile([0, 0.02], [L(sr + 0.02, 0.02), L(hr, -(sr - hr)), L(hr, -depth - 1), L(0, -depth - 1)])
     .rotate(-90, [0, 0, 0], [1, 0, 0])
@@ -355,16 +369,17 @@ export const upperOnBed = (sh: Shape3D, at: [number, number, number]) => sh.rota
 export function gateName(s: GateSpec): { code: string; file: string; long: string } {
   const f = (v: number) => (Math.round(v * 10) / 10).toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE');
   const en = getLang() === 'en';
-  const lay = gateLayout(s);
+  const flap = s.style === 'flap';
+  const lay = flap ? flapLayout(s) : gateLayout(s);
   const far = s.mount !== 'none' && lay.A > lay.minA + 0.05;
   const mountFile = (en ? { none: '', plate: 'Wall plate', keyhole: 'Keyholes', clip: 'Wall bracket' } : { none: '', plate: 'Wandplatte', keyhole: 'Schluesselloecher', clip: 'Wandhalter' })[s.mount];
   const turned = s.mount === 'keyhole' && s.orient === 'turned';
   return {
-    code: tr(`Schieber Ø${f(s.d)}`, `Gate Ø${f(s.d)}`),
-    file: [tr('Schieber', 'Gate'), tr(`Rohr${f(s.d)}`, `Pipe${f(s.d)}`), mountFile, turned ? tr('waagerecht', 'horizontal') : '', far ? tr(`Wand${f(lay.A)}`, `Wall${f(lay.A)}`) : ''].filter(Boolean).join(' '),
+    code: flap ? tr(`Klappe Ø${f(s.d)}`, `Flap Ø${f(s.d)}`) : tr(`Schieber Ø${f(s.d)}`, `Gate Ø${f(s.d)}`),
+    file: [flap ? tr('Klappe', 'Flap') : tr('Schieber', 'Gate'), tr(`Rohr${f(s.d)}`, `Pipe${f(s.d)}`), mountFile, turned ? tr('waagerecht', 'horizontal') : '', far ? tr(`Wand${f(lay.A)}`, `Wall${f(lay.A)}`) : ''].filter(Boolean).join(' '),
     long: tr(
-      `Rohr Ø${f(s.d)} mm außen, Muffen ${f(s.depth)} mm tief, ${s.mount === 'none' ? 'ohne Befestigung' : `${MOUNT_LABELS[s.mount]}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient]}` : ''}, Rohrmitte ${f(lay.A)} mm vor der Wand`}`,
-      `Pipe Ø${f(s.d)} mm outside, sleeves ${f(s.depth)} mm deep, ${s.mount === 'none' ? 'no mounting' : `${MOUNT_LABELS[s.mount].toLowerCase()}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient].toLowerCase()}` : ''}, pipe axis ${f(lay.A)} mm from the wall`}`,
+      `${flap ? 'Bauart Klappe, ' : ''}Rohr Ø${f(s.d)} mm außen, Muffen ${f(s.depth)} mm tief, ${s.mount === 'none' ? 'ohne Befestigung' : `${MOUNT_LABELS[s.mount]}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient]}` : ''}, Rohrmitte ${f(lay.A)} mm vor der Wand`}`,
+      `${flap ? 'flap type, ' : ''}Pipe Ø${f(s.d)} mm outside, sleeves ${f(s.depth)} mm deep, ${s.mount === 'none' ? 'no mounting' : `${MOUNT_LABELS[s.mount].toLowerCase()}${s.mount === 'keyhole' ? `, ${ORIENT_LABELS[s.orient].toLowerCase()}` : ''}, pipe axis ${f(lay.A)} mm from the wall`}`,
     ),
   };
 }

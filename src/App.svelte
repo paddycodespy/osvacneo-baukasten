@@ -168,7 +168,8 @@
     const plan = app.freePlan;
     // Schieber einzeln: Unterteil, Oberteil und Wandhalter durch die Achse, Platte längs durch ihre Mitte (die gemeinsame Ebene läge
     // sonst in der Mitte aller Teile und schnitte nur die Platte weg)
-    const bed = app.kind.gate ? gateBed($state.snapshot(app.gate)) : null;
+    // Klappe: jedes Teil trägt seine Ebene selbst (Part.cut)
+    const bed = app.kind.gate && !app.gateFlap ? gateBed($state.snapshot(app.gate)) : null;
     const gateFn = bed
       ? (name: string) => ({ p: (name === 'Schieberplatte' ? bed.plate : name === 'Wandhalter' ? bed.clip : name === 'Schieber-Oberteil' ? bed.upper : [0, 0, 0]) as [number, number, number], n: [0, 1, 0] as [number, number, number] })
       : null;

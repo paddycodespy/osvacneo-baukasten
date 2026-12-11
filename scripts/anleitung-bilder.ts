@@ -294,6 +294,12 @@ const scenes: Scene[] = [
       await step(pg, 'Größen');
       await shotPanel(pg, 'schieber');
       await shotApp(pg, 'schieber-vorschau');
+      // Bauart Klappe mit Wandplatte, danach zurück zum Schieber (gespeicherter Stand bleibt für die anderen Szenen gleich)
+      await pg.getByRole('radio', { name: 'Klappe' }).click();
+      await ready(pg);
+      await shotApp(pg, 'klappe-vorschau');
+      await pg.getByRole('radio', { name: 'Schieber', exact: true }).click();
+      await ready(pg);
     },
   },
   {

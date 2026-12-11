@@ -346,15 +346,21 @@ Under **Fit** you set the **clearance at the bleed ring** (default 0.35 mm) and 
 
 ## Blast gate {#blast-gate}
 
-A blast gate for pipes: a plate opens or closes the line. It consists of two housing parts and the plate and is screwed together (M3 nuts and screws).
+A blast gate for pipes, in two types:
+
+- **Slide gate:** a plate slides out sideways. It consists of two housing parts and the plate and is screwed together (M3 nuts and screws). Seals very well and leaves the whole pipe free when open, but needs space next to the housing when opening (about 200 mm with a Ø50 pipe).
+- **Flap:** a round flap turns 90° in the pipe with a lever, like a ball valve: lever pointing forward means closed, lever along the pipe means open; two engraved padlocks next to the lever mark the positions. It needs no space next to the housing when operated, only about a third of the filament and no screws in the housing. It consists of the housing, the flap, the shaft with lever and a retaining clip. When open, the shaft and flap sit across the pipe (at Ø50 about three quarters of the cross-section stays free), and it is not quite as tight as the slide gate. The flap is available from Ø25 pipe; for small pipes the slide gate is better.
 
 ![Blast gate in the preview](anleitung/en/schieber-vorschau.webp)
 
 ![Blast gate settings](anleitung/en/schieber.webp){klein}
 
+![Flap in the preview](anleitung/en/klappe-vorschau.webp)
+
+- **Type:** *Slide gate* or *Flap*.
 - **Pipe (outside):** outer diameter of the pipe that is pushed in on both sides.
 - **Sleeve depth:** how far the pipe goes into the gate on each side. 20 mm hold well.
-- **Mounting:** *None* (hangs on the pipe only), *Wall plate* (four screw holes, holds most firmly), *Keyholes* (to hang on two screws) or *Wall bracket* (a separate part for the pipe next to it).
+- **Mounting:** *None* (hangs on the pipe only), *Wall plate* (four screw holes, holds most firmly), *Keyholes* (to hang on two screws) or *Wall bracket* (a separate part for the pipe next to it). With the flap, the screw holes lie further out than the lever and clip, so you can reach the screws from the front even with the flap fitted.
 - **Wall to pipe axis:** distance from the wall to the centre of the pipe, e.g. to clear a skirting board.
 
 The assembly instructions are in the [Download](#download) step under *Printing notes*.

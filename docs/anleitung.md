@@ -347,15 +347,21 @@ In **Passung** stellst du das **Spiel am Nebenluft-Ring** ein (Standard 0,35 mm)
 
 ## Schieber {#schieber}
 
-Ein Absperrschieber für Rohre: Mit einer Platte machst du die Leitung auf oder zu. Er besteht aus zwei Gehäuseteilen und der Platte und wird verschraubt (Muttern und Schrauben M3).
+Ein Absperrschieber für Rohre, in zwei Bauarten:
+
+- **Schieber:** Eine Platte gleitet seitlich heraus. Er besteht aus zwei Gehäuseteilen und der Platte und wird verschraubt (Muttern und Schrauben M3). Dichtet sehr gut und lässt offen das ganze Rohr frei, braucht beim Öffnen aber Platz neben dem Gehäuse (bei Rohr Ø50 rund 200 mm).
+- **Klappe:** Eine runde Klappe dreht sich mit einem Hebel um 90° im Rohr, wie beim Kugelhahn: Hebel nach vorne heißt zu, Hebel entlang des Rohrs heißt offen; zwei eingravierte Schlösser neben dem Hebel zeigen die Stellungen. Sie braucht beim Bedienen keinen Platz neben dem Gehäuse, nur etwa ein Drittel des Filaments und keine Schrauben im Gehäuse. Sie besteht aus Gehäuse, Klappe, Welle mit Hebel und einem Sicherungsclip. Offen stehen Welle und Klappe quer im Rohr (bei Ø50 bleiben etwa drei Viertel des Querschnitts frei), und ganz so dicht wie der Schieber ist sie nicht. Die Klappe gibt es ab Rohr Ø25; bei kleinen Rohren ist der Schieber besser.
 
 ![Schieber in der Vorschau](anleitung/schieber-vorschau.webp)
 
 ![Einstellungen des Schiebers](anleitung/schieber.webp){klein}
 
+![Klappe in der Vorschau](anleitung/klappe-vorschau.webp)
+
+- **Bauart:** *Schieber* oder *Klappe*.
 - **Rohr (außen):** Außendurchmesser des Rohrs, das auf beiden Seiten eingesteckt wird.
 - **Tiefe der Muffen:** wie weit das Rohr auf jeder Seite im Schieber steckt. 20 mm halten gut.
-- **Befestigung:** *Ohne* (hängt nur am Rohr), *Wandplatte* (vier Schraublöcher, hält am festesten), *Schlüssellöcher* (zum Einhängen auf zwei Schrauben) oder *Wandhalter* (eigenes Teil für das Rohr daneben).
+- **Befestigung:** *Ohne* (hängt nur am Rohr), *Wandplatte* (vier Schraublöcher, hält am festesten), *Schlüssellöcher* (zum Einhängen auf zwei Schrauben) oder *Wandhalter* (eigenes Teil für das Rohr daneben). Bei der Klappe liegen die Schraublöcher weiter außen als Hebel und Clip, du kommst also auch mit angebauter Klappe von vorne an die Schrauben.
 - **Wand bis Rohrmitte:** Abstand von der Wand bis zur Mitte des Rohrs, z. B. um über eine Fußleiste zu kommen.
 
 Die Anleitung zum Zusammenbauen steht im Schritt [Download](#download) unter *Druckhinweise*.

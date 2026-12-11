@@ -23,7 +23,8 @@ import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, type HelperSpec } from 
 import { BLEED } from './osvac/bleed';
 import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout, nozzleToFree, type NozzleSpec } from './osvac/nozzle';
 import { DEFAULT_MAGNET, MAGNET_LIMITS, MAGNET_SIZES, MAG, PORT_D, magnetLayout, magnetName, type MagnetSpec, type MagnetSize, type MagnetPort, type MagnetHose } from './osvac/magnet';
-import { DEFAULT_GATE, GATE_GAP, snapPlateGap, MOUNT_LABELS, ORIENT_LABELS, WALL_MORE, gateLayout, gateName, type GateSpec, type GateMount, type GateOrient } from './osvac/gate';
+import { DEFAULT_GATE, GATE_GAP, snapPlateGap, MOUNT_LABELS, ORIENT_LABELS, FLAP_D_MIN, WALL_MORE, gateLayout, gateName, type GateSpec, type GateMount, type GateOrient } from './osvac/gate';
+import { flapLayout, flapOpenRatio } from './osvac/flap';
 
 export const FORMATS: { id: ExportFormat; label: string; readonly hint: string }[] = [
   { id: '3mf', label: '3MF', get hint() { return t('Empfohlen für Bambu Studio, PrusaSlicer, Orca, Cura', 'Recommended for Bambu Studio, PrusaSlicer, Orca, Cura'); } },
@@ -391,6 +392,10 @@ class AppState {
   });
   /** Schieber einzeln: abgeleitete Maße (kleinster Wandabstand, Lochabstand, …) */
   gateLay = $derived(gateLayout(this.gate));
+  /** Bauart Klappe (flap.ts) statt Schieber */
+  gateFlap = $derived(this.gate.style === 'flap');
+  /** Wandmaße der gewählten Bauart (Abstand Wand bis Rohrmitte, Lochabstände) */
+  gateWall = $derived(this.gate.style === 'flap' ? flapLayout(this.gate) : this.gateLay);
 
   /** Dateiname mit allen Abweichungen von den Standardeinstellungen, damit Testdrucke unterscheidbar bleiben */
   baseName = $derived(this.kind.fileName(this.params, this.buildOpts));
@@ -399,7 +404,7 @@ class AppState {
     const extra: string[] = [];
     if (this.kind.gate) {
       if (this.gate.pipeGap !== DEFAULT_GATE.pipeGap) extra.push(`${t('Spiel', 'Clearance')} ${fmt(this.gate.pipeGap, 2)}`);
-      if (this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`${t('Platte', 'Plate')} ${fmt(this.gate.plateGap, 2)}`);
+      if (!this.gateFlap && this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`${t('Platte', 'Plate')} ${fmt(this.gate.plateGap, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
     if (this.kind.holder && !this.holderDock) return this.baseName;
@@ -542,7 +547,13 @@ class AppState {
         ),
       );
     if (this.kind.gate) {
-      if (!(this.gate.d >= 15 && this.gate.d <= 60)) sizes(t(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von 15 bis 60 mm.`, `Pipe: ${fmt(this.gate.d)} mm is outside 15 to 60 mm.`));
+      const lo = this.gateFlap ? FLAP_D_MIN : 15;
+      if (!(this.gate.d >= lo && this.gate.d <= 60))
+        sizes(
+          this.gateFlap && this.gate.d < lo && this.gate.d >= 15
+            ? t(`Die Klappe gibt es ab Rohr Ø${lo} mm. Für kleinere Rohre bitte die Bauart Schieber nehmen.`, `The flap is available from Ø${lo} mm pipe. For smaller pipes please use the slide gate type.`)
+            : t(`Rohr: ${fmt(this.gate.d)} mm liegt außerhalb von ${lo} bis 60 mm.`, `Pipe: ${fmt(this.gate.d)} mm is outside ${lo} to 60 mm.`),
+        );
       return w;
     }
     if (this.kind.holder && !this.holderDock) return w;
@@ -627,8 +638,8 @@ class AppState {
             'Play above and below the plate in the slot. If the plate jams: larger. If it rattles or draws a lot of leakage air: smaller. The detent bumps adjust accordingly.',
           ),
     wallDist: t(
-      `Gemessen von der Wand bis zur Mitte des Rohrs. ${fmt(this.gateLay.minA)} mm ist der kleinste Wert, dann sitzt ${this.gate.mount === 'clip' ? 'der Wandhalter' : 'der Schieber'} direkt an der Wand. Mehr Abstand hilft z. B. über Fußleisten oder Kabelkanäle hinweg, höchstens ${WALL_MORE} mm mehr (${fmt(this.gateLay.maxA)} mm), sonst wird die Halterung wacklig.`,
-      `Measured from the wall to the centre of the pipe. ${fmt(this.gateLay.minA)} mm is the smallest value; ${this.gate.mount === 'clip' ? 'the wall clip' : 'the gate'} then sits right against the wall. More distance helps e.g. to clear skirting boards or cable ducts, at most ${WALL_MORE} mm more (${fmt(this.gateLay.maxA)} mm), otherwise the mount becomes wobbly.`,
+      `Gemessen von der Wand bis zur Mitte des Rohrs. ${fmt(this.gateWall.minA)} mm ist der kleinste Wert, dann sitzt ${this.gate.mount === 'clip' ? 'der Wandhalter' : this.gateFlap ? 'die Klappe' : 'der Schieber'} direkt an der Wand. Mehr Abstand hilft z. B. über Fußleisten oder Kabelkanäle hinweg, höchstens ${WALL_MORE} mm mehr (${fmt(this.gateWall.maxA)} mm), sonst wird die Halterung wacklig.`,
+      `Measured from the wall to the centre of the pipe. ${fmt(this.gateWall.minA)} mm is the smallest value; ${this.gate.mount === 'clip' ? 'the wall clip' : this.gateFlap ? 'the flap' : 'the gate'} then sits right against the wall. More distance helps e.g. to clear skirting boards or cable ducts, at most ${WALL_MORE} mm more (${fmt(this.gateWall.maxA)} mm), otherwise the mount becomes wobbly.`,
     ),
     orient: t(
       'Wie das Rohr an der Wand entlangläuft. Der Schlitz der Schlüssellöcher muss nach oben zeigen: bei senkrechtem Rohr zum oberen Ende, bei waagerechtem zur Seite.',
@@ -661,8 +672,61 @@ class AppState {
   }
   /** Freiform mit Schieber: Spiel der Platte einstellbar (in Passung) */
   freeHasGate = $derived(!!this.kind.freeform && this.free.blocks.some((b) => b.type === 'gate'));
+  /** Anteil der Bohrung, der bei offener Klappe frei bleibt */
+  flapFree = $derived(this.gateFlap ? flapOpenRatio(this.gate) : 1);
+  /** Druck- und Montagehinweise zur Klappe */
+  flapTips = $derived.by(() => {
+    const s = this.gate, L = flapLayout(s);
+    const tips = [
+      t(
+        'Die Klappe besteht aus vier Teilen: Gehäuse, Klappe, Welle mit Hebel und Sicherungsclip. Das Gehäuse steht auf seiner Muffe, die anderen Teile liegen flach daneben (die Welle mit der flachen Seite nach unten). Alles ohne Stützen.',
+        'The flap consists of four parts: housing, flap, shaft with lever and retaining clip. The housing stands on its sleeve, the other parts lie flat next to it (the shaft with its flat side down). Everything without supports.',
+      ),
+      t(
+        'PETG ist zäher als PLA, gerade für Welle und Clip. 3 Wände, Füllung 20 %.',
+        'PETG is tougher than PLA, especially for the shaft and clip. 3 walls, 20 % infill.',
+      ),
+      t(
+        `Zusammenbau: die Klappe flach durch eine Muffe ins Gehäuse legen, Rippe nach oben, und so drehen, dass ihr Loch vor den Lagern liegt. Die Welle von rechts (von vorne gesehen) durch das Lager, die Klappe und das linke Lager schieben, bis der Hebel anliegt; die flache Seite der Welle zeigt dabei wie die Rippe der Klappe. Links den Sicherungsclip von unten in die Nut der Welle drücken, bis er einrastet.`,
+        `Assembly: put the flap flat into the housing through one sleeve, rib facing up, and turn it so that its hole lines up with the bearings. Push the shaft from the right (seen from the front) through the bearing, the flap and the left bearing until the lever rests against the housing; the flat side of the shaft faces the same way as the flap's rib. On the left, press the retaining clip into the groove of the shaft from below until it snaps in.`,
+      ),
+      t(
+        'Hebel nach vorne: zu. Hebel entlang des Rohrs: offen, wie beim Kugelhahn. Zwei eingravierte Schlösser neben dem Hebel zeigen die Stellungen (offenes Schloss oben, geschlossenes vorne). In beiden Stellungen schlägt der Hebel bzw. die Klappe an. Beim Drehen braucht die Klappe keinen Platz neben dem Gehäuse. Sie hält ihre Stellung durch Reibung; der Luftzug dreht eine mittig gelagerte Klappe kaum.',
+        'Lever pointing forward: closed. Lever along the pipe: open, like a ball valve. Two engraved padlocks next to the lever mark the positions (open padlock at the top, closed one at the front). In both positions the lever or the flap stops. When turning, the flap needs no space next to the housing. It holds its position by friction; the air flow hardly turns a centrally mounted flap.',
+      ),
+      t(
+        `Offen bleiben etwa ${fmt(this.flapFree * 100, 0)} % der Bohrung frei, weil Welle und Rippe quer im Rohr stehen. Geschlossen liegt die Klappe ringsum an zwei Anschlägen an; ganz so dicht wie die Platte des Schiebers mit ihren Dichtlippen ist sie nicht.`,
+        `When open, about ${fmt(this.flapFree * 100, 0)} % of the bore stays free, because the shaft and rib sit across the pipe. When closed, the flap rests against two stops all round; it is not quite as tight as the slide gate's plate with its sealing lips.`,
+      ),
+      t(`Das Rohr (außen Ø${fmt(s.d)} mm) auf beiden Seiten bis zum Anschlag einstecken. Rohre mit bis zu etwa 3,8 mm Wand berührt die offene Klappe nicht.`, `Push the pipe (outside Ø${fmt(s.d)} mm) in on both sides up to the stop. The open flap does not touch pipes with walls up to about 3.8 mm.`),
+    ];
+    const at = t(`Die Rohrmitte liegt ${fmt(L.A)} mm vor der Wand.`, `The pipe centre is ${fmt(L.A)} mm in front of the wall.`);
+    const reach = t('Die Schrauben sitzen weiter außen als Hebel und Clip, man kommt also auch mit angebauter Klappe von vorne dran.', 'The screws sit further out than the lever and clip, so you can reach them from the front even with the flap fitted.');
+    if (s.mount === 'plate') tips.push(t(`Vier Senklöcher für Senkkopfschrauben Ø4 mm, ${this.gatePitch}. ${reach} ${at}`, `Four countersunk holes for Ø4 mm countersunk screws, ${this.gatePitch}. ${reach} ${at}`));
+    if (s.mount === 'keyhole')
+      tips.push(
+        L.keyTurned
+          ? t(
+              `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Die Klappe mit der Seite der Schlüssellöcher nach oben einhängen; das Rohr läuft dann waagerecht, der Hebel sitzt unten. ${at}`,
+              `Two keyholes, ${this.gatePitch}: drive two screws (Ø4 mm, head up to 8 mm) into the wall horizontally side by side and let them stick out about 4 mm. Hang the flap with the keyhole side facing up; the pipe then runs horizontally and the lever is at the bottom. ${at}`,
+            )
+          : t(
+              `Zwei Schlüssellöcher, ${this.gatePitch}: zwei Schrauben (Ø4 mm, Kopf bis 8 mm) waagerecht nebeneinander in die Wand drehen und etwa 4 mm herausstehen lassen. Die Klappe mit dem oberen Ende (wie gedruckt) nach oben einhängen; das Rohr läuft dann senkrecht. ${at}`,
+              `Two keyholes, ${this.gatePitch}: drive two screws (Ø4 mm, head up to 8 mm) into the wall horizontally side by side and let them stick out about 4 mm. Hang the flap with its top end (as printed) facing up; the pipe then runs vertically. ${at}`,
+            ),
+      );
+    if (s.mount === 'clip')
+      tips.push(
+        t(
+          `Der Wandhalter ist ein eigenes Teil für das Rohr neben der Klappe. Mit zwei Senkkopfschrauben Ø4 mm (${this.gatePitch}) an die Wand schrauben und das Rohr hineindrücken. ${at}`,
+          `The wall clip is a separate part for the pipe next to the flap. Screw it to the wall with two Ø4 mm countersunk screws (${this.gatePitch}) and press the pipe in. ${at}`,
+        ),
+      );
+    return tips;
+  });
   /** Druckhinweise zum Schieber einzeln */
   gateTips = $derived.by(() => {
+    if (this.gateFlap) return this.flapTips;
     const s = this.gate, L = this.gateLay;
     const two = L.screwN === 2;
     const tips = [
@@ -801,7 +865,7 @@ class AppState {
 
   /** Abstände der Schrauben in Worten (zum Anzeichnen an der Wand) */
   gatePitch = $derived.by(() => {
-    const [q, l] = this.gateLay.pitch;
+    const [q, l] = this.gateWall.pitch;
     if (q && l) return t(`Lochabstand ${fmt(q)} mm quer zum Rohr und ${fmt(l)} mm entlang dem Rohr`, `hole spacing ${fmt(q)} mm across the pipe and ${fmt(l)} mm along the pipe`);
     return t(`Lochabstand ${fmt(q || l)} mm${this.gate.mount === 'keyhole' ? ' waagerecht' : ''}`, `hole spacing ${fmt(q || l)} mm${this.gate.mount === 'keyhole' ? ' horizontally' : ''}`);
   });
@@ -968,7 +1032,7 @@ class AppState {
       ? this.magnet.pipeGap === DEFAULT_MAGNET.pipeGap && this.magnet.fitGap === DEFAULT_MAGNET.fitGap &&
         (!this.magnetPlate || !this.magnet.coupling || (this.kind.magnetOsvac ? this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize : this.input.slipRingGapSize === START_INPUT.slipRingGapSize))
       : this.kind.gate
-      ? this.gate.pipeGap === DEFAULT_GATE.pipeGap && this.gate.plateGap === DEFAULT_GATE.plateGap
+      ? this.gate.pipeGap === DEFAULT_GATE.pipeGap && (this.gateFlap || this.gate.plateGap === DEFAULT_GATE.plateGap)
       : this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize &&
       (!this.hasSwivel || (this.input.slipRingGapSize === this.swivelDefault && this.swivelStyle === SWIVEL_DEFAULT)) &&
       this.input.generalMaterialWidth === START_INPUT.generalMaterialWidth &&
@@ -1011,7 +1075,7 @@ class AppState {
   }
   /** Wandabstand eingeben: bis zum kleinsten Wert heißt „direkt an der Wand“ (wächst dann mit dem Rohr mit) */
   setWallDist(v: number) {
-    this.gate.wallDist = v <= this.gateLay.minA + 0.05 ? 0 : Math.round(Math.min(v, this.gateLay.maxA) * 10) / 10;
+    this.gate.wallDist = v <= this.gateWall.minA + 0.05 ? 0 : Math.round(Math.min(v, this.gateWall.maxA) * 10) / 10;
   }
 
   // ---------------------------------------------------------------- Bauaufträge
@@ -1263,6 +1327,7 @@ class AppState {
         if (num(s.gate.plateGap)) this.gate.plateGap = snapPlateGap(s.gate.plateGap);
         if (typeof s.gate.mount === 'string' && s.gate.mount in MOUNT_LABELS) this.gate.mount = s.gate.mount;
         if (typeof s.gate.orient === 'string' && s.gate.orient in ORIENT_LABELS) this.gate.orient = s.gate.orient;
+        this.gate.style = s.gate.style === 'flap' ? 'flap' : 'slide';
       }
       if (s.helper && typeof s.helper === 'object' && typeof s.helper.forF === 'boolean' && typeof s.helper.forM === 'boolean' && (s.helper.forF || s.helper.forM))
         this.helper = { forF: s.helper.forF, forM: s.helper.forM };

@@ -16,6 +16,7 @@ import { pipeCone, pipeTransition, pipeRibs, DEFAULT_PIPE, type PipeSpec } from 
 import { deriveParams, type OsvacInput } from './params';
 import { planFree, partPlacements, inPart2, hasSplit, placeShape, isIdentity, placementKey, localPlacement, loosePlacements, DEFAULT_FREE, OSVAC_TRANSITION, type FreeSpec, type Placement, type V3 } from './freeform';
 import { DEFAULT_GATE, gateLayout, gateLower, gateUpper, gateSlider, gateClip, gateBed, upperOnBed, type GateSpec } from './gate';
+import { flapLayout, flapHousing, flapDisc, flapShaft, flapClip, flapBed } from './flap';
 import type { SectionCut } from '../worker/protocol';
 import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
@@ -441,6 +442,7 @@ export function partsFree(p: OsvacParams, o: BuildOptions = {}): Part[] {
 /** Absperrschieber mit Muffen, zweiteilig verschraubt: Unterteil (stehend), Oberteil umgedreht daneben, Platte flach davor, ggf. Wandhalter dahinter */
 export function partsGate(_p: OsvacParams, o: BuildOptions = {}): Part[] {
   const s = { ...DEFAULT_GATE, ...o.gate };
+  if (s.style === 'flap') return partsFlap(s, o);
   const lay = gateLayout(s);
   const bed = gateBed(s);
   const dep = { kind: 'gate2', d: s.d, gap: s.pipeGap, pg: s.plateGap, depth: s.depth };
@@ -450,6 +452,26 @@ export function partsGate(_p: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Schieberplatte', 0.4, { kind: 'gate2Plate', d: s.d, gap: s.pipeGap, pg: s.plateGap, at: bed.plate }, () => gateSlider(lay.g).translate(bed.plate) as Shape3D, { object: 'Schieberplatte' }),
   ];
   if (s.mount === 'clip') out.push(part('Wandhalter', 0.3, { kind: 'gateClip', d: s.d, A: lay.A, at: bed.clip }, () => gateClip(s).translate(bed.clip) as Shape3D, { object: 'Wandhalter' }));
+  return out;
+}
+
+/**
+ * Schieber in der Bauart Klappe (flap.ts): Gehäuse steht wie eingebaut, Klappe, Welle mit Hebel und Clip liegen flach
+ * daneben (je ein eigenes Objekt im 3MF), der Wandhalter davor. Schnitt in der Vorschau je Teil durch seine Mitte.
+ */
+function partsFlap(s: GateSpec, o: BuildOptions): Part[] {
+  const f = flapLayout(s);
+  const bed = flapBed(s);
+  const text = o.text !== false;
+  const dep = { kind: 'flap', d: s.d, gap: s.pipeGap, depth: s.depth };
+  const n = (p: [number, number, number]): SectionCut => ({ p, n: [0, 1, 0] });
+  const out = [
+    part('Klappen-Gehäuse', 1.5, { ...dep, mount: s.mount === 'clip' ? 'none' : s.mount, A: s.mount === 'plate' || s.mount === 'keyhole' ? f.A : 0, ...(f.keyTurned ? { orient: 'turned' } : {}), text }, () => flapHousing(s, text)),
+    part('Klappe', 0.3, { kind: 'flapDisc', d: s.d, at: bed.keys.right }, () => bed.disc(flapDisc(s)), { object: 'Klappe', cut: n(bed.cuts.disc) }),
+    part('Welle mit Hebel', 0.3, { kind: 'flapShaft', d: s.d, gap: s.pipeGap, at: bed.keys.right }, () => bed.shaft(flapShaft(s)), { object: 'Welle mit Hebel', cut: n(bed.cuts.shaft) }),
+    part('Sicherungsclip', 0.1, { kind: 'flapClip', d: s.d, gap: s.pipeGap, at: bed.keys.right }, () => bed.clip(flapClip(s)), { object: 'Sicherungsclip', cut: n(bed.cuts.clip) }),
+  ];
+  if (s.mount === 'clip') out.push(part('Wandhalter', 0.3, { kind: 'gateClip', d: s.d, A: gateLayout(s).A, at: bed.keys.wallY, flap: true }, () => bed.wall(gateClip(s)), { object: 'Wandhalter', cut: n(bed.cuts.wall) }));
   return out;
 }
 

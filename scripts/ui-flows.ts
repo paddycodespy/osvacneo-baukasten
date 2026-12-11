@@ -318,6 +318,34 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.tips').innerText()).includes('Schrauben M3'), 'Druckhinweis zu den Schrauben fehlt');
     expect((await pg.locator('.tips').innerText()).includes('Stützen werden nicht gebraucht'), 'Schieber einzeln braucht Stützen');
     expect(!(await pg.locator('.step-tab', { hasText: 'Download' }).isDisabled()), 'Download gesperrt');
+    // Bauart Klappe: eigene Teile, Hinweise, Dateiname; keine Platte in der Passung; unter Ø25 nicht möglich
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Klappe' }).click();
+    await pg.getByRole('radio', { name: 'Wandplatte' }).click();
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).includes('Klappe Ø40'), 'Kopfzeile ohne Klappe');
+    expect((await pg.locator('.step-body').innerText()).includes('der Bohrung frei'), 'Hinweis zum freien Querschnitt fehlt');
+    await step(pg, 'Passung');
+    expect(!(await pg.getByText('Spiel der Platte').count()), 'Spiel der Platte bei der Klappe');
+    await step(pg, 'Download');
+    const ftips = await pg.locator('.tips').innerText();
+    expect(ftips.includes('Sicherungsclip') && ftips.includes('Hebel nach vorne') && ftips.includes('von vorne dran'), 'Druckhinweise zur Klappe fehlen');
+    expect(ftips.includes('Stützen werden nicht gebraucht'), 'Klappe braucht Stützen');
+    expect(!ftips.includes('Schrauben M3'), 'Schrauben M3 bei der Klappe');
+    const [fdl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.locator('.dl', { hasText: '3MF' }).click()]);
+    expect(fdl.suggestedFilename() === 'osVAC neo Klappe Rohr40 Wandplatte.3mf', 'Dateiname Klappe: ' + fdl.suggestedFilename());
+    // kleines Rohr beim Schieber eingestellt, dann zur Klappe: Hinweis (das Feld selbst lässt bei der Klappe nur ab 25 zu)
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Schieber', exact: true }).click();
+    await fill(pg, 'Außendurchmesser des Rohrs', '20');
+    await pg.getByRole('radio', { name: 'Klappe' }).click();
+    await step(pg, 'Download');
+    expect((await pg.locator('ul.warn').innerText()).includes('ab Rohr Ø25'), 'Hinweis Klappe ab Ø25 fehlt');
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Schieber', exact: true }).click();
+    await fill(pg, 'Außendurchmesser des Rohrs', '40');
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).includes('Schieber Ø40'), 'zurück zum Schieber klappt nicht');
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: 'Freiform' }).click();
     await step(pg, 'Aufbau');

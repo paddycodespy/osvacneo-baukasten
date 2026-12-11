@@ -4,6 +4,7 @@
 
 ## Unveröffentlicht
 
+- **Absperrklappe:** Der Schieber einzeln hat jetzt zwei Bauarten. Neu ist die *Klappe*: Eine runde Klappe dreht sich mit einem Hebel um 90° im Rohr (Hebel nach vorne: zu, entlang des Rohrs: offen; zwei eingravierte Schlösser zeigen die Stellungen). Sie braucht beim Bedienen keinen Platz neben dem Gehäuse, nur etwa ein Drittel des Filaments (Rohr Ø50: rund 45 g statt 130 g) und keine Schrauben im Gehäuse; die Schrauben der Wandplatte erreicht man auch mit angebauter Klappe von vorne. Offen stehen Welle und Klappe quer im Rohr, und ganz so dicht wie der Schieber mit seinen Dichtlippen ist sie nicht. Ab Rohr Ø25. Der bisherige Schieber bleibt unverändert und ist weiter die Voreinstellung.
 - **Kabelclip:** neue Art in *Docks und Halter*. Ein Clip schnappt über den Saugschlauch und hält daneben das Netzkabel des Werkzeugs. Einstellbar sind Schlauch außen, Kabel-Ø und Anzahl (1 bis 10); alle Clips liegen flach auf einem Druckbett (höchstens 220 mm breit; passen nicht alle drauf, sagt ein Hinweis, wie viele passen), jeder als eigenes Teil im 3MF. Beide Ringe haben unten innen eine kleine Fase gegen den „Elefantenfuß“ der ersten Schicht.
 - **Schneller nach Updates:** Gespeicherte Teile wie Kupplung, Stecker, Gewinde und Beschriftung bleiben nach einem Update erhalten, wenn sich an ihnen nichts geändert hat. Bisher wurde nach jedem Update alles beim ersten Mal neu berechnet. Nach diesem Update einmal noch nicht, danach schon.
 - **Beschriftung etwas schneller berechnet** (gleiche Form, insgesamt rund 6 %, beim Stutzen-Rohr 10–15 %).

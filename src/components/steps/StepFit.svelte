@@ -66,6 +66,9 @@
   <HelpText id="pipeGap" />
   <p class="hint" id="pipe-hint">{t('Geht das Rohr schwer hinein: größer. Sitzt es zu locker: kleiner. Standard: 0,4 mm.', 'If the pipe is hard to push in: larger. If it is too loose: smaller. Default: 0.4 mm.')}</p>
 </fieldset>
+{#if app.gateFlap}
+<p class="hint">{t('Bei der Klappe sind Lager, Welle und Klappe auf die üblichen Toleranzen ausgelegt; hier gibt es nur das Spiel am Rohr.', 'For the flap, the bearings, shaft and flap are designed for the usual tolerances; there is only the clearance at the pipe here.')}</p>
+{:else}
 <fieldset class="opt">
   <legend class="field-label"><HelpToggle id="plateGap" text={t('Spiel der Platte', 'Clearance of the plate')} /></legend>
   <div class="slider">
@@ -75,6 +78,7 @@
   <HelpText id="plateGap" />
   <p class="hint" id="plate-hint">{t('Geht die Platte zu schwer: größer. Zieht der Schieber Falschluft: kleiner. Standard: 0,3 mm.', 'If the plate moves too stiffly: larger. If the gate leaks air: smaller. Default: 0.3 mm.')}</p>
 </fieldset>
+{/if}
 {:else}
 <fieldset class="opt">
   <legend class="field-label"><HelpToggle id="gap" text={t('Spiel zwischen Stecker und Kupplung', 'Clearance between plug and coupling')} /></legend>

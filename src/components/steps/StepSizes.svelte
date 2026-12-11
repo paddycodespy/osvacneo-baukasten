@@ -11,7 +11,7 @@
   import HelpText from '../HelpText.svelte';
   import { setContext } from 'svelte';
   import ThreadInfo from '../ThreadInfo.svelte';
-  import { MOUNT_LABELS, ORIENT_LABELS, type GateMount, type GateOrient } from '../../lib/osvac/gate';
+  import { MOUNT_LABELS, ORIENT_LABELS, STYLE_LABELS, FLAP_D_MIN, type GateMount, type GateOrient, type GateStyle } from '../../lib/osvac/gate';
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
 
   /** Erklärung je Halter */
@@ -30,8 +30,22 @@
 <h2>{app.kind.holder ? t('Halter', 'Holder') : t('Größen', 'Sizes')}</h2>
 {#if app.kind.gate}
   {@const g = app.gate}
+  {@const flap = g.style === 'flap'}
   <p class="lead">{t('Das Rohr wird auf beiden Seiten in eine Muffe gesteckt. Die Zahl ist der Außendurchmesser des Rohrs in Millimetern.', 'The pipe is pushed into a sleeve on both sides. The number is the outer diameter of the pipe in millimetres.')}</p>
-  <GateFigure mount={g.mount !== 'none'} />
+  <Field label={t('Bauart', 'Type')} help={t('Schieber: eine Platte gleitet seitlich heraus. Dichtet sehr gut und lässt offen das ganze Rohr frei, braucht beim Öffnen aber Platz neben dem Gehäuse (bei Ø50 rund 200 mm). Klappe: eine runde Klappe dreht sich mit einem Hebel um 90° im Rohr. Braucht beim Bedienen keinen Platz daneben, nur etwa ein Drittel des Filaments und keine Schrauben im Gehäuse; offen stehen Welle und Klappe quer im Rohr, und ganz so dicht wie der Schieber ist sie nicht.', 'Slide gate: a plate slides out sideways. Seals very well and leaves the whole pipe free when open, but needs space next to the housing when opening (about 200 mm at Ø50). Flap: a round flap turns 90° in the pipe with a lever. Needs no space beside it when operated, only about a third of the filament and no screws in the housing; when open, the shaft and flap sit across the pipe, and it is not quite as tight as the slide gate.')}>
+    <div class="seg wide" role="radiogroup" aria-label={t('Bauart', 'Type')}>
+      {#each Object.entries(STYLE_LABELS) as [st, label]}
+        <button role="radio" aria-checked={(g.style ?? 'slide') === st} class:sel={(g.style ?? 'slide') === st} onclick={() => (app.gate.style = st as GateStyle)}>{label}</button>
+      {/each}
+    </div>
+  </Field>
+  {#if flap}
+    <p class="hint">
+      {t(`Offen bleiben etwa ${fmt(app.flapFree * 100, 0)} % der Bohrung frei.`, `About ${fmt(app.flapFree * 100, 0)} % of the bore stays free when open.`)}
+      {#if g.d < 40}{t(' Bei kleinen Rohren verengt die Welle das Rohr stark; dort ist der Schieber besser.', ' With small pipes the shaft narrows the pipe a lot; the slide gate is better there.')}{/if}
+    </p>
+  {/if}
+  <GateFigure mount={g.mount !== 'none'} {flap} />
   <fieldset class="dia">
     <legend>{t('Rohr (außen)', 'Pipe (outside)')}</legend>
     <div class="dia-row">
@@ -40,11 +54,11 @@
           <button class="chip" class:sel={g.d === v} onclick={() => (app.gate.d = v)}>{v}</button>
         {/each}
       </div>
-      <NumberField bind:value={app.gate.d} min={15} max={60} step={0.1} label={t('Außendurchmesser des Rohrs', 'Outer diameter of the pipe')} />
+      <NumberField bind:value={app.gate.d} min={flap ? FLAP_D_MIN : 15} max={60} step={0.1} label={t('Außendurchmesser des Rohrs', 'Outer diameter of the pipe')} />
     </div>
   </fieldset>
   <div class="grid2">
-    <Field label={t('Tiefe der Muffen', 'Sleeve depth')} help={t('So weit steckt das Rohr auf jeder Seite im Schieber. 20 mm halten gut, kürzer spart Material.', 'How far the pipe goes into the gate on each side. 20 mm hold well; shorter saves material.')}>
+    <Field label={t('Tiefe der Muffen', 'Sleeve depth')} help={t(`So weit steckt das Rohr auf jeder Seite ${flap ? 'in der Klappe' : 'im Schieber'}. 20 mm halten gut, kürzer spart Material.`, `How far the pipe goes into the ${flap ? 'flap' : 'gate'} on each side. 20 mm hold well; shorter saves material.`)}>
       <NumberField bind:value={app.gate.depth} min={10} max={50} step={1} label={t('Tiefe der Muffen', 'Sleeve depth')} />
     </Field>
   </div>
@@ -56,12 +70,14 @@
   </div>
   <p class="hint">
     {g.mount === 'none'
-      ? t('Der Schieber hängt nur am Rohr.', 'The gate hangs on the pipe only.')
+      ? (flap ? t('Die Klappe hängt nur am Rohr.', 'The flap hangs on the pipe only.') : t('Der Schieber hängt nur am Rohr.', 'The gate hangs on the pipe only.'))
       : g.mount === 'plate'
-      ? t('Platte hinten am Schieber mit vier Löchern für Senkkopfschrauben (Ø4 mm), je Seite unten und oben. Hält am festesten.', 'Plate at the back of the gate with four holes for countersunk screws (Ø4 mm), top and bottom on each side. Holds most firmly.')
+      ? (flap
+          ? t('Platte hinten an der Klappe mit vier Löchern für Senkkopfschrauben (Ø4 mm), je Seite unten und oben. Die Löcher liegen weiter außen als Hebel und Clip, man kommt von vorne dran.', 'Plate at the back of the flap with four holes for countersunk screws (Ø4 mm), top and bottom on each side. The holes lie further out than the lever and clip, so they can be reached from the front.')
+          : t('Platte hinten am Schieber mit vier Löchern für Senkkopfschrauben (Ø4 mm), je Seite unten und oben. Hält am festesten.', 'Plate at the back of the gate with four holes for countersunk screws (Ø4 mm), top and bottom on each side. Holds most firmly.'))
       : g.mount === 'keyhole'
-      ? t('Zwei Schlüssellöcher: Schrauben in die Wand drehen, Schieber einhängen. Schnell wieder abzunehmen.', 'Two keyholes: drive screws into the wall, hang the gate on them. Quick to take off again.')
-      : t('Eigenes kleines Teil, das an die Wand geschraubt wird. Das Rohr neben dem Schieber wird hineingedrückt.', 'A separate small part screwed to the wall. The pipe next to the gate is pressed into it.')}
+      ? (flap ? t('Zwei Schlüssellöcher: Schrauben in die Wand drehen, Klappe einhängen. Schnell wieder abzunehmen.', 'Two keyholes: drive screws into the wall, hang the flap on them. Quick to take off again.') : t('Zwei Schlüssellöcher: Schrauben in die Wand drehen, Schieber einhängen. Schnell wieder abzunehmen.', 'Two keyholes: drive screws into the wall, hang the gate on them. Quick to take off again.'))
+      : (flap ? t('Eigenes kleines Teil, das an die Wand geschraubt wird. Das Rohr neben der Klappe wird hineingedrückt.', 'A separate small part screwed to the wall. The pipe next to the flap is pressed into it.') : t('Eigenes kleines Teil, das an die Wand geschraubt wird. Das Rohr neben dem Schieber wird hineingedrückt.', 'A separate small part screwed to the wall. The pipe next to the gate is pressed into it.'))}
   </p>
   {#if g.mount === 'keyhole'}
     <Field label={t('Lage an der Wand', 'Position on the wall')} help={app.helpTexts.orient}>
@@ -78,10 +94,10 @@
   {#if g.mount !== 'none'}
     <div class="grid2">
       <Field label={t('Wand bis Rohrmitte', 'Wall to pipe axis')} help={app.helpTexts.wallDist}>
-        <NumberField value={app.gateLay.A} min={Math.ceil(app.gateLay.minA * 10) / 10} max={Math.floor(app.gateLay.maxA * 10) / 10} step={0.5} label={t('Abstand Wand bis Rohrmitte', 'Distance from wall to pipe axis')} oncommit={(v) => app.setWallDist(v)} />
+        <NumberField value={app.gateWall.A} min={Math.ceil(app.gateWall.minA * 10) / 10} max={Math.floor(app.gateWall.maxA * 10) / 10} step={0.5} label={t('Abstand Wand bis Rohrmitte', 'Distance from wall to pipe axis')} oncommit={(v) => app.setWallDist(v)} />
       </Field>
     </div>
-    <p class="hint">{t(`Die Rohrmitte liegt ${fmt(app.gateLay.A)} mm vor der Wand${g.wallDist ? '' : `, ${g.mount === 'clip' ? 'der Wandhalter sitzt' : 'der Schieber sitzt'} direkt an der Wand`}.`, `The pipe axis is ${fmt(app.gateLay.A)} mm from the wall${g.wallDist ? '' : `; the ${g.mount === 'clip' ? 'wall bracket' : 'gate'} sits directly on the wall`}.`)} {app.gatePitch}.</p>
+    <p class="hint">{t(`Die Rohrmitte liegt ${fmt(app.gateWall.A)} mm vor der Wand${g.wallDist ? '' : `, ${g.mount === 'clip' ? 'der Wandhalter sitzt' : flap ? 'die Klappe sitzt' : 'der Schieber sitzt'} direkt an der Wand`}.`, `The pipe axis is ${fmt(app.gateWall.A)} mm from the wall${g.wallDist ? '' : `; the ${g.mount === 'clip' ? 'wall bracket' : flap ? 'flap' : 'gate'} sits directly on the wall`}.`)} {app.gatePitch}.</p>
   {/if}
   <ResetLink show={!app.gateIsDefault} label={t('Schieber auf Standard zurücksetzen', 'Reset gate to default')} onclick={() => app.resetGate()} />
 {:else if app.kind.holder}

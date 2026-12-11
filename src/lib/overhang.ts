@@ -19,7 +19,8 @@ export interface OverhangMesh {
 export const COUNTED = /^(Formstück|Übergang zu|Geräteanschluss|Anschlagring|Düsenrand)/;
 /** Stutzen-Adapter und Schieber einzeln: eigene Teile (die Teile von osVAC neo sind für den Druck ohne Stützen gebaut) */
 export const COUNTED_MACHINE = /^(Übergang|Rohr|Klemmrippen)$/;
-export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter)$/;
+// Klappe nicht: die Decke ihres D-Lochs ist eine 4 mm breite Brücke (druckt ohne Stützen, Stützen im Loch wären kaum zu entfernen)
+export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter|Klappen-Gehäuse|Welle mit Hebel|Sicherungsclip)$/;
 const CELL = 3;
 
 type Tri = { a: number[]; b: number[]; c: number[]; n: number[] };
