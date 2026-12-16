@@ -125,8 +125,8 @@ html, body { margin: 0; height: 100%; }
 .wordmark .os, .wordmark .neo { color: #ef453b; }
 .wordmark .vac { color: var(--sky); }
 .wordmark .wm-sub { font-weight: 600; font-size: 19px; letter-spacing: 0.09em; margin-top: 3px; }
-/* Versionsnummer neben der Wortmarke (unten bündig mit „BAUKASTEN“) */
-.app-version { align-self: center; margin: 17px 0 0 10px; font-size: 12px; line-height: 1; color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
+/* Versionsnummer direkt hinter dem unteren Wort (BAUKASTEN bzw. KIT), gleiche Grundlinie */
+.app-version { margin-left: 8px; font-weight: 400; font-size: 12px; letter-spacing: 0; color: rgba(255, 255, 255, 0.72); }
 /* Anleitung rechts in der Kopfzeile: Knopf mit Rahmen wie der Umschalter daneben */
 .doc-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; }
 /* Hover: Rahmen weiß, Fläche leicht aufgehellt (wie beim Umschalter) */
@@ -589,6 +589,10 @@ legend.field-label { width: 100%; }
   .seg.wide button { white-space: normal; line-height: 1.25; padding-top: 7px; padding-bottom: 7px; }
   /* auf dem Handy steht der Rechenstand oben bei der Kennung */
   .status-m { display: inline-flex; margin-top: 8px; }
+}
+/* sehr schmales Handy: kein Platz neben „BAUKASTEN“ (Version steht auch im Schritt Download) */
+@media (max-width: 380px) {
+  .app-version { display: none; }
 }
 /* schmales Handy: nur das Buch, rund wie der Umschalter */
 @media (max-width: 420px) {

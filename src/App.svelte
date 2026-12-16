@@ -268,8 +268,7 @@
 </script>
 
 <header class="topbar">
-  <p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{t('BAUKASTEN', 'KIT')}</span></span></p>
-  <span class="app-version" title={t(`Baukasten-Version ${__APP_VERSION__}`, `Kit version ${__APP_VERSION__}`)}>v{__APP_VERSION__}</span>
+  <p class="wordmark"><img class="wm-logo" src="./favicon.svg" alt="" width="34" height="34"><span class="wm-text"><span class="wm-os"><span class="os">os</span><span class="vac">VAC</span> <span class="neo">neo</span></span><span class="wm-sub">{t('BAUKASTEN', 'KIT')}<span class="app-version" title={t(`Baukasten-Version ${__APP_VERSION__}`, `Kit version ${__APP_VERSION__}`)}>v{__APP_VERSION__}</span></span></span></p>
   <a class="doc-btn" href={t('./anleitung.html', './manual.html')} target="_blank" rel="noopener" title={t('Anleitung öffnen', 'Open the manual')}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5.2 8 4.5 4 4.5v13c4 0 6.5.7 8 2 1.5-1.3 4-2 8-2v-13c-4 0-6.5.7-8 2Z" /><path d="M12 6.5v13" /></svg>
     <span>{t('Anleitung', 'Manual')}</span>
