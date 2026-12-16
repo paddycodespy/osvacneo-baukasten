@@ -13,7 +13,7 @@
 </script>
 
 {#if hand}
-<div class="seg thread-hand" role="radiogroup" aria-label={t('Drehrichtung des Schlauchgewindes', 'Hand of the hose thread')}>
+<div class="seg wide thread-hand" role="radiogroup" aria-label={t('Drehrichtung des Schlauchgewindes', 'Hand of the hose thread')}>
   <button type="button" role="radio" aria-checked={app.hoseHand === 'left'} class:sel={app.hoseHand === 'left'} onclick={() => (app.hoseHand = 'left')}>{t('Linksgewinde', 'Left-hand thread')}</button>
   <button type="button" role="radio" aria-checked={app.hoseHand === 'right'} class:sel={app.hoseHand === 'right'} onclick={() => (app.hoseHand = 'right')}>{t('Rechtsgewinde', 'Right-hand thread')}</button>
 </div>

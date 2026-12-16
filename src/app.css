@@ -361,7 +361,7 @@ h2 {
   font-size: 26px;
   line-height: 1.2;
 }
-.lead { margin: 0 0 22px; color: var(--slate-2); max-width: 60ch; }
+.lead { margin: 0 0 22px; color: var(--slate-2); }
 .lead strong { color: var(--graphite); font-weight: 700; }
 
 /* Adaptertypen */
@@ -440,6 +440,8 @@ legend.field-label { width: 100%; }
 /* Stutzen */
 .sub { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 28px 0 10px; }
 .seg.wide { display: flex; margin-bottom: 14px; }
+/* Hinweis direkt darunter */
+.seg.wide.tight { margin-bottom: 0; }
 .seg.wide button { flex: 1; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
 .grid2 > .field > .seg.wide { margin: 0; min-height: 42px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; margin: 14px 0 6px; align-items: end; }
@@ -701,7 +703,7 @@ legend.field-label { width: 100%; }
 .x-list .x-item > .hint { margin: 2px 0 0 28px; }
 
 /* Gewindedurchmesser unter dem Schlauchfeld (Schritt 2) */
-.thread-info { margin-top: 14px; padding: 10px 14px; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; color: var(--slate-2); max-width: 420px; }
+.thread-info { margin-top: 14px; padding: 10px 14px; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; color: var(--slate-2); }
 .thread-info table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .thread-info th { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--grey); text-align: right; padding: 0 0 4px 12px; }
 .thread-info th:first-child { text-align: left; padding-left: 0; }
@@ -709,7 +711,8 @@ legend.field-label { width: 100%; }
 .thread-info td:first-child { text-align: left; padding-left: 0; }
 .thread-info strong { color: var(--graphite); font-weight: 700; }
 .thread-info p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
-.thread-hand { margin-top: 14px; max-width: 420px; }
-/* nur das Zahlenfeld schmal, die Erklärung so breit wie die Kästen darüber und darunter */
-.thread-pitch { margin-top: 14px; max-width: 420px; }
-.thread-pitch .num-in { max-width: 180px; }
+.seg.thread-hand { margin: 14px 0 0; }
+/* Kästen und Texte gehen über die volle Breite, nur das Zahlenfeld bleibt schmal (wie die Durchmesser) */
+.thread-pitch { margin-top: 14px; }
+.thread-pitch .num-in { align-self: flex-start; }
+.thread-pitch .num-in input { width: 70px; }

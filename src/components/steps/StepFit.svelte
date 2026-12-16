@@ -93,7 +93,7 @@
 {#if app.hasSwivel}
   <fieldset class="opt">
     <legend class="field-label"><HelpToggle id="swivelStyle" text={t('Drehring', 'Swivel ring')} /></legend>
-    <div class="seg" role="radiogroup" aria-label={t('Bauart des Drehrings', 'Swivel ring design')}>
+    <div class="seg wide tight" role="radiogroup" aria-label={t('Bauart des Drehrings', 'Swivel ring design')}>
       {#each [['original', t('Wie Original', 'As original')], ['print', t('Druckoptimiert', 'Print-optimised')]] as const as [v, label]}
         <button role="radio" aria-checked={app.swivelStyle === v} class:sel={app.swivelStyle === v} onclick={() => (app.swivelStyle = v)}>{label}</button>
       {/each}
@@ -117,7 +117,7 @@
 
 <fieldset class="opt">
   <legend>{t('Materialstärke', 'Wall thickness')}</legend>
-  <div class="seg" role="radiogroup">
+  <div class="seg wide tight" role="radiogroup">
     {#each [7, 9] as v}
       <button role="radio" aria-checked={app.input.generalMaterialWidth === v} class:sel={app.input.generalMaterialWidth === v} onclick={() => (app.input.generalMaterialWidth = v)}>{v} mm</button>
     {/each}
