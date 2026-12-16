@@ -31,6 +31,8 @@ export const DEFAULT_INPUT: OsvacInput = {
 };
 
 export interface OsvacParams extends OsvacInput {
+  /** Steigung des Schlauchgewindes, nur wenn sie vom Original (5 mm) abweicht (siehe withPitch in thread.ts) */
+  hosePitch?: number;
   // Fest
   maleHeight: number;
   femaleHeight: number;

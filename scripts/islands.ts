@@ -87,6 +87,11 @@ const others: [string, string, object, RegExp, object?][] = [
   ['drehring-druck-F32-H36', 'FH', { swivel: 'print' }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
   ['drehring-druck-M32-H27-W9', 'MH', { swivel: 'print' }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 27, generalMaterialWidth: 9, slipRingGapSize: 0.5 }],
   ['nebenluft-druck-F32-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print' }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  // eigene Steigung des Schlauchgewindes (breitere Rippe, längeres Schlauchteil)
+  ['steigung-12.8-F32-H40', 'FH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 40 }],
+  ['steigung-12.8-M32-H40', 'MH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8 }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 40 }],
+  ['steigung-8-F32-H32-W9', 'FH', { swivel: 'print', hosePitch: 8 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 32, generalMaterialWidth: 9 }],
+  ['steigung-16-nebenluft-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print', hosePitch: 16 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
   ['loesehilfe-F25-M50-W9', 'HELPER', {}, /^Lösehilfe/, { femaleDiameterInner: 25, maleDiameterInner: 50, generalMaterialWidth: 9, maleFemaleGapSize: 0.3 }],
   // Magnetkupplung: alles in 45°, Taschen geschlossen. Überhang zählt nicht (die Decken der Taschen sind Brücken über den
   // Magneten), dafür darf nichts schwebend beginnen

@@ -20,7 +20,7 @@ Diese Anleitung zeigt Schritt für Schritt, wie das geht, und erklärt alle Eins
 1. **Die vier Schritte.** Jeder Adapter entsteht in vier Schritten: *Verbindung* (was für ein Adapter), *Größen* oder *Aufbau* (die Maße), *Passung* (wie stramm alles sitzt) und *Download*. Du kannst jederzeit auf einen Schritt klicken und zurückspringen.
 2. **Einstellungen.** Rechts stehen die Einstellungen des gerade gewählten Schritts.
 3. **Name des Adapters.** Links oben steht der Name, unter dem die Datei gespeichert wird, z. B. *M32F32* für Stecker 32 auf Kupplung 32. Darunter steht die Art des Adapters.
-4. **Ansicht.** *Schnitt* schneidet das Modell in der Mitte auf, so siehst du das Innere. *Druckhilfe* blendet die kleinen Hilfsteile ein oder aus. *Ansicht zurücksetzen* dreht das Modell wieder in die Ausgangslage. Mit der Maus drehst du das Modell (linke Taste), verschiebst es (rechte Taste) und zoomst (Mausrad).
+4. **Ansicht.** *Schnitt* schneidet das Modell in der Mitte auf, so siehst du das Innere. Solange er an ist, steht darunter ein Hinweis; *Ganz zeigen* schaltet ihn wieder aus. Auf den Download hat der Schnitt keinen Einfluss. *Druckhilfe* blendet die kleinen Hilfsteile ein oder aus. *Ansicht zurücksetzen* dreht das Modell wieder in die Ausgangslage. Mit der Maus drehst du das Modell (linke Taste), verschiebst es (rechte Taste) und zoomst (Mausrad).
 5. **Stand der Berechnung.** Hier steht, ob die App gerade rechnet, ob der Adapter fertig ist (*Bereit zum Download*) oder ob noch etwas fehlt.
 6. **Maße und Material.** Höhe, größter Durchmesser und wie viel Filament (PETG) der Druck ungefähr braucht.
 7. **Weiter.** Führt zum nächsten Schritt.
@@ -91,6 +91,7 @@ Wie es danach weitergeht, steht unter [Download](#download).
 - **Kupplung (F)** bzw. **Stecker (M):** die Seite für osVAC neo.
 - **Schlauch (H):** der Innendurchmesser des Schlauchs. Miss ihn innen oder schau in die Angaben deines Saugers. Viele Schläuche haben 32 oder 36 mm.
 - **Links- oder Rechtsgewinde:** Standard ist *Linksgewinde* wie im Original. Je nach Hersteller ist die Drahtspirale im Schlauch aber auch rechtsherum gewickelt. Den Schlauch senkrecht halten und von außen auf die Spirale schauen: Steigt sie nach links an, ist es ein Linksgewinde, nach rechts ein Rechtsgewinde. Die Wahl gilt auch für den [Nebenluft-Regler](#nebenluft); beim Rechtsgewinde steht „Rechtsgewinde“ im Dateinamen.
+- **Steigung:** der Abstand von einer Windung der Spirale zur nächsten. Miss ihn am besten über zehn Windungen und teile durch zehn. Standard sind 5 mm wie im Original, einstellbar bis 16 mm. Bei größerer Steigung macht die App die Gewinderippe breiter, damit sie die Rille des Schlauchs ausfüllt, und das Schlauchteil länger, damit mindestens 2,5 Umdrehungen greifen (bei 12,8 mm sind es 16,5 mm mehr). Auch diese Wahl gilt für den Nebenluft-Regler und steht im Dateinamen.
 - **Gewinde:** Unter dem Schlauchfeld stehen die Durchmesser des Gewindes. Das Gewinde ist leicht konisch, am Eingang weiter als hinten. Der Schlauch passt, wenn sein **Außendurchmesser** höchstens so groß ist wie der *Gewindegrund am Eingang*. Schläuche mit gleichem Innendurchmesser sind außen oft verschieden dick: Ist deiner zu dick, stell einen etwas größeren Wert bei *Schlauch (H)* ein.
 
 ### Passung
@@ -551,6 +552,8 @@ Mit dem runden Knopf ganz rechts in der Kopfzeile (Mond bzw. Sonne) wechselst du
 Daneben zeigt eine Flagge die Sprache der App. Beim ersten Start richtet sie sich nach der Sprache deines Systems bzw. Browsers: Deutsch, wenn es auf Deutsch eingestellt ist, sonst Englisch. Ein Klick auf die Flagge schaltet um; auch das merkt sich die App. Auf Englisch heißt die App *osVAC neo Kit*, und auch die Dateinamen und die Angaben in den Dateien sind dann englisch. Die Anleitung gibt es ebenfalls auf Englisch: oben rechts auf die Flagge klicken.
 
 ## Neue Version {#update}
+
+Welche Version du benutzt, steht oben neben dem Logo.
 
 Kurz nach dem Start fragt die App bei GitHub nach, ob es eine neuere Version gibt. Wenn ja, erscheint unter der Kopfzeile ein Hinweis mit der neuen Versionsnummer:
 

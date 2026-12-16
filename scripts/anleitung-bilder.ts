@@ -485,6 +485,8 @@ async function runScene(browser: Browser, url: string, s: Scene) {
   const pg = await ctx.newPage();
   pg.setDefaultTimeout(20000);
   await pg.goto(url);
+  // Versionsnummer in der Kopfzeile ausblenden (kein Einfluss auf das Layout), sonst wären alle Bilder nach jeder Version veraltet
+  await pg.addStyleTag({ content: '.app-version { visibility: hidden !important; }' });
   await ready(pg);
   try {
     await s.run(pg);

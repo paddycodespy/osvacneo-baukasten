@@ -11,6 +11,7 @@ import { maleTube, maleSupport, flippedMale } from './male';
 import { sealGroove, sealRing, SEAL_RING, type SealGroove } from './seal';
 import { sealRingSolid } from './sealring';
 import { revolveProfile, L, L as L_ } from './geom';
+import { withPitch } from './thread';
 import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
 import { pipeCone, pipeTransition, pipeRibs, DEFAULT_PIPE, type PipeSpec } from './machine';
 import { deriveParams, type OsvacInput } from './params';
@@ -95,6 +96,8 @@ export interface BuildOptions {
   swivel?: 'print';
   /** Schlauchgewinde: 'right' = Rechtsgewinde, sonst links wie im Original */
   hoseHand?: 'right';
+  /** Steigung des Schlauchgewindes in mm, nur wenn sie vom Original (5 mm) abweicht (nicht für die Magnetplatte) */
+  hosePitch?: number;
   /** Lippendichtungen aus TPU für die Dichtnuten der Kupplungen (eigener Download im Schritt Download) */
   sealRing?: SealRingSpec;
   /** Probestücke zum Einstellen der Passung (eigener Download im Schritt Download) */
@@ -185,11 +188,13 @@ const dS = (p: OsvacParams) => ({ maleDiameterInner: p.maleDiameterInner, maleFe
 /** Schlüssel des Gewindekörpers: Rechtsgewinde nur, wenn gewählt (Linksgewinde behält die alten Schlüssel) */
 const dHand = (o: BuildOptions) => (o.hoseHand === 'right' ? { hand: 'right' } : {});
 const hand = (o: BuildOptions) => (o.hoseHand === 'right' ? 'right' : 'left');
+/** Steigung im Schlüssel nur, wenn sie vom Original abweicht (alte Schlüssel bleiben) */
+const dP = (p: OsvacParams) => (p.hosePitch ? { hosePitch: p.hosePitch } : {});
 const dH = (p: OsvacParams) => ({ hoseDiameterInner: p.hoseDiameterInner, generalMaterialWidth: p.generalMaterialWidth, slipRingGapSize: p.slipRingGapSize });
 /** Griffzone der Schlauchseite: nur beim Schlauchteil im Gehäuse hängt ihre Lage am Drehring-Spalt */
 const dHK = (p: OsvacParams, housed = false) => ({ hoseDiameterInner: p.hoseDiameterInner, generalMaterialWidth: p.generalMaterialWidth, ...(housed ? { slipRingGapSize: p.slipRingGapSize } : {}) });
 /** Übergänge: von allen Maßen abhängig, aber nicht von Schrift und Rändelung */
-const dAll = (p: OsvacParams, _o?: BuildOptions) => ({ ...p });
+const dAll = ({ hosePitch: _pitch, ...p }: OsvacParams, _o?: BuildOptions) => ({ ...p });
 
 const female = (p: OsvacParams, o: BuildOptions): Part[] => [
   part('Female', 8, dF(p), () => femaleRing(p, { text: false }), { seal: sealGroove(p), probe: { t: 'F', d: p.femaleDiameterInner }, src: SRC_F }),
@@ -254,14 +259,15 @@ export function partsMachineM(p: OsvacParams, o: BuildOptions = {}): Part[] {
 }
 
 /** Hose (Schlauch) einzeln: Gewindekörper + Knickschutz. */
-export function partsHose(p: OsvacParams, o: BuildOptions = {}): Part[] {
+export function partsHose(p0: OsvacParams, o: BuildOptions = {}): Part[] {
+  const p = withPitch(p0, o.hosePitch);
   const hd = hand(o);
   return [
-    part('Schlauchteil', 0.5, { ...dHK(p), variant: 'plain' }, () => hoseBody(p, 'plain')),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), variant: 'plain' }, () => hoseKnurl(p, 'plain'), hoseKnurlOverlap(p, 'plain'), SRC_H),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, variant: 'plain' }, () => hoseFields(p, 'plain', o), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd), { src: SRC_H }),
-    part('Knickschutz', 0.1, dH(p), () => hoseSkirt(p)),
+    part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), variant: 'plain' }, () => hoseBody(p, 'plain')),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), variant: 'plain' }, () => hoseKnurl(p, 'plain'), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, variant: 'plain' }, () => hoseFields(p, 'plain', o), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), ...dP(p), variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd), { src: SRC_H }),
+    part('Knickschutz', 0.1, { ...dH(p), ...dP(p) }, () => hoseSkirt(p)),
   ];
 }
 
@@ -294,7 +300,8 @@ function swivelParts(p: OsvacParams, o: BuildOptions, zO: number, housed: boolea
 }
 
 /** FxxHyy: Female oben, Übergang, Drehring, Gewindekörper, Knickschutz. */
-export function partsFxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
+export function partsFxxHyy(p0: OsvacParams, o: BuildOptions = {}): Part[] {
+  const p = withPitch(p0, o.hosePitch);
   const h = p.hoseFemaleTransitionConeHeight + p.generalMiniValue * 5;
   const zO = -p.femaleHeight - h;
   const zH = zO - swivelHoseBelow(o);
@@ -304,16 +311,17 @@ export function partsFxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
     ...female(p, o),
     part('Übergang', 0.1, { ...dAll(p, o), kind: 'FH' }, () => t(transitionConeFH(p).shape, -p.femaleHeight)),
     ...swivelParts(p, o, zO, false),
-    part('Schlauchteil', 0.5, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
-    part('Knickschutz', 0.1, { ...dH(p), z: zH }, () => t(hoseSkirt(p), zH)),
+    part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
+    part('Knickschutz', 0.1, { ...dH(p), ...dP(p), z: zH }, () => t(hoseSkirt(p), zH)),
   ];
 }
 
 /** MxxHyy: Male (Spitze oben), Gehäuse, Drehring, Gewindekörper (ohne Knickschutz, wie im Original). */
-export function partsMxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
+export function partsMxxHyy(p0: OsvacParams, o: BuildOptions = {}): Part[] {
+  const p = withPitch(p0, o.hosePitch);
   const zHousing = -p.maleHeight;
   const zO = zHousing - SWIVEL.outerBelowHousing;
   const zH = zO - SWIVEL.innerBelowOuter - SWIVEL.housedHoseBelowInner;
@@ -329,10 +337,10 @@ export function partsMxxHyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
     ...knurlPart('Rändelung Gehäuse', o, { ...dHK(p), z: zHousing }, () => housingKnurl(p).translate([0, 0, zHousing]), housingKnurlOverlap(p), SRC_H),
     part('Textfeld Gehäuse', 2, { ...dHK(p), text: o.text, z: zHousing }, () => housingFields(p, o).translate([0, 0, zHousing]), { volumeOffset: housingFieldsOverlap(p), src: SRC_H }),
     ...swivelParts(p, o, zO, true),
-    part('Schlauchteil', 0.5, { ...dH(p), z: zH, variant: 'housed', ...sw }, () => t(hoseBody(p, 'housed', { print: pr }), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p, true), z: zH, variant: 'housed', ...sw }, () => hoseKnurl(p, 'housed', pr).translate([0, 0, zH]), hoseKnurlOverlap(p, 'housed', pr), SRC_H),
-    part('Textfeld Schlauchteil', 5, { ...dHK(p, true), text: o.text, z: zH, variant: 'housed', ...sw }, () => hoseFields(p, 'housed', { ...o, print: pr }).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'housed', pr), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'plain', ...dHand(o) }, () => hoseThreadBody(p, false, hd).translate([0, 0, zH]), { src: SRC_H }),
+    part('Schlauchteil', 0.5, { ...dH(p), ...dP(p), z: zH, variant: 'housed', ...sw }, () => t(hoseBody(p, 'housed', { print: pr }), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p, true), ...dP(p), z: zH, variant: 'housed', ...sw }, () => hoseKnurl(p, 'housed', pr).translate([0, 0, zH]), hoseKnurlOverlap(p, 'housed', pr), SRC_H),
+    part('Textfeld Schlauchteil', 5, { ...dHK(p, true), ...dP(p), text: o.text, z: zH, variant: 'housed', ...sw }, () => hoseFields(p, 'housed', { ...o, print: pr }).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'housed', pr), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'plain', ...dHand(o) }, () => hoseThreadBody(p, false, hd).translate([0, 0, zH]), { src: SRC_H }),
   ];
 }
 
@@ -503,7 +511,8 @@ export function partsHelper(p: OsvacParams, o: BuildOptions = {}): Part[] {
  * beim Schlauchadapter Drehring für den Schlauch und Schlauchteil mit Gewinde. Rohr innen wie der
  * Schlauch, außen wie der Schlauchteil. Oberkante bei z = 0, gedruckt mit dem Schlauchteil unten.
  */
-export function partsBleed(p: OsvacParams, o: BuildOptions = {}): Part[] {
+export function partsBleed(p0: OsvacParams, o: BuildOptions = {}): Part[] {
+  const p = withPitch(p0, o.hosePitch);
   const s = { ...DEFAULT_BLEED, ...o.bleed };
   const lay = bleedLayout(p, s.top, s.gap);
   const { rH, rO, D, L, zT, zB, hC } = lay;
@@ -526,11 +535,11 @@ export function partsBleed(p: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Nebenluft · Rohr', 1, { ...dB, L, z: zB }, () => t(bleedBody(D, L), zB)),
     part('Nebenluft · Drehring', 1, { ...dB, z: zB }, () => t(bleedRing(D), zB)),
     ...swivelParts(p, o, zO, false),
-    part('Schlauchteil', 0.5, { ...dHK(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
-    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
-    part('Textfeld Schlauchteil', 7, { ...dHK(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
-    part('Knickschutz', 0.1, { ...dH(p), z: zH }, () => t(hoseSkirt(p), zH)),
+    part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
+    ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
+    part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
+    part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
+    part('Knickschutz', 0.1, { ...dH(p), ...dP(p), z: zH }, () => t(hoseSkirt(p), zH)),
   );
   return out;
 }

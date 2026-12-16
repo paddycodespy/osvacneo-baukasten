@@ -2,9 +2,10 @@
  * Innengewinde für Saugschläuche (osVAC neo "Hose"): linksgängig, Steigung 5 mm,
  * ca. 3,8 Umdrehungen + Auslauf, Konus −4°, Dreiecksprofil (Coil SectionSize 3 mm).
  * Vermessen am Fusion-Export H32/H36: Spitzen bei z = −4.5 − φ/72 (φ in Grad).
+ * Andere Steigungen (p.hosePitch): eigene Rippe mit breiterem Fuß und längeres Schlauchteil, siehe pitchLayout.
  */
 import { makeBSplineApproximation, assembleWire, draw, genericSweep, getOC, makePolygon, makeSolid, Plane, type Shape3D, type Point } from 'replicad';
-import type { OsvacParams } from './params';
+import { deriveParams, type OsvacParams } from './params';
 import { rad, deg } from './geom';
 
 export const THREAD = {
@@ -36,8 +37,61 @@ export const THREAD = {
   lower: 1.687,
 };
 
+/** Einstellbare Steigung des Schlauchgewindes (mm); 5 mm = Original */
+export const PITCH_LIMITS: [number, number] = [5, 16];
+
+/** Parameter mit eigener Steigung; bei 5 mm unverändert (gleiche Schlüssel und gleiche Form wie im Original) */
+export function withPitch(p: OsvacParams, pitch?: number): OsvacParams {
+  return pitch === undefined || pitch === THREAD.pitch ? p : { ...p, hosePitch: pitch };
+}
+
+/** Unterkante des Gewindekörpers im Original (darunter beginnt der Knickschutz) */
+const BODY_END = -26.5;
+/** Strecke, auf der die Rippe im Knickschutz ausläuft (wie im Original 1,9 Umdrehungen zu 5 mm) */
+const RUNOUT_Z = 9.5;
+
+/**
+ * Gewinde mit eigener Steigung. Die Rille zwischen zwei Windungen der Schlauchspirale wird mit der Steigung breiter, die
+ * Rippe also auch: am Fuß von 3,24 mm (Original) auf 7,7 mm bei 12,8 mm Steigung, die Spitze wird flach. Gemessen an
+ * einem Schlauch Ø47 außen, Steigung 12,8 mm, Rille 4 mm tief: Die Rille ist dort auf halber Tiefe rund 6 mm breit, die
+ * Rippe hat je Flanke gut 1 mm Luft. Umdrehungen: 4 bei 5 mm bis 2,5 ab 11 mm; das Schlauchteil wird um ext länger.
+ */
+export function pitchLayout(pitch: number) {
+  const k = pitch - THREAD.pitch;
+  const base = THREAD.upper + THREAD.lower + 0.57 * k;
+  const tip = Math.min(2, 0.2 * k);
+  const upper = (base * THREAD.upper) / (THREAD.upper + THREAD.lower);
+  const lower = base - upper;
+  const turns = Math.max(2.5, 4 - 0.25 * k);
+  /** Rippenmitte am Anfang (hinten) und am Ende des vollen Gewindes */
+  const zStart = -2.944 - upper;
+  const zEnd = zStart - turns * pitch;
+  /** Verlängerung des Schlauchteils gegenüber dem Original, auf 0,5 mm gerundet */
+  const ext = Math.max(0, Math.ceil((-zEnd + lower + 0.3 + BODY_END) * 2 - 1e-6) / 2);
+  return { pitch, base, tip, upper, lower, turns, zStart, zEnd, ext };
+}
+
+/** Verlängerung des Schlauchteils (mm); 0 beim Original */
+export const hoseExtra = (p: OsvacParams): number => (p.hosePitch ? pitchLayout(p.hosePitch).ext : 0);
+
+/** Gewindegrund. Bei längerem Schlauchteil ist der Konus flacher: gleicher Durchmesser hinten und am Eingang wie im Original. */
 export function rootRadius(p: OsvacParams, z: number): number {
-  return p.hoseDiameterInner / 2 + p.hoseAdapterThreadIndentation + (THREAD.rootZ0 - z) * Math.tan(rad(THREAD.taperDeg));
+  const L0 = THREAD.rootZ0 - BODY_END;
+  const tan = (Math.tan(rad(THREAD.taperDeg)) * L0) / (L0 + hoseExtra(p));
+  return p.hoseDiameterInner / 2 + p.hoseAdapterThreadIndentation + (THREAD.rootZ0 - z) * tan;
+}
+
+/**
+ * Profil der Rippe im Achsschnitt (x = radial, y = z, Ursprung auf dem Gewindegrund bei z0): Dreieck wie im Original, bei
+ * eigener Steigung ein Trapez. ext: wie weit es in die Wand ragt.
+ */
+function ribProfile(p: OsvacParams, z0: number, ext: number): [number, number][] {
+  const l = p.hosePitch ? pitchLayout(p.hosePitch) : { upper: THREAD.upper, lower: THREAD.lower, tip: 0 };
+  const rR = rootRadius(p, z0);
+  const zu = z0 + l.upper;
+  const zd = z0 - l.lower;
+  const tips: [number, number][] = l.tip > 0 ? [[-THREAD.depth, -l.tip / 2], [-THREAD.depth, l.tip / 2]] : [[-THREAD.depth, 0]];
+  return [...tips, [rootRadius(p, zu) + ext - rR, zu - z0 + ext * 0.577], [rootRadius(p, zd) + ext - rR, zd - z0 - ext * 0.577]];
 }
 
 /**
@@ -47,6 +101,7 @@ export function rootRadius(p: OsvacParams, z: number): number {
  * über knapp 2 Umdrehungen linear auf Tiefe 0 aus. Ohne Knickschutz behält sie die volle Tiefe bis zur Endkante.
  */
 export function hoseThread(p: OsvacParams, ext = 0.5, runout = false): Shape3D {
+  if (p.hosePitch) return pitchThread(p, p.hosePitch, ext, runout);
   const s = THREAD.startCut;
   let t = threadSweep(p, ext, THREAD.startDeg, runout ? THREAD.runoutEndDeg : THREAD.plainEndDeg, runout);
   t = t.cut(planeCut(s.dist, s.normalDeg, s.refDeg, s.aMin, s.zTop, s.zBot)) as Shape3D;
@@ -58,6 +113,25 @@ export function hoseThread(p: OsvacParams, ext = 0.5, runout = false): Shape3D {
   }
   return t;
 }
+
+/** Gewinderippe mit eigener Steigung: senkrechte Stirnflächen an den Enden, im Knickschutz Auslauf auf 0 */
+function pitchThread(p: OsvacParams, pitch: number, ext: number, runout: boolean): Shape3D {
+  const l = pitchLayout(pitch);
+  const full = l.turns * 360;
+  const end = runout ? full + (RUNOUT_Z / pitch) * 360 : full;
+  const zSkirt = BODY_END - l.ext;
+  const rSkirt = rootRadius(p, zSkirt);
+  // Innenbogen des Knickschutzes (hoseSkirt): die Rippe folgt der Wand, sonst schwebte ihr Ende davor
+  const Rin = SKIRT_R + p.hoseDiameterInner / 2 + p.generalMaterialWidth - rSkirt;
+  return sweepRib(p, ext, 0, end, {
+    z: (phi) => l.zStart - (pitch * phi) / 360,
+    r: (z) => (z >= zSkirt ? rootRadius(p, z) : Math.max(rootRadius(p, z), rSkirt + Rin - Math.sqrt(Rin ** 2 - (z - zSkirt) ** 2))),
+    scale: runout ? (phi) => Math.max(0.03, Math.min(1, (end - phi) / (end - full))) : null,
+  });
+}
+
+/** Radius des Außenbogens am Knickschutz */
+export const SKIRT_R = 64.875;
 
 /**
  * Anschnitt am Gewindeanfang und (ohne Knickschutz) am Ende wie im Original: die Rippe ist von einer
@@ -100,14 +174,19 @@ function scaleAt(phi: number): number {
 
 const zOf = (phi: number) => -4.5 - (THREAD.pitch * phi) / 360;
 
-/** Sweep der Rippe zwischen phiA und phiB; Spine auf dem Gewindegrund, Profil mit scaleAt(φ) skaliert. */
-function threadSweep(p: OsvacParams, ext: number, phiA: number, phiB: number, runout: boolean): Shape3D {
+/** Sweep der Rippe wie im Original zwischen phiA und phiB */
+const threadSweep = (p: OsvacParams, ext: number, phiA: number, phiB: number, runout: boolean): Shape3D =>
+  sweepRib(p, ext, phiA, phiB, { z: zOf, r: (z) => rootRadius(p, z), scale: runout ? scaleAt : null });
+
+/** Sweep der Rippe; Spine auf dem Gewindegrund (z und r über φ bzw. z), Profil mit scale(φ) skaliert. */
+function sweepRib(p: OsvacParams, ext: number, phiA: number, phiB: number, path: { z: (phi: number) => number; r: (z: number) => number; scale: ((phi: number) => number) | null }): Shape3D {
+  const { scale } = path;
   const steps = Math.max(8, Math.ceil(((phiB - phiA) / 360) * 36));
   const pts: [number, number, number][] = [];
   for (let i = 0; i <= steps; i++) {
     const phi = phiA + ((phiB - phiA) * i) / steps;
-    const z = zOf(phi);
-    const r = rootRadius(p, z);
+    const z = path.z(phi);
+    const r = path.r(z);
     pts.push([r * Math.cos(rad(phi)), r * Math.sin(rad(phi)), z]);
   }
   const spineEdge = makeBSplineApproximation(pts, { tolerance: 1e-4, degMax: 5 });
@@ -121,20 +200,16 @@ function threadSweep(p: OsvacParams, ext: number, phiA: number, phiB: number, ru
   const auxSpine = assembleWire([makeBSplineApproximation(aux, { tolerance: 1e-4, degMax: 5 })]);
 
   // Profil in der Ebene durch die Achse bei phiA, Ursprung auf dem Gewindegrund (x = radial, y = z)
-  const z0 = zOf(phiA);
+  const z0 = path.z(phiA);
   const rR = rootRadius(p, z0);
-  const zu = z0 + THREAD.upper;
-  const zd = z0 - THREAD.lower;
-  const prof = draw([-THREAD.depth, 0])
-    .lineTo([rootRadius(p, zu) + ext - rR, zu - z0 + ext * 0.577])
-    .lineTo([rootRadius(p, zd) + ext - rR, zd - z0 - ext * 0.577])
-    .close();
+  const [first, ...rest] = ribProfile(p, z0, ext);
+  const prof = rest.reduce((d, q) => d.lineTo(q), draw(first)).close();
   const a = rad(phiA);
   const plane = new Plane([rR * Math.cos(a), rR * Math.sin(a), z0], [Math.cos(a), Math.sin(a), 0], [Math.sin(a), -Math.cos(a), 0]);
   const sk = prof.sketchOnPlane(plane);
   const wire = (sk as unknown as { wire: Parameters<typeof genericSweep>[0] }).wire;
   let law = null;
-  if (runout) {
+  if (scale) {
     // Interpolierte Skalierung über dem Spine-Parameter (Stützstellen gleichmäßig in φ)
     const oc = getOC();
     const ad = (spineEdge.curve as unknown as { wrapped: { FirstParameter(): number; LastParameter(): number } }).wrapped;
@@ -144,7 +219,7 @@ function threadSweep(p: OsvacParams, ext: number, phiA: number, phiB: number, ru
     const arr = new oc.NCollection_Array1_gp_Pnt2d(1, n + 1);
     for (let i = 0; i <= n; i++) {
       const f = i / n;
-      arr.SetValue(i + 1, new oc.gp_Pnt2d(u0 + f * (u1 - u0), scaleAt(phiA + f * (phiB - phiA))));
+      arr.SetValue(i + 1, new oc.gp_Pnt2d(u0 + f * (u1 - u0), scale(phiA + f * (phiB - phiA))));
     }
     const li = new oc.Law_Interpol();
     li.Set(arr, false);
@@ -159,16 +234,8 @@ function threadSweep(p: OsvacParams, ext: number, phiA: number, phiB: number, ru
  */
 export function threadNetVolumeFactor(p: OsvacParams, ext = 0.5): number {
   const area = (e: number) => {
-    const z0 = 0;
-    const rR = rootRadius(p, z0);
-    const zu = z0 + THREAD.upper;
-    const zd = z0 - THREAD.lower;
-    const P: [number, number][] = [
-      [-THREAD.depth, 0],
-      [rootRadius(p, zu) + e - rR, zu - z0 + e * 0.577],
-      [rootRadius(p, zd) + e - rR, zd - z0 - e * 0.577],
-    ];
-    return Math.abs((P[0][0] * (P[1][1] - P[2][1]) + P[1][0] * (P[2][1] - P[0][1]) + P[2][0] * (P[0][1] - P[1][1])) / 2);
+    const P = ribProfile(p, 0, e);
+    return Math.abs(P.reduce((sum, [x, y], i) => sum + x * (P[(i + 1) % P.length][1] - P[(i + P.length - 1) % P.length][1]), 0) / 2);
   };
   return area(0) / area(ext);
 }
@@ -178,10 +245,10 @@ export function threadNetVolumeFactor(p: OsvacParams, ext = 0.5): number {
  * Eingang hin weiter: hinten (oberste Windung, z = rootZ0) Ø H + 6,5, am Eingang (letzte volle
  * Windung, φ 1440°) etwa H + 9,6. Die Spitze liegt jeweils 2,8 mm innerhalb.
  */
-export function threadDiameters(hoseDiameterInner: number, indentation = 3.25) {
-  const tan = Math.tan(rad(THREAD.taperDeg));
-  const zIn = -4.5 - 1440 / 72;
-  const back = hoseDiameterInner + 2 * indentation;
-  const entry = back + 2 * (THREAD.rootZ0 - zIn) * tan;
+export function threadDiameters(hoseDiameterInner: number, pitch = THREAD.pitch) {
+  const p = withPitch(deriveParams({ hoseDiameterInner }), pitch);
+  const zIn = p.hosePitch ? pitchLayout(p.hosePitch).zEnd : -4.5 - 1440 / 72;
+  const back = 2 * rootRadius(p, THREAD.rootZ0);
+  const entry = 2 * rootRadius(p, zIn);
   return { rootBack: back, rootEntry: entry, tipBack: back - 2 * THREAD.depth, tipEntry: entry - 2 * THREAD.depth };
 }

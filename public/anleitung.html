@@ -72,7 +72,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <li><strong>Die vier Schritte.</strong> Jeder Adapter entsteht in vier Schritten: <em>Verbindung</em> (was für ein Adapter), <em>Größen</em> oder <em>Aufbau</em> (die Maße), <em>Passung</em> (wie stramm alles sitzt) und <em>Download</em>. Du kannst jederzeit auf einen Schritt klicken und zurückspringen.</li>
 <li><strong>Einstellungen.</strong> Rechts stehen die Einstellungen des gerade gewählten Schritts.</li>
 <li><strong>Name des Adapters.</strong> Links oben steht der Name, unter dem die Datei gespeichert wird, z. B. <em>M32F32</em> für Stecker 32 auf Kupplung 32. Darunter steht die Art des Adapters.</li>
-<li><strong>Ansicht.</strong> <em>Schnitt</em> schneidet das Modell in der Mitte auf, so siehst du das Innere. <em>Druckhilfe</em> blendet die kleinen Hilfsteile ein oder aus. <em>Ansicht zurücksetzen</em> dreht das Modell wieder in die Ausgangslage. Mit der Maus drehst du das Modell (linke Taste), verschiebst es (rechte Taste) und zoomst (Mausrad).</li>
+<li><strong>Ansicht.</strong> <em>Schnitt</em> schneidet das Modell in der Mitte auf, so siehst du das Innere. Solange er an ist, steht darunter ein Hinweis; <em>Ganz zeigen</em> schaltet ihn wieder aus. Auf den Download hat der Schnitt keinen Einfluss. <em>Druckhilfe</em> blendet die kleinen Hilfsteile ein oder aus. <em>Ansicht zurücksetzen</em> dreht das Modell wieder in die Ausgangslage. Mit der Maus drehst du das Modell (linke Taste), verschiebst es (rechte Taste) und zoomst (Mausrad).</li>
 <li><strong>Stand der Berechnung.</strong> Hier steht, ob die App gerade rechnet, ob der Adapter fertig ist (<em>Bereit zum Download</em>) oder ob noch etwas fehlt.</li>
 <li><strong>Maße und Material.</strong> Höhe, größter Durchmesser und wie viel Filament (PETG) der Druck ungefähr braucht.</li>
 <li><strong>Weiter.</strong> Führt zum nächsten Schritt.</li>
@@ -122,11 +122,12 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <p><em>Kupplung ↔ Schlauch</em> (FxxHyy) und <em>Stecker ↔ Schlauch</em> (MxxHyy) werden auf den Saugschlauch gedreht. Der Schlauchteil sitzt in einem <strong>Drehring</strong>: Er dreht sich frei, damit sich der Schlauch beim Arbeiten nicht verdrillt.</p>
 <figure><a href="anleitung/schlauch-vorschau.webp" class="zoom"><img src="anleitung/schlauch-vorschau.webp" width="1440" height="900" alt="Kupplung ↔ Schlauch in der Vorschau" loading="lazy"></a><figcaption>Kupplung ↔ Schlauch in der Vorschau</figcaption></figure>
 <h3 id="groessen-2">Größen</h3>
-<figure class="small"><a href="anleitung/groessen-schlauch.webp" class="zoom"><img src="anleitung/groessen-schlauch.webp" width="547" height="631" alt="Größen beim Schlauchadapter" loading="lazy"></a><figcaption>Größen beim Schlauchadapter</figcaption></figure>
+<figure class="small"><a href="anleitung/groessen-schlauch.webp" class="zoom"><img src="anleitung/groessen-schlauch.webp" width="547" height="766" alt="Größen beim Schlauchadapter" loading="lazy"></a><figcaption>Größen beim Schlauchadapter</figcaption></figure>
 <ul>
 <li><strong>Kupplung (F)</strong> bzw. <strong>Stecker (M):</strong> die Seite für osVAC neo.</li>
 <li><strong>Schlauch (H):</strong> der Innendurchmesser des Schlauchs. Miss ihn innen oder schau in die Angaben deines Saugers. Viele Schläuche haben 32 oder 36 mm.</li>
 <li><strong>Links- oder Rechtsgewinde:</strong> Standard ist <em>Linksgewinde</em> wie im Original. Je nach Hersteller ist die Drahtspirale im Schlauch aber auch rechtsherum gewickelt. Den Schlauch senkrecht halten und von außen auf die Spirale schauen: Steigt sie nach links an, ist es ein Linksgewinde, nach rechts ein Rechtsgewinde. Die Wahl gilt auch für den <a href="#nebenluft">Nebenluft-Regler</a>; beim Rechtsgewinde steht „Rechtsgewinde“ im Dateinamen.</li>
+<li><strong>Steigung:</strong> der Abstand von einer Windung der Spirale zur nächsten. Miss ihn am besten über zehn Windungen und teile durch zehn. Standard sind 5 mm wie im Original, einstellbar bis 16 mm. Bei größerer Steigung macht die App die Gewinderippe breiter, damit sie die Rille des Schlauchs ausfüllt, und das Schlauchteil länger, damit mindestens 2,5 Umdrehungen greifen (bei 12,8 mm sind es 16,5 mm mehr). Auch diese Wahl gilt für den Nebenluft-Regler und steht im Dateinamen.</li>
 <li><strong>Gewinde:</strong> Unter dem Schlauchfeld stehen die Durchmesser des Gewindes. Das Gewinde ist leicht konisch, am Eingang weiter als hinten. Der Schlauch passt, wenn sein <strong>Außendurchmesser</strong> höchstens so groß ist wie der <em>Gewindegrund am Eingang</em>. Schläuche mit gleichem Innendurchmesser sind außen oft verschieden dick: Ist deiner zu dick, stell einen etwas größeren Wert bei <em>Schlauch (H)</em> ein.</li>
 </ul>
 <h3 id="passung-2">Passung</h3>
@@ -307,7 +308,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <section><h2 id="nebenluft">Nebenluft-Regler</h2>
 <p>Der Nebenluft-Regler kommt direkt auf den Schlauch. Oben steckst du die Düse oder das Werkzeug an. Mit dem oberen Drehring regelst du, wie viel Luft seitlich mit angesaugt wird: Das nimmt Sog von der Düse, z. B. für Vorhänge, Polster oder lose Teile.</p>
 <figure><a href="anleitung/nebenluft-vorschau.webp" class="zoom"><img src="anleitung/nebenluft-vorschau.webp" width="1440" height="900" alt="Nebenluft-Regler in der Vorschau" loading="lazy"></a><figcaption>Nebenluft-Regler in der Vorschau</figcaption></figure>
-<figure class="small"><a href="anleitung/nebenluft.webp" class="zoom"><img src="anleitung/nebenluft.webp" width="547" height="1078" alt="Einstellungen des Nebenluft-Reglers" loading="lazy"></a><figcaption>Einstellungen des Nebenluft-Reglers</figcaption></figure>
+<figure class="small"><a href="anleitung/nebenluft.webp" class="zoom"><img src="anleitung/nebenluft.webp" width="547" height="1213" alt="Einstellungen des Nebenluft-Reglers" loading="lazy"></a><figcaption>Einstellungen des Nebenluft-Reglers</figcaption></figure>
 <ul>
 <li><strong>Oben:</strong> Kupplung (F, Standard) oder Stecker (M) und die Größe.</li>
 <li><strong>Unten: Schlauch (H):</strong> wie beim <a href="#schlauch">Schlauchadapter</a>. Der Schlauch wird eingedreht und kann sich mit dem unteren Drehring drehen.</li>
@@ -475,6 +476,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <p>Daneben zeigt eine Flagge die Sprache der App. Beim ersten Start richtet sie sich nach der Sprache deines Systems bzw. Browsers: Deutsch, wenn es auf Deutsch eingestellt ist, sonst Englisch. Ein Klick auf die Flagge schaltet um; auch das merkt sich die App. Auf Englisch heißt die App <em>osVAC neo Kit</em>, und auch die Dateinamen und die Angaben in den Dateien sind dann englisch. Die Anleitung gibt es ebenfalls auf Englisch: oben rechts auf die Flagge klicken.</p>
 <p class="up"><a href="#oben">nach oben</a></p></section>
 <section><h2 id="update">Neue Version</h2>
+<p>Welche Version du benutzt, steht oben neben dem Logo.</p>
 <p>Kurz nach dem Start fragt die App bei GitHub nach, ob es eine neuere Version gibt. Wenn ja, erscheint unter der Kopfzeile ein Hinweis mit der neuen Versionsnummer:</p>
 <ul>
 <li><strong>Update herunterladen</strong> öffnet die Release-Seite im Browser. Dort lädst du die neue Version herunter und installierst sie wie beim ersten Mal. Deine Eingaben bleiben erhalten.</li>

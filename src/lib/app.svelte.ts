@@ -3,6 +3,7 @@
  * Die Schritt-Komponenten lesen und ändern diesen Zustand direkt; App.svelte kümmert sich um Vorschau und Berechnung.
  * Der Stand wird im Browser gespeichert und beim nächsten Start wiederhergestellt.
  */
+import { PITCH_LIMITS, THREAD } from './osvac/thread';
 import { t, getLang } from './i18n';
 import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
@@ -123,6 +124,8 @@ class AppState {
   swivelStyle = $state<SwivelStyle>(SWIVEL_DEFAULT);
   /** Schlauchgewinde (FxxHyy, MxxHyy, Nebenluft-Regler): Standard links wie im Original */
   hoseHand = $state<'left' | 'right'>('left');
+  /** Steigung des Schlauchgewindes (FxxHyy, MxxHyy, Nebenluft-Regler) in mm: Standard 5 wie im Original */
+  hosePitch = $state(THREAD.pitch);
   /** Aufbau, der gerade gilt: bei der Saugdüse der erzeugte (nur lesen), sonst der Freiform-Aufbau */
   get free(): FreeSpec {
     return this.kind.nozzle ? this.nozzleFree : this.freeState;
@@ -360,6 +363,8 @@ class AppState {
   hasSwivel = $derived(this.kind.id === 'FH' || this.kind.id === 'MH' || this.kind.id === 'BLEED');
   /** Beim Drehring an der Kupplung (FxxHyy) begrenzt die Geometrie des Originals das Spaltmaß (7 mm: 0,5, 9 mm: 0,35) */
   /** druckoptimierter Drehring gewählt (und wählbar) */
+  /** Schlauchgewinde mit eigener Steigung (nicht 5 mm wie im Original) */
+  ownPitch = $derived(this.hasSwivel && this.hosePitch !== THREAD.pitch);
   swivelPrint = $derived(this.hasSwivel && this.swivelStyle === 'print');
   swivelMax = $derived(this.swivelPrint ? SWIVEL_PRINT.gapMax : slipRingGapMax(this.input.generalMaterialWidth, this.kind.id === 'MH'));
   /** Standard am Drehring; bei 9 mm Materialstärke an der Kupplung höchstens das zulässige Maß (0,35) */
@@ -389,6 +394,7 @@ class AppState {
     ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasSwivel && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
+    ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
   });
   /** Schieber einzeln: abgeleitete Maße (kleinster Wandabstand, Lochabstand, …) */
   gateLay = $derived(gateLayout(this.gate));
@@ -418,6 +424,7 @@ class AppState {
     }
     if (i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`${t('Spiel', 'Clearance')} ${fmt(i.maleFemaleGapSize, 2)}`);
     if (this.hasSwivel && this.hoseHand === 'right') extra.push(t('Rechtsgewinde', 'Right-hand thread'));
+    if (this.ownPitch) extra.push(`${t('Steigung', 'Pitch')} ${fmt(this.hosePitch, 1)}`);
     if (this.hasSwivel && !this.swivelPrint) extra.push(t('Drehring wie Original', 'Swivel as original'));
     if (this.hasSwivel && i.slipRingGapSize !== this.swivelDefault) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
     if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`${t('Wand', 'Wall')} ${fmt(i.generalMaterialWidth)} mm`);
@@ -622,6 +629,10 @@ class AppState {
     magnetPitch: t(
       'Abstand von einer Windung der Drahtspirale im Schlauch zur nächsten. Am besten über fünf Windungen messen und durch fünf teilen.',
       'Distance from one turn of the wire spiral in the hose to the next. Best measured over five turns and divided by five.',
+    ),
+    hosePitch: t(
+      'Abstand von einer Windung der Spirale zur nächsten. Am besten über zehn Windungen messen und durch zehn teilen. Standard ist 5 mm wie im Original. Bei größerer Steigung wird die Gewinderippe breiter und das Schlauchteil länger, damit genug Windungen greifen.',
+      'Distance from one turn of the spiral to the next. Best measured over ten turns and divided by ten. The default is 5 mm as in the original. With a larger pitch the thread rib gets wider and the hose part longer, so that enough turns engage.',
     ),
     pipeGap: t(
       'Die Muffe ist um das Doppelte dieses Werts weiter als das Rohr außen. Sitzt das Rohr zu stramm: größer. Rutscht es heraus: kleiner, oder das Rohr mit etwas Klebeband umwickeln.',
@@ -946,6 +957,13 @@ class AppState {
             ),
       );
     }
+    if (this.ownPitch)
+      tips.push(
+        t(
+          `Das Schlauchgewinde hat eine eigene Steigung von ${fmt(this.hosePitch, 1)} mm. Vor dem Benutzen prüfen, ob sich der Schlauch leicht eindrehen lässt und fest sitzt. Ist er zu locker, beim nächsten Mal „Schlauch (H)“ 1 mm kleiner einstellen, geht er zu schwer hinein, 1 mm größer.`,
+          `The hose thread has its own pitch of ${fmt(this.hosePitch, 1)} mm. Before use, check that the hose screws in easily and sits firmly. If it is too loose, set "Hose (H)" 1 mm smaller next time; if it is too tight, 1 mm larger.`,
+        ),
+      );
     if (this.kind.machine && this.machine.holes) tips.push(t('Die drei kleinen Löcher sind für Senkkopfschrauben (Ø4 mm), falls der Adapter zusätzlich halten soll.', 'The three small holes are for countersunk screws (Ø4 mm) in case the adapter needs to hold extra firmly.'));
     if (this.kind.gate) tips.push(...this.gateTips);
     if (this.kind.holder) tips.push(...this.holderTips);
@@ -1092,7 +1110,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasSwivel ? this.hoseHand : null, this.kind.holder ? this.holder : null]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasSwivel ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1221,6 +1239,7 @@ class AppState {
       bleed: this.bleed,
       swivelStyle: this.swivelStyle,
       hoseHand: this.hoseHand,
+      hosePitch: this.hosePitch,
       // eigener Name: „sealSqueeze“ war die Pressung des verworfenen vollen Rings (Standard 0,3), nicht übernehmen
       sealLip: this.sealSqueeze,
       gate: this.gate,
@@ -1252,6 +1271,7 @@ class AppState {
     this.sealSqueeze = SEAL_RING.squeeze;
     this.swivelStyle = SWIVEL_DEFAULT;
     this.hoseHand = 'left';
+    this.hosePitch = THREAD.pitch;
     this.fromKind = '';
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
@@ -1362,6 +1382,7 @@ class AppState {
       }
       if (s.swivelStyle === 'print' || s.swivelStyle === 'original') this.swivelStyle = s.swivelStyle;
       if (s.hoseHand === 'left' || s.hoseHand === 'right') this.hoseHand = s.hoseHand;
+      if (num(s.hosePitch)) this.hosePitch = Math.min(PITCH_LIMITS[1], Math.max(PITCH_LIMITS[0], Math.round(s.hosePitch * 10) / 10));
       if (num(s.sealLip)) this.sealSqueeze = Math.min(SEAL_RING.max, Math.max(SEAL_RING.min, Math.round(s.sealLip * 100) / 100));
       if (s.nozzle && typeof s.nozzle === 'object') {
         const n = this.nozzle, z = s.nozzle;

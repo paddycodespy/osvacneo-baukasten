@@ -69,7 +69,6 @@ export class PartViewer {
   private controls: OrbitControls;
   private model = new THREE.Group();
   private bed: THREE.Mesh;
-  private clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   /** Druckbett vergrößert, wenn der Adapter nicht auf 170 mm passt */
   private bedScale = 1;
   private ro: ResizeObserver;
@@ -79,6 +78,8 @@ export class PartViewer {
   /** Schnitt je Körper (Freiform: Ebene durch die Mittellinie des Bausteins), sonst die gemeinsame Ebene */
   private planes: ((name: string) => { p: [number, number, number]; n: [number, number, number] } | null) | null = null;
   section = false;
+  /** Blickrichtung (Ziel → Kamera) beim Einschalten des Schnitts: die abgeschnittene Seite bleibt beim Drehen dieselbe */
+  private cutEye = new THREE.Vector3();
   showHelpers = true;
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -105,8 +106,6 @@ export class PartViewer {
         this.camera.far = far;
         this.camera.updateProjectionMatrix();
       }
-      // Schnitt je Körper: abgeschnittene Seite folgt der Kamera
-      if (this.section && this.planes) for (const c of this.model.children) this.clipFor(c as THREE.Mesh);
     });
 
     this.scene.add(new THREE.HemisphereLight(0xf4f7fb, 0x5b4a33, 1.3));
@@ -268,6 +267,7 @@ export class PartViewer {
     const box = new THREE.Box3().setFromObject(this.model);
     box.translate(this.model.position.clone().negate()); // zurück in Modellkoordinaten, frame() verschiebt wieder
     this.frame(box);
+    if (this.section) this.setSection(true, true);
     this.needsRender = true;
   }
 
@@ -278,7 +278,10 @@ export class PartViewer {
   }
 
   /**
-   * Schnittebene eines Körpers in Weltkoordinaten; abgeschnitten wird die Seite zur Kamera (wie bei der gemeinsamen Ebene).
+   * Schnittebene eines Körpers in Weltkoordinaten; abgeschnitten wird die Seite, von der die Kamera beim
+   * Einschalten schaute (cutEye), so sieht man hinein. Nur die Richtung zählt, damit nebeneinander liegende Teile mit eigenen
+   * Ebenen dieselbe Seite verlieren. Früher blieb in der Ausgangslage die vordere Hälfte stehen, und beim Drehen sprang die
+   * Ansicht nahe der Schnittebene um; das sah wie ein Darstellungsfehler aus (Rückmeldung aus dem Forum).
    * Reihenfolge: Ebenen der Freiform/des Schiebers, dann die Ebene am Körper (Part.cut), sonst durch die Achse (Ursprung
    * der Modellkoordinaten, Normale y). Früher lag die gemeinsame Ebene in der Mitte der Bounding-Box: bei mehreren Teilen
    * nebeneinander (Magnetkupplung) schnitt sie nur eines, bei Einzelteilen mit Nasen lag sie neben der Achse.
@@ -289,13 +292,15 @@ export class PartViewer {
     m.userData.clip = plane;
     const p = new THREE.Vector3(...d.p).add(this.model.position);
     plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(...d.n).normalize(), p);
-    const want = Math.sign(this.clip.distanceToPoint(this.camera.position)) || 1;
-    if (Math.sign(plane.distanceToPoint(this.camera.position)) !== want) plane.negate();
+    // sichtbar bleibt die Seite mit positivem Abstand zur Ebene, also die von der Kamera abgewandte
+    if (plane.normal.dot(this.cutEye) > 0) plane.negate();
     return plane;
   }
 
-  setSection(on: boolean) {
+  /** fresh: abgeschnittene Seite neu nach der Kamera wählen (Knopf, Ansicht zurücksetzen) */
+  setSection(on: boolean, fresh = !this.section) {
     this.section = on;
+    if (on && fresh) this.cutEye.copy(this.camera.position).sub(this.controls.target);
     for (const c of this.model.children) {
       const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
       m.clippingPlanes = on ? [this.clipFor(c as THREE.Mesh)] : [];

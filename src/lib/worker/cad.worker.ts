@@ -8,7 +8,7 @@ import { setLang, getLang, type Lang } from '../i18n';
 import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
 import { setOC, getOC, makeCompound, measureVolume, measureArea, deserializeShape, type Shape3D } from 'replicad';
-import { threadNetVolumeFactor } from '../osvac/thread';
+import { threadNetVolumeFactor, withPitch } from '../osvac/thread';
 import { credit, changes, creator, appName, LICENSE_NAME, licenseUrl } from '../credits';
 import { deriveParams } from '../osvac/params';
 import { initFont } from '../osvac/text';
@@ -231,7 +231,7 @@ async function getPart(r: PartRef) {
     throw failed();
   }
   // Gewinde: die 0,5-mm-Überlappung mit der Wand nicht als Filament zählen
-  if (q.name === 'Gewinde') volume *= threadNetVolumeFactor(deriveParams(r.input));
+  if (q.name === 'Gewinde') volume *= threadNetVolumeFactor(withPitch(deriveParams(r.input), r.options.hosePitch));
   if (q.volumeOffset) volume -= q.volumeOffset;
   const area = measureArea(shape) - (q.areaOffset ?? 0);
   const entry: Entry = { shape, volume, area, zMin: shape.boundingBox.bounds[0][2], notes: [...partNotes], lang: getLang() };

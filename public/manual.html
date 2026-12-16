@@ -72,7 +72,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <li><strong>The four steps.</strong> Every adapter is made in four steps: <em>Connection</em> (what kind of adapter), <em>Sizes</em> or <em>Layout</em> (the dimensions), <em>Fit</em> (how tightly everything sits) and <em>Download</em>. You can click on a step at any time to jump back.</li>
 <li><strong>Settings.</strong> The settings of the current step are on the right.</li>
 <li><strong>Adapter name.</strong> At the top left is the name the file is saved under, e.g. <em>M32F32</em> for plug 32 to coupling 32. Below it is the type of adapter.</li>
-<li><strong>View.</strong> <em>Section</em> cuts the model open in the middle so you can see inside. <em>Print aid</em> shows or hides the small helper parts. <em>Reset view</em> turns the model back to its starting position. With the mouse you rotate the model (left button), move it (right button) and zoom (mouse wheel).</li>
+<li><strong>View.</strong> <em>Section</em> cuts the model open in the middle so you can see inside. While it is on, a note is shown below; <em>Show whole</em> turns it off again. It has no effect on the download. <em>Print aid</em> shows or hides the small helper parts. <em>Reset view</em> turns the model back to its starting position. With the mouse you rotate the model (left button), move it (right button) and zoom (mouse wheel).</li>
 <li><strong>Calculation status.</strong> Shows whether the app is calculating, whether the adapter is finished (<em>Ready to download</em>) or whether something is still missing.</li>
 <li><strong>Sizes and material.</strong> Height, largest diameter and roughly how much filament (PETG) the print needs.</li>
 <li><strong>Next.</strong> Takes you to the next step.</li>
@@ -122,11 +122,12 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <p><em>Coupling ↔ hose</em> (FxxHyy) and <em>Plug ↔ hose</em> (MxxHyy) are screwed onto the suction hose. The hose part sits in a <strong>swivel ring</strong>: it turns freely so the hose doesn't twist while you work.</p>
 <figure><a href="anleitung/en/schlauch-vorschau.webp" class="zoom"><img src="anleitung/en/schlauch-vorschau.webp" width="1440" height="900" alt="Coupling ↔ hose in the preview" loading="lazy"></a><figcaption>Coupling ↔ hose in the preview</figcaption></figure>
 <h3 id="sizes-2">Sizes</h3>
-<figure class="small"><a href="anleitung/en/groessen-schlauch.webp" class="zoom"><img src="anleitung/en/groessen-schlauch.webp" width="547" height="609" alt="Sizes for the hose adapter" loading="lazy"></a><figcaption>Sizes for the hose adapter</figcaption></figure>
+<figure class="small"><a href="anleitung/en/groessen-schlauch.webp" class="zoom"><img src="anleitung/en/groessen-schlauch.webp" width="547" height="743" alt="Sizes for the hose adapter" loading="lazy"></a><figcaption>Sizes for the hose adapter</figcaption></figure>
 <ul>
 <li><strong>Coupling (F)</strong> or <strong>Plug (M):</strong> the osVAC neo side.</li>
 <li><strong>Hose (H):</strong> the inner diameter of the hose. Measure it inside or check your vacuum's specifications. Many hoses have 32 or 36 mm.</li>
 <li><strong>Left-hand or right-hand thread:</strong> the default is <em>Left-hand thread</em> as in the original. Depending on the manufacturer, the wire spiral in the hose may also be wound the other way. Hold the hose upright and look at the spiral from outside: if it rises to the left, it is a left-hand thread; to the right, a right-hand thread. The choice also applies to the <a href="#air-bleed">air bleed valve</a>; with a right-hand thread, “Right-hand thread” appears in the file name.</li>
+<li><strong>Pitch:</strong> the distance from one turn of the spiral to the next. Best measured over ten turns and divided by ten. The default is 5 mm as in the original; you can set up to 16 mm. With a larger pitch the app makes the thread rib wider so that it fills the groove of the hose, and the hose part longer so that at least 2.5 turns engage (at 12.8 mm it is 16.5 mm longer). This choice, too, applies to the air bleed valve and appears in the file name.</li>
 <li><strong>Thread:</strong> below the hose field are the diameters of the thread. The thread is slightly conical, wider at the entry than at the back. The hose fits if its <strong>outer diameter</strong> is no larger than the <em>thread root at the entry</em>. Hoses with the same inner diameter often differ in thickness on the outside: if yours is too thick, set a slightly larger value for <em>Hose (H)</em>.</li>
 </ul>
 <h3 id="fit-2">Fit</h3>
@@ -307,7 +308,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <section><h2 id="air-bleed">Air bleed valve</h2>
 <p>The air bleed valve goes straight onto the hose. You plug the nozzle or tool in at the top. With the upper swivel ring you set how much air is drawn in from the side: this takes suction away from the nozzle, e.g. for curtains, upholstery or loose items.</p>
 <figure><a href="anleitung/en/nebenluft-vorschau.webp" class="zoom"><img src="anleitung/en/nebenluft-vorschau.webp" width="1440" height="900" alt="Air bleed valve in the preview" loading="lazy"></a><figcaption>Air bleed valve in the preview</figcaption></figure>
-<figure class="small"><a href="anleitung/en/nebenluft.webp" class="zoom"><img src="anleitung/en/nebenluft.webp" width="547" height="1032" alt="Air bleed valve settings" loading="lazy"></a><figcaption>Air bleed valve settings</figcaption></figure>
+<figure class="small"><a href="anleitung/en/nebenluft.webp" class="zoom"><img src="anleitung/en/nebenluft.webp" width="547" height="1166" alt="Air bleed valve settings" loading="lazy"></a><figcaption>Air bleed valve settings</figcaption></figure>
 <ul>
 <li><strong>Top:</strong> coupling (F, default) or plug (M) and the size.</li>
 <li><strong>Bottom: hose (H):</strong> as for the <a href="#hose">hose adapter</a>. The hose is screwed in and can turn with the lower swivel ring.</li>
@@ -475,6 +476,7 @@ figure a.zoom{cursor:zoom-in;display:inline-block;max-width:100%}
 <p>Next to it, a flag shows the language of the app. On first start it follows the language of your system or browser: German if it is set to German, otherwise English. One click on the flag switches; the app remembers this too. In English the app is called <em>osVAC neo Kit</em>, and the file names and the information in the files are in English as well. This manual is also available in German: click the flag at the top right.</p>
 <p class="up"><a href="#oben">back to top</a></p></section>
 <section><h2 id="update">New version</h2>
+<p>The version you are using is shown at the top next to the logo.</p>
 <p>Shortly after starting, the app asks GitHub whether a newer version is available. If so, a note with the new version number appears below the header:</p>
 <ul>
 <li><strong>Download update</strong> opens the release page in your browser. Download the new version there and install it as you did the first time. Your entries are kept.</li>

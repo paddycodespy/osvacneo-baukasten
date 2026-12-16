@@ -7,7 +7,7 @@
 import type { Shape3D } from 'replicad';
 import type { OsvacParams } from './params';
 import { revolveProfile, L, A, type P2, type Seg } from './geom';
-import { hoseThread, rootRadius } from './thread';
+import { hoseThread, hoseExtra, rootRadius, SKIRT_R } from './thread';
 import { gripKnurl, gripKnurlOverlap, gripFields, gripFieldsOverlap } from './grip';
 import { fmt } from './female';
 
@@ -42,7 +42,8 @@ export function hoseBody(p: OsvacParams, variant: 'plain' | 'housed', opt: HoseO
   const rH = p.hoseDiameterInner / 2;
   const rO = rH + p.generalMaterialWidth;
   const rRootTop = rootRadius(p, -2.276);
-  const rRootBot = rootRadius(p, -26.5);
+  const zE = -26.5 - hoseExtra(p); // bei größerer Steigung länger
+  const rRootBot = rootRadius(p, zE);
   const cone = 5.257 / 3.681; // dr/dz der 55°-Schulter
   const segs: Seg[] = [L(rH + 1.743, 0)];
   let gripTop: number;
@@ -60,17 +61,15 @@ export function hoseBody(p: OsvacParams, variant: 'plain' | 'housed', opt: HoseO
     segs.push(L(rO, z2), L(rO, z2 - 1));
     gripTop = z2 - 1;
   }
-  const gripBot = variant === 'plain' ? -26 : -25.5;
   segs.push(
-    L(rO, -26.5),
-    A(rO - 0.5, -27, rO - 0.5, -26.5),
-    L(rRootBot + 0.5, -27),
-    A(rRootBot, -26.5, rRootBot + 0.5, -26.5),
+    L(rO, zE),
+    A(rO - 0.5, zE - 0.5, rO - 0.5, zE),
+    L(rRootBot + 0.5, zE - 0.5),
+    A(rRootBot, zE, rRootBot + 0.5, zE),
     L(rRootTop, -2.276),
   );
   // Das Gewinde ist ein eigener Körper (siehe hoseThreadBody): Boolesche Operationen mit den
   // Spline-Flächen der Schraubenlinie würden die Berechnung um Minuten verlängern.
-  void gripBot;
   void opt;
   return revolveProfile([rH, 0], segs);
 }
@@ -110,10 +109,10 @@ function hoseGripZone(p: OsvacParams, variant: 'plain' | 'housed', print = false
   const cone = 5.257 / 3.681;
   if (variant === 'plain') {
     const zs = -(rO - rH - 1.743) / cone;
-    return { top: zs - 0.1, bot: -26 };
+    return { top: zs - 0.1, bot: -26 - hoseExtra(p) };
   }
   const z2 = housedFlank(p, print)(rO);
-  return { top: z2 - 1, bot: -25.5 };
+  return { top: z2 - 1, bot: -25.5 - hoseExtra(p) };
 }
 
 /** Textfelder des Schlauchteils (eigener Körper, siehe gripFields). */
@@ -146,9 +145,9 @@ export function hoseThreadBody(p: OsvacParams, runout: boolean, hand: 'left' | '
 export function hoseSkirt(p: OsvacParams): Shape3D {
   const rH = p.hoseDiameterInner / 2;
   const rO = rH + p.generalMaterialWidth;
-  const rIn = rootRadius(p, -26.5); // = rH + 4.944
-  const zc = -26.5;
-  const Rout = 64.875;
+  const zc = -26.5 - hoseExtra(p);
+  const rIn = rootRadius(p, zc); // = rH + 4.944, unabhängig von der Steigung
+  const Rout = SKIRT_R;
   const rc = rO + Rout;
   const Rin = rc - rIn;
   const dz = -19.5; // Länge des Trichters bis zum Außen-Ende

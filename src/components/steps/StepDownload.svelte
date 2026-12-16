@@ -88,6 +88,7 @@
   const probePipe = $derived(app.probes.some((r) => r.t === 'P' || r.t === 'D'));
   const range = (a: number, b: number) => (Math.abs(a - b) < 0.05 ? mm(a, 1) : `${mm(a, 1)}–${mm(b, 1)}`);
 
+  const pitchText = $derived(app.ownPitch ? t(`, Steigung ${fmt(app.hosePitch, 1)} mm`, `, pitch ${fmt(app.hosePitch, 1)} mm`) : '');
   const lead = $derived.by(() => {
     const k = app.kind;
     if (k.freeform) {
@@ -105,13 +106,13 @@
     if (k.bleed) {
       const top = fmt(app.input[app.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner']);
       return t(
-        `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${top}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}, mit Drehring für den Schlauch.`,
-        `Air bleed valve: top ${app.bleed.top === 'female' ? 'coupling F' : 'plug M'}${top}, bottom hose H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' with right-hand thread' : ''}, with swivel ring for the hose.`,
+        `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${top}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}${pitchText}, mit Drehring für den Schlauch.`,
+        `Air bleed valve: top ${app.bleed.top === 'female' ? 'coupling F' : 'plug M'}${top}, bottom hose H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' with right-hand thread' : ''}${pitchText}, with swivel ring for the hose.`,
       );
     }
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
     const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep`) : '';
-    return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}.`;
+    return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${pitchText}.`;
   });
 </script>
 

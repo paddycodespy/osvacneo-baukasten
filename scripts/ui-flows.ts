@@ -851,6 +851,43 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Schlauchgewinde: eigene Steigung', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    const field = pg.getByRole('textbox', { name: 'Steigung des Schlauchgewindes' });
+    expect((await field.inputValue()) === '5', 'Steigung ist nicht 5 mm');
+    await ready(pg);
+    const height = async () => Number((await pg.locator('.dims dd').first().innerText()).replace('mm', '').trim().replace(',', '.'));
+    const h0 = await height();
+    await field.fill('12,8');
+    await field.press('Tab');
+    expect((await pg.getByText('Schlauchteil 16,5 mm länger').count()) === 1, 'Hinweis zur Verlängerung fehlt');
+    await pg.waitForTimeout(600);
+    await ready(pg);
+    expect(Math.abs((await height()) - h0 - 16.5) < 1.1, `Höhe ${h0} → ${await height()}`);
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Steigung 12,8 mm'), 'Download-Text ohne Steigung');
+    expect((await pg.locator('.tips').innerText()).includes('eigene Steigung von 12,8 mm'), 'Hinweis zur Steigung fehlt');
+    await step(pg, 'Größen');
+    await field.fill('3');
+    await field.press('Tab');
+    expect((await field.inputValue()) === '5', 'Steigung nicht auf 5 mm begrenzt');
+    await pg.waitForTimeout(600);
+    await ready(pg);
+    expect((await height()) === h0, 'Höhe nach dem Zurückstellen anders');
+  });
+
+  await test('Schnittansicht: Hinweis und Version', pg, async () => {
+    expect(/^v\d+\.\d+\.\d+/.test(await pg.locator('.app-version').innerText()), 'Version fehlt in der Kopfzeile');
+    const tool = pg.locator('button.tool', { hasText: 'Schnitt' });
+    expect((await pg.locator('.section-note').count()) === 0, 'Hinweis ohne Schnitt sichtbar');
+    await tool.click();
+    expect((await pg.locator('.section-note').innerText()).includes('Schnittansicht'), 'Hinweis zum Schnitt fehlt');
+    await pg.getByRole('button', { name: 'Ganz zeigen' }).click();
+    expect((await tool.getAttribute('aria-pressed')) === 'false' && (await pg.locator('.section-note').count()) === 0, 'Schnitt lässt sich im Hinweis nicht ausschalten');
+  });
+
   await test('Druckhilfe gilt je Verbindung', pg, async () => {
     const tool = pg.locator('button.tool', { hasText: 'Druckhilfe' });
     const on = async () => (await tool.getAttribute('aria-pressed')) === 'true';
