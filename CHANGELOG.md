@@ -2,7 +2,7 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
-## Unveröffentlicht
+## 0.10.0
 
 - **Steigung des Schlauchgewindes einstellbar:** Bei den Schlauchadaptern und beim Nebenluft-Regler gibt es unter *Links-/Rechtsgewinde* das neue Feld *Steigung* (5 bis 16 mm). Standard bleibt 5 mm wie im Original, dort ändert sich nichts. Bei größerer Steigung wird die Gewinderippe breiter und das Schlauchteil länger, damit genug Windungen greifen (bei 12,8 mm: 2,5 Umdrehungen, 16,5 mm länger). Mit echtem Schlauch noch nicht getestet.
 - **Versionsnummer** steht jetzt immer oben neben dem Logo, nicht nur im Schritt Download.
