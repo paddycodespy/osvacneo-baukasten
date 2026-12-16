@@ -2,7 +2,7 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
-## Unveröffentlicht
+## 0.11.0
 
 - **Schlauch ↔ Schlauch:** neue Karte unter *An den Schlauch*. Der Verbinder nimmt zwei Schläuche auf, jede Seite mit eigenem Durchmesser, eigener Steigung und Links-/Rechtsgewinde. Mit dem abschaltbaren *Kabelausgang* (Kabel Ø5 bis 10 mm) läuft das Netzkabel einer Maschine innen im langen Schlauch und kommt am Verbinder schräg heraus; eine Schlauchschelle oder ein Kabelbinder in der Rille hält es fest. Einteilig, ohne Stützen, gedacht für TPU. Idee aus dem Forum, mit echtem Schlauch noch nicht getestet.
 - Druckbett: Derselbe Schlauchadapter mit anderer *Steigung* oder *Links-/Rechtsgewinde* galt als „bereits vorhanden“ und ließ sich nicht hinzufügen. Jetzt ist er ein eigener Eintrag.
