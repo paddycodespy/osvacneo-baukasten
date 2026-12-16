@@ -18,6 +18,11 @@
     {:else if s === 'hose'}
       <path d="M10 {y} h24 l3 24 h-30 z" class="h" />
       {#each [5, 11, 17] as d}<line x1="12" x2="32" y1={y + d} y2={y + d + 3} class="rib" />{/each}
+    {:else if s === 'hose-up'}
+      <!-- Schlauch nach oben offen, daneben der schräge Kabelausgang -->
+      <path d="M29 {y + 23} L38 {y + 4} l4 2 L32 {y + 26} z" class="m" />
+      <path d="M8 {y} h24 l-2 26 h-20 z" class="h" />
+      {#each [5, 11, 17] as d}<line x1="11" x2="29" y1={y + d} y2={y + d + 3} class="rib" />{/each}
     {:else if s === 'gate'}
       <!-- Rohr mit Rahmen und Schieberplatte, die seitlich herausragt -->
       <rect x="13" y="0" width="18" height="54" rx="1.5" class="h" />

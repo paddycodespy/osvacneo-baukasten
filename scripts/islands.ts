@@ -23,6 +23,7 @@ import { DEFAULT_PIPE, type PipeSpec } from '../src/lib/osvac/machine';
 import { DEFAULT_GATE, type GateSpec } from '../src/lib/osvac/gate';
 import { DEFAULT_MAGNET, type MagnetSpec } from '../src/lib/osvac/magnet';
 import { DEFAULT_HOLDER } from '../src/lib/osvac/holder';
+import { DEFAULT_LINK } from '../src/lib/osvac/link';
 
 const root = path.resolve(import.meta.dirname, '..');
 setOC(await opencascade({ locateFile: (f: string) => path.join(root, 'node_modules/replicad-opencascadejs/dist/', f) }));
@@ -92,6 +93,13 @@ const others: [string, string, object, RegExp, object?][] = [
   ['steigung-12.8-M32-H40', 'MH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8 }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 40 }],
   ['steigung-8-F32-H32-W9', 'FH', { swivel: 'print', hosePitch: 8 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 32, generalMaterialWidth: 9 }],
   ['steigung-16-nebenluft-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print', hosePitch: 16 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  // Schlauchverbinder: gleiche und sehr verschiedene Schläuche, mit und ohne Kabelausgang
+  ['verbinder-36-27-kabel', 'HH', {}, /^Verbinder$/, { hoseDiameterInner: 36 }],
+  ['verbinder-27-50-kabel10-W9', 'HH', { link: { ...DEFAULT_LINK, hoseB: 50, cableD: 10 } }, /^Verbinder$/, { hoseDiameterInner: 27, generalMaterialWidth: 9 }],
+  ['verbinder-60-15-kabel5', 'HH', { link: { ...DEFAULT_LINK, hoseB: 15, cableD: 5 } }, /^Verbinder$/, { hoseDiameterInner: 60 }],
+  ['verbinder-15-60-ohne', 'HH', { link: { ...DEFAULT_LINK, hoseB: 60, cable: false } }, /^Verbinder$/, { hoseDiameterInner: 15 }],
+  ['verbinder-36-36-ohne', 'HH', { link: { ...DEFAULT_LINK, hoseB: 36, cable: false } }, /^Verbinder$/, { hoseDiameterInner: 36 }],
+  ['verbinder-40-32-steigung', 'HH', { hoseHand: 'right', hosePitch: 12.8, link: { ...DEFAULT_LINK, hoseB: 32, handB: 'right', pitchB: 8 } }, /^Verbinder$/, { hoseDiameterInner: 40 }],
   ['loesehilfe-F25-M50-W9', 'HELPER', {}, /^Lösehilfe/, { femaleDiameterInner: 25, maleDiameterInner: 50, generalMaterialWidth: 9, maleFemaleGapSize: 0.3 }],
   // Magnetkupplung: alles in 45°, Taschen geschlossen. Überhang zählt nicht (die Decken der Taschen sind Brücken über den
   // Magneten), dafür darf nichts schwebend beginnen

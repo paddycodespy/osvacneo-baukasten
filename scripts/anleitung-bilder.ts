@@ -256,6 +256,16 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'verbinder',
+    run: async (pg) => {
+      await kind(pg, /Schlauch ↔ Schlauch/);
+      await step(pg, 'Größen');
+      await ready(pg);
+      await shotPanel(pg, 'verbinder');
+      await shotApp(pg, 'verbinder-vorschau');
+    },
+  },
+  {
     name: 'stutzen',
     run: async (pg) => {
       await kind(pg, /Kupplung → Stutzen/);

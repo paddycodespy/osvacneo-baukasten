@@ -47,7 +47,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 ![The “Connection” step with all adapter types](anleitung/en/verbindung.webp){klein}
 
 - **osVAC neo to osVAC neo:** [Plug ↔ coupling](#plug-coupling) connects two sizes. *Coupling only* and *Plug only* are just the lock, e.g. for building into your own designs.
-- **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose.
+- **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
 - **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool) and [Docks and holders](#holders).
@@ -103,6 +103,29 @@ What happens next is described under [Download](#download).
 - **Wall thickness:** 9 mm instead of 7 mm makes the coupling sturdier; it then becomes 4 mm thicker on the outside.
 
 > Note: After printing, turn the hose part once against the coupling or housing. The print-optimised swivel ring comes loose with a slight jerk. The ring in the original shape often needs force; if it is really stuck, the [swivel release tool](#release-tool) helps.
+
+## Hose ↔ hose {#connector}
+
+Firmly connects two hoses, also of different sizes. With the **cable outlet**, the power cable of a tool can run inside the hose, as in the hose sets of some sanders: it then no longer dangles beside the hose.
+
+![Hose ↔ hose in the preview](anleitung/en/verbinder-vorschau.webp)
+
+A complete hose set consists of: vacuum, short piece of hose, **connector** (cable goes in), long hose with the cable inside, **connector** (cable comes out), short piece of hose, tool. Both connectors are the same part, just fitted the other way round. If the short hoses differ in size, download a separate file for each end.
+
+![Sizes for the hose connector](anleitung/en/verbinder.webp){klein}
+
+- **With outlet for a power cable:** turn off for a plain hose connector.
+- **Cable Ø:** 5 to 10 mm. The outlet is 0.4 mm wider than the cable. Below it you see how much of the cross-section of the long hose the cable takes up.
+- **Bottom: long hose:** the side in which the cable runs (A).
+- **Top: short hose:** the side next to which the cable comes out (B). Both sides have their own values for diameter, left-hand/right-hand thread and pitch, see [Hose adapters](#hose).
+
+In *Fit* there is only the wall thickness. The connector has no swivel ring and no kink guard.
+
+**Printing:** with the cable outlet, in TPU (e.g. 95A), because the outlet has to give so the clamp can press it onto the cable. At least 4 walls, no supports.
+
+**Assembly:** first pull the cable without its plug through the long hose and the outlet, then screw in both hoses. After that, put a hose clamp or cable tie into the groove on the outlet and tighten it until the cable no longer slips, but is not crushed.
+
+> Caution: The cable carries mains voltage. Only use an undamaged, flexible cable and have the plug fitted by someone qualified to do so.
 
 ## Adapter onto a port {#port}
 
@@ -464,7 +487,7 @@ Under *Fit* you set how tightly the parts sit. Which controls there are depends 
 
 - **Clearance between plug and coupling** – on all osVAC neo connections, default 0.2 mm.
 - **Clearance at the swivel ring** – on [hose adapters](#hose).
-- **Wall thickness** – 7 or 9 mm on the coupling.
+- **Wall thickness** – 7 or 9 mm on the coupling and on the [hose connector](#connector).
 - **Clearance at the bleed ring** – on the [air bleed valve](#air-bleed).
 - **Clearance at the pipe** and **Clearance of the plate** – on the [blast gate](#blast-gate).
 - **Extras: Print aid under the plug** – the plug stands on a small aid while printing that is broken off afterwards (recommended).
@@ -507,7 +530,7 @@ Handy for testing: click **Add current adapter**, change something (e.g. the cle
 
 ## Printing {#printing}
 
-- **Material:** PETG is ideal. It is tough and copes with heat better than PLA.
+- **Material:** PETG is ideal. It is tough and copes with heat better than PLA. Print the [hose connector](#connector) with cable outlet in TPU.
 - **Layer height:** 0.2 mm. For the blast gate this matters because the sealing lips are designed exactly for it.
 - **Don't rotate:** the files already lie the right way round, exactly as in the preview.
 - **Supports:** the printing notes tell you whether supports are needed. If so: turn on “supports on build plate only” in the slicer.

@@ -6,21 +6,28 @@
   import Field from './Field.svelte';
   import { app } from '../lib/app.svelte';
   /** hand: Auswahl Links-/Rechtsgewinde und Steigung zeigen (bei der Magnetplatte steht sie im eigenen Formular) */
-  let { hose, hand = true }: { hose: number; hand?: boolean } = $props();
-  const td = $derived(threadDiameters(hose, hand ? app.hosePitch : THREAD.pitch));
-  const pl = $derived(hand && app.hosePitch !== THREAD.pitch ? pitchLayout(app.hosePitch) : null);
+  /** sideB: obere Seite des Schlauchverbinders (eigene Drehrichtung und Steigung) */
+  let { hose, hand = true, sideB = false }: { hose: number; hand?: boolean; sideB?: boolean } = $props();
+  const dir = $derived(sideB ? app.link.handB : app.hoseHand);
+  const pitch = $derived(sideB ? app.link.pitchB : app.hosePitch);
+  const setDir = (v: 'left' | 'right') => void (sideB ? (app.link.handB = v) : (app.hoseHand = v));
+  const setPitch = (v: number) => void (sideB ? (app.link.pitchB = v) : (app.hosePitch = v));
+  /** Zusatz für die Beschriftungen, wenn es zwei Gewinde gibt */
+  const of = $derived(app.kind.link ? (sideB ? t(' (oben)', ' (top)') : t(' (unten)', ' (bottom)')) : '');
+  const td = $derived(threadDiameters(hose, hand ? pitch : THREAD.pitch));
+  const pl = $derived(hand && pitch !== THREAD.pitch ? pitchLayout(pitch) : null);
   const mm1 = (v: number) => v.toLocaleString(getLang() === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 </script>
 
 {#if hand}
-<div class="seg wide thread-hand" role="radiogroup" aria-label={t('Drehrichtung des Schlauchgewindes', 'Hand of the hose thread')}>
-  <button type="button" role="radio" aria-checked={app.hoseHand === 'left'} class:sel={app.hoseHand === 'left'} onclick={() => (app.hoseHand = 'left')}>{t('Linksgewinde', 'Left-hand thread')}</button>
-  <button type="button" role="radio" aria-checked={app.hoseHand === 'right'} class:sel={app.hoseHand === 'right'} onclick={() => (app.hoseHand = 'right')}>{t('Rechtsgewinde', 'Right-hand thread')}</button>
+<div class="seg wide thread-hand" role="radiogroup" aria-label={t('Drehrichtung des Schlauchgewindes', 'Hand of the hose thread') + of}>
+  <button type="button" role="radio" aria-checked={dir === 'left'} class:sel={dir === 'left'} onclick={() => setDir('left')}>{t('Linksgewinde', 'Left-hand thread')}</button>
+  <button type="button" role="radio" aria-checked={dir === 'right'} class:sel={dir === 'right'} onclick={() => setDir('right')}>{t('Rechtsgewinde', 'Right-hand thread')}</button>
 </div>
-<p class="hint">{app.hoseHand === 'left' ? t('Standard, wie im Original.', 'Default, as in the original.') : t('Für Schläuche, deren Spirale rechtsherum gewickelt ist.', 'For hoses whose spiral is wound clockwise.')} {t('Den Schlauch senkrecht halten und von außen auf die Spirale schauen: Steigt sie nach links an, ist es ein Linksgewinde, nach rechts ein Rechtsgewinde.', 'Hold the hose upright and look at the spiral from outside: if it rises to the left, it is a left-hand thread; to the right, a right-hand thread.')}</p>
+<p class="hint">{dir === 'left' ? t('Standard, wie im Original.', 'Default, as in the original.') : t('Für Schläuche, deren Spirale rechtsherum gewickelt ist.', 'For hoses whose spiral is wound clockwise.')} {t('Den Schlauch senkrecht halten und von außen auf die Spirale schauen: Steigt sie nach links an, ist es ein Linksgewinde, nach rechts ein Rechtsgewinde.', 'Hold the hose upright and look at the spiral from outside: if it rises to the left, it is a left-hand thread; to the right, a right-hand thread.')}</p>
 <div class="thread-pitch">
   <Field label={t('Steigung', 'Pitch')} help={app.helpTexts.hosePitch}>
-    <NumberField bind:value={app.hosePitch} min={PITCH_LIMITS[0]} max={PITCH_LIMITS[1]} step={0.1} label={t('Steigung des Schlauchgewindes', 'Pitch of the hose thread')} />
+    <NumberField value={pitch} oncommit={setPitch} min={PITCH_LIMITS[0]} max={PITCH_LIMITS[1]} step={0.1} label={t('Steigung des Schlauchgewindes', 'Pitch of the hose thread') + of} />
   </Field>
 </div>
 <p class="hint">{pl

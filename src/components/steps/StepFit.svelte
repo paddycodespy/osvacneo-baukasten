@@ -80,6 +80,7 @@
 </fieldset>
 {/if}
 {:else}
+{#if !app.kind.link}
 <fieldset class="opt">
   <legend class="field-label"><HelpToggle id="gap" text={t('Spiel zwischen Stecker und Kupplung', 'Clearance between plug and coupling')} /></legend>
   <div class="slider">
@@ -89,6 +90,7 @@
   <HelpText id="gap" />
   <p class="hint" id="gap-hint">{t('Sitzt der Stecker zu stramm: größer. Wackelt er: kleiner. Standard: 0,2 mm.', 'If the plug is too tight: larger. If it wobbles: smaller. Default: 0.2 mm.')}</p>
 </fieldset>
+{/if}
 
 {#if app.hasSwivel}
   <fieldset class="opt">
@@ -122,7 +124,7 @@
       <button role="radio" aria-checked={app.input.generalMaterialWidth === v} class:sel={app.input.generalMaterialWidth === v} onclick={() => (app.input.generalMaterialWidth = v)}>{v} mm</button>
     {/each}
   </div>
-  <p class="hint">{t(`${app.kind.helper ? 'Bei der Lösehilfe ändert das nur die Größe des Blocks (9 mm: 4 mm breiter, wie die Kupplung).' : '9 mm macht die Kupplung stabiler. Sie wird dann außen 4 mm dicker.'}`, `${app.kind.helper ? 'For the release tool this only changes the size of the block (9 mm: 4 mm wider, like the coupling).' : '9 mm makes the coupling sturdier. It then becomes 4 mm thicker outside.'}`)}</p>
+  <p class="hint">{app.kind.link ? t('9 mm macht die Wand am Gewinde dicker und den Verbinder steifer. Außen wird er 4 mm dicker.', '9 mm makes the wall at the thread thicker and the connector stiffer. It becomes 4 mm thicker outside.') : t(`${app.kind.helper ? 'Bei der Lösehilfe ändert das nur die Größe des Blocks (9 mm: 4 mm breiter, wie die Kupplung).' : '9 mm macht die Kupplung stabiler. Sie wird dann außen 4 mm dicker.'}`, `${app.kind.helper ? 'For the release tool this only changes the size of the block (9 mm: 4 mm wider, like the coupling).' : '9 mm makes the coupling sturdier. It then becomes 4 mm thicker outside.'}`)}</p>
 </fieldset>
 
 {#if app.hasBleed}

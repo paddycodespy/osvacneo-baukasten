@@ -11,6 +11,7 @@ import { DEFAULT_GATE, gateName } from './gate';
 import { DEFAULT_MAGNET, magnetName } from './magnet';
 import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
+import { DEFAULT_LINK } from './link';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -47,6 +48,8 @@ export interface AdapterKind {
   magnetOsvac?: boolean;
   /** Docks und Halter für die Wand (eigenes Formular in „Halter“) */
   holder?: boolean;
+  /** Schlauch ↔ Schlauch: zwei Schlauchseiten, wahlweise Kabelausgang (eigenes Formular) */
+  link?: boolean;
   fileName: (p: OsvacParams, o?: asm.BuildOptions) => string;
 }
 
@@ -61,7 +64,7 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -138,6 +141,23 @@ export const KINDS: AdapterKind[] = [
     build: asm.buildMxxHyy,
     parts: asm.partsMxxHyy,
     fileName: (p) => `osVAC neo M${n(p.maleDiameterInner)}H${n(p.hoseDiameterInner)}`,
+  },
+  {
+    id: 'HH',
+    group: 'hose',
+    code: 'HxxHyy',
+    get title() { return t('Schlauch ↔ Schlauch', 'Hose ↔ hose'); },
+    get description() { return t('Verbindet zwei Schläuche, auch verschieden dicke. Auf Wunsch mit Ausgang für ein Netzkabel, das innen im Schlauch läuft.', 'Connects two hoses, also of different sizes. Optionally with an outlet for a power cable that runs inside the hose.'); },
+    ends: { top: 'hose-up', bottom: 'hose' },
+    diameters: ['hoseDiameterInner'],
+    link: true,
+    available: true,
+    build: asm.buildLink,
+    parts: asm.partsLink,
+    fileName: (p, o) => {
+      const s = { ...DEFAULT_LINK, ...o?.link };
+      return `osVAC neo H${n(p.hoseDiameterInner)}H${n(s.hoseB)}${s.cable ? ` ${t('Kabel', 'Cable')} ${n(s.cableD)}` : ''}`;
+    },
   },
   {
     id: 'MACHINE_F',

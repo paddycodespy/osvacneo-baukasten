@@ -48,7 +48,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 ![Schritt „Verbindung“ mit allen Adapterarten](anleitung/verbindung.webp){klein}
 
 - **osVAC neo untereinander:** [Stecker ↔ Kupplung](#stecker-kupplung) verbindet zwei Größen. *Kupplung einzeln* und *Stecker einzeln* sind nur der Verschluss, z. B. zum Einbau in eigene Konstruktionen.
-- **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch.
+- **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
 - **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Docks und Halter](#halter).
@@ -104,6 +104,29 @@ Wie es danach weitergeht, steht unter [Download](#download).
 - **Materialstärke:** 9 mm statt 7 mm macht die Kupplung stabiler, sie wird dann außen 4 mm dicker.
 
 > Hinweis: Nach dem Druck den Schlauchteil einmal gegen die Kupplung bzw. das Gehäuse drehen. Der druckoptimierte Drehring löst sich mit einem leichten Ruck. Der Ring in der Form des Originals braucht oft Kraft; sitzt er richtig fest, hilft die [Drehring-Lösehilfe](#loesehilfe).
+
+## Schlauch ↔ Schlauch {#verbinder}
+
+Verbindet zwei Schläuche fest miteinander, auch verschieden dicke. Mit **Kabelausgang** lässt sich das Netzkabel einer Maschine innen im Schlauch führen, so wie bei den Schlauchpaketen mancher Schleifmaschinen: Es hängt dann nicht mehr lose neben dem Schlauch.
+
+![Schlauch ↔ Schlauch in der Vorschau](anleitung/verbinder-vorschau.webp)
+
+Ein ganzes Schlauchpaket besteht aus: Sauger, kurzes Stück Schlauch, **Verbinder** (Kabel hinein), langer Schlauch mit dem Kabel innen, **Verbinder** (Kabel heraus), kurzes Stück Schlauch, Maschine. Beide Verbinder sind das gleiche Teil, nur umgekehrt montiert. Sind die kurzen Schläuche verschieden dick, lade für jedes Ende eine eigene Datei herunter.
+
+![Größen beim Schlauchverbinder](anleitung/verbinder.webp){klein}
+
+- **Mit Ausgang für ein Netzkabel:** abschalten für einen einfachen Schlauchverbinder.
+- **Kabel-Ø:** 5 bis 10 mm. Der Ausgang ist 0,4 mm weiter als das Kabel. Darunter steht, wie viel vom Querschnitt des langen Schlauchs das Kabel belegt.
+- **Unten: langer Schlauch:** die Seite, in der das Kabel läuft (A).
+- **Oben: kurzer Schlauch:** die Seite, neben der das Kabel herauskommt (B). Beide Seiten haben eigene Werte für Durchmesser, Links-/Rechtsgewinde und Steigung, siehe [Schlauchadapter](#schlauch).
+
+In *Passung* gibt es nur die Materialstärke. Drehring und Knickschutz hat der Verbinder nicht.
+
+**Drucken:** mit Kabelausgang aus TPU (z. B. 95A), denn der Ausgang muss nachgeben, damit die Schelle ihn ans Kabel drücken kann. Mindestens 4 Wände, keine Stützen.
+
+**Zusammenbauen:** Erst das Kabel ohne Stecker durch den langen Schlauch und den Ausgang ziehen, dann beide Schläuche eindrehen. Danach eine Schlauchschelle oder einen Kabelbinder in die Rille am Ausgang legen und festziehen, bis das Kabel nicht mehr rutscht, aber nicht gequetscht wird.
+
+> Achtung: Am Kabel liegt Netzspannung. Nur ein unbeschädigtes, biegsames Kabel verwenden und den Stecker von jemandem anschließen lassen, der sich damit auskennt.
 
 ## Adapter auf einen Stutzen {#stutzen}
 
@@ -465,7 +488,7 @@ In *Passung* stellst du ein, wie stramm die Teile sitzen. Welche Regler es gibt,
 
 - **Spiel zwischen Stecker und Kupplung** – bei allen Anschlüssen von osVAC neo, Standard 0,2 mm.
 - **Spiel am Drehring** – bei [Schlauchadaptern](#schlauch).
-- **Materialstärke** – 7 oder 9 mm bei der Kupplung.
+- **Materialstärke** – 7 oder 9 mm bei der Kupplung und beim [Schlauchverbinder](#verbinder).
 - **Spiel am Nebenluft-Ring** – beim [Nebenluft-Regler](#nebenluft).
 - **Spiel am Rohr** und **Spiel der Platte** – beim [Schieber](#schieber).
 - **Extras: Druckhilfe unter dem Stecker** – der Stecker steht beim Drucken auf einer kleinen Hilfe, die danach abgebrochen wird (empfohlen).
@@ -508,7 +531,7 @@ Praktisch zum Testen: Klicke auf **Aktuellen Adapter hinzufügen**, ändere etwa
 
 ## Drucken {#drucken}
 
-- **Material:** PETG ist ideal. Es ist zäh und hält Wärme besser aus als PLA.
+- **Material:** PETG ist ideal. Es ist zäh und hält Wärme besser aus als PLA. Den [Schlauchverbinder](#verbinder) mit Kabelausgang druckst du aus TPU.
 - **Schichthöhe:** 0,2 mm. Beim Schieber ist das wichtig, weil die Dichtlippen genau darauf ausgelegt sind.
 - **Nicht drehen:** Die Dateien liegen schon richtig herum, genau wie in der Vorschau.
 - **Stützen:** Die Druckhinweise sagen dir, ob Stützen nötig sind. Wenn ja: im Slicer „Stützen nur auf dem Druckbett“ einschalten.

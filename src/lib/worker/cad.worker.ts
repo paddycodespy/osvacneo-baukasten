@@ -232,6 +232,7 @@ async function getPart(r: PartRef) {
   }
   // Gewinde: die 0,5-mm-Überlappung mit der Wand nicht als Filament zählen
   if (q.name === 'Gewinde') volume *= threadNetVolumeFactor(withPitch(deriveParams(r.input), r.options.hosePitch));
+  if (q.volumeFactor) volume *= q.volumeFactor;
   if (q.volumeOffset) volume -= q.volumeOffset;
   const area = measureArea(shape) - (q.areaOffset ?? 0);
   const entry: Entry = { shape, volume, area, zMin: shape.boundingBox.bounds[0][2], notes: [...partNotes], lang: getLang() };

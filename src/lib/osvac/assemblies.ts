@@ -11,7 +11,8 @@ import { maleTube, maleSupport, flippedMale } from './male';
 import { sealGroove, sealRing, SEAL_RING, type SealGroove } from './seal';
 import { sealRingSolid } from './sealring';
 import { revolveProfile, L, L as L_ } from './geom';
-import { withPitch } from './thread';
+import { withPitch, threadNetVolumeFactor } from './thread';
+import { DEFAULT_LINK, linkBody, linkLayout, linkParamsB, type LinkSpec } from './link';
 import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
 import { pipeCone, pipeTransition, pipeRibs, DEFAULT_PIPE, type PipeSpec } from './machine';
 import { deriveParams, type OsvacInput } from './params';
@@ -48,6 +49,8 @@ export interface Part {
   volumeOffset?: number;
   /** von der gemessenen Oberfläche abzuziehen (Flächen, die im Inneren eines anderen Körpers liegen) */
   areaOffset?: number;
+  /** gemessenes Volumen mal diesem Faktor (Gewinderippe, die in die Wand ragt; „Gewinde“ rechnet der Worker selbst) */
+  volumeFactor?: number;
   /** eigenes Objekt im 3MF (z. B. die Schieberplatte, die getrennt gedruckt und eingesetzt wird) */
   object?: string;
   /** Schnitt in der Vorschau durch diesen Punkt mit dieser Normalen (sonst durch den Ursprung, Normale y): für Teile, die
@@ -104,6 +107,8 @@ export interface BuildOptions {
   probe?: ProbeSpec;
   /** Docks und Halter */
   holder?: HolderSpec;
+  /** Schlauchverbinder: Seite B und Kabelausgang (Seite A: hoseDiameterInner, hoseHand, hosePitch) */
+  link?: LinkSpec;
 }
 
 /** Lippendichtungen: Vorspannung der Lippe und je Kupplung Größe (und ob sie in der Kappe eines Steckers steckt) */
@@ -144,6 +149,7 @@ interface PartExtra {
   cut?: SectionCut;
   object?: string;
   volumeOffset?: number;
+  volumeFactor?: number;
   areaOffset?: number;
   /** Geometrie-Module, aus denen make baut (siehe Part.origin); nur für teure Teile, die man oft wieder braucht */
   src?: string[];
@@ -341,6 +347,28 @@ export function partsMxxHyy(p0: OsvacParams, o: BuildOptions = {}): Part[] {
     ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p, true), ...dP(p), z: zH, variant: 'housed', ...sw }, () => hoseKnurl(p, 'housed', pr).translate([0, 0, zH]), hoseKnurlOverlap(p, 'housed', pr), SRC_H),
     part('Textfeld Schlauchteil', 5, { ...dHK(p, true), ...dP(p), text: o.text, z: zH, variant: 'housed', ...sw }, () => hoseFields(p, 'housed', { ...o, print: pr }).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'housed', pr), src: SRC_H }),
     part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'plain', ...dHand(o) }, () => hoseThreadBody(p, false, hd).translate([0, 0, zH]), { src: SRC_H }),
+  ];
+}
+
+/**
+ * HxxHyy: zwei Schläuche fest verbunden, wahlweise mit Kabelausgang (link.ts). Seite A (langer Schlauch) unten, Seite B
+ * umgedreht oben. Kein Drehring, kein Knickschutz.
+ */
+export function partsLink(p0: OsvacParams, o: BuildOptions = {}): Part[] {
+  const s = { ...DEFAULT_LINK, ...o.link };
+  const pA = withPitch(p0, o.hosePitch), pB = linkParamsB(p0, s);
+  const { zA, zB } = linkLayout(pA, pB, s);
+  const hA = hand(o), hB = s.handB;
+  const kA = { ...dHK(pA), ...dP(pA), z: zA }, kB = { ...dHK(pB), ...dP(pB), z: zB, cup: true };
+  const cup = hoseCupGrip(pB);
+  return [
+    part('Verbinder', 1.5, { kind: 'link', a: { ...dHK(pA), ...dP(pA) }, b: { ...dHK(pB), ...dP(pB) }, cable: s.cable ? s.cableD : 0 }, () => linkBody(pA, pB, s)),
+    ...knurlPart('Rändelung A', o, kA, () => hoseKnurl(pA, 'plain').translate([0, 0, zA]), hoseKnurlOverlap(pA, 'plain'), SRC_H),
+    ...knurlPart('Rändelung B', o, kB, () => cup.knurl().translate([0, 0, zB]), cup.knurlOverlap),
+    part('Textfeld A', 7, { ...kA, text: o.text }, () => hoseFields(pA, 'plain', o).translate([0, 0, zA]), { volumeOffset: hoseFieldsOverlap(pA, 'plain'), src: SRC_H }),
+    part('Textfeld B', 7, { ...kB, text: o.text }, () => cup.fields({ text: o.text }).translate([0, 0, zB]), { volumeOffset: cup.fieldsOverlap }),
+    part('Gewinde A', 8, { ...kA, hand: hA }, () => hoseThreadBody(pA, false, hA).translate([0, 0, zA]), { volumeFactor: threadNetVolumeFactor(pA), src: SRC_H }),
+    part('Gewinde B', 8, { ...kB, hand: hB }, () => hoseThreadBody(pB, false, hB).rotate(180, [0, 0, 0], [1, 0, 0]).translate([0, 0, zB]), { volumeFactor: threadNetVolumeFactor(pB), src: SRC_H }),
   ];
 }
 
@@ -789,6 +817,7 @@ export const buildMachineM = (p: OsvacParams, o: BuildOptions = {}) => buildAll(
 export const buildHose = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsHose(p, o));
 export const buildFxxHyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFxxHyy(p, o));
 export const buildMxxHyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMxxHyy(p, o));
+export const buildLink = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsLink(p, o));
 export const buildFree = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFree(p, o));
 export const buildGate = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsGate(p, o));
 export const buildHelper = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsHelper(p, o));

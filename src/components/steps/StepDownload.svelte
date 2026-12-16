@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { THREAD } from '../../lib/osvac/thread';
   import { t } from '../../lib/i18n';
   import { isDesktop } from '../../lib/desktop';
   import { saveTarget, canPickWeb } from '../../lib/save.svelte';
@@ -109,6 +110,12 @@
         `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${top}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}${pitchText}, mit Drehring für den Schlauch.`,
         `Air bleed valve: top ${app.bleed.top === 'female' ? 'coupling F' : 'plug M'}${top}, bottom hose H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' with right-hand thread' : ''}${pitchText}, with swivel ring for the hose.`,
       );
+    }
+    if (k.link) {
+      const side = (d: number, hd: string, p: number) => `H${fmt(d)}${hd === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${p !== THREAD.pitch ? t(`, Steigung ${fmt(p, 1)} mm`, `, pitch ${fmt(p, 1)} mm`) : ''}`;
+      const a = side(app.input.hoseDiameterInner, app.hoseHand, app.hosePitch), b = side(app.link.hoseB, app.link.handB, app.link.pitchB);
+      const c = app.link.cable ? t(`mit Ausgang für ein Kabel Ø${fmt(app.link.cableD)} mm`, `with outlet for a cable Ø${fmt(app.link.cableD)} mm`) : t('ohne Kabelausgang', 'without cable outlet');
+      return t(`Schlauchverbinder: unten (A) ${a}; oben (B) ${b}; ${c}.`, `Hose connector: bottom (A) ${a}; top (B) ${b}; ${c}.`);
     }
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
     const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep`) : '';

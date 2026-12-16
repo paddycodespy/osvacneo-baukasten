@@ -3,7 +3,7 @@
  * Die Schritt-Komponenten lesen und ändern diesen Zustand direkt; App.svelte kümmert sich um Vorschau und Berechnung.
  * Der Stand wird im Browser gespeichert und beim nächsten Start wiederhergestellt.
  */
-import { PITCH_LIMITS, THREAD } from './osvac/thread';
+import { PITCH_LIMITS, THREAD, withPitch } from './osvac/thread';
 import { t, getLang } from './i18n';
 import { exportFile, exportPlate, makeBuild, measureObjects, type PlateItem } from './cad';
 import { saveTarget } from './save.svelte';
@@ -22,6 +22,7 @@ import { TEMPLATES, planFree, freeSummary, withFreshIds, specKey, flangeExtent, 
 import { clipperReady, clipperLoaded } from './osvac/contour';
 import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, type HelperSpec } from './osvac/assemblies';
 import { BLEED } from './osvac/bleed';
+import { DEFAULT_LINK, LINK_LIMITS, linkLayout, linkParamsB, type LinkSpec } from './osvac/link';
 import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout, nozzleToFree, type NozzleSpec } from './osvac/nozzle';
 import { DEFAULT_MAGNET, MAGNET_LIMITS, MAGNET_SIZES, MAG, PORT_D, magnetLayout, magnetName, type MagnetSpec, type MagnetSize, type MagnetPort, type MagnetHose } from './osvac/magnet';
 import { DEFAULT_GATE, GATE_GAP, snapPlateGap, MOUNT_LABELS, ORIENT_LABELS, FLAP_D_MIN, WALL_MORE, gateLayout, gateName, type GateSpec, type GateMount, type GateOrient } from './osvac/gate';
@@ -126,6 +127,22 @@ class AppState {
   hoseHand = $state<'left' | 'right'>('left');
   /** Steigung des Schlauchgewindes (FxxHyy, MxxHyy, Nebenluft-Regler) in mm: Standard 5 wie im Original */
   hosePitch = $state(THREAD.pitch);
+  /** Schlauchverbinder: oberer Schlauch und Kabelausgang (unterer Schlauch: input.hoseDiameterInner, hoseHand, hosePitch) */
+  link = $state<LinkSpec>({ ...DEFAULT_LINK });
+  linkSize = $derived.by(() => {
+    const s = $state.snapshot(this.link);
+    return linkLayout(withPitch(this.params, this.hosePitch), linkParamsB(this.params, s), s);
+  });
+  linkIsDefault = $derived(
+    (Object.keys(DEFAULT_LINK) as (keyof LinkSpec)[]).every((k) => this.link[k] === DEFAULT_LINK[k]) &&
+      this.input.hoseDiameterInner === START_INPUT.hoseDiameterInner && this.hoseHand === 'left' && this.hosePitch === THREAD.pitch,
+  );
+  resetLink() {
+    this.link = { ...DEFAULT_LINK };
+    this.input.hoseDiameterInner = START_INPUT.hoseDiameterInner;
+    this.hoseHand = 'left';
+    this.hosePitch = THREAD.pitch;
+  }
   /** Aufbau, der gerade gilt: bei der Saugdüse der erzeugte (nur lesen), sonst der Freiform-Aufbau */
   get free(): FreeSpec {
     return this.kind.nozzle ? this.nozzleFree : this.freeState;
@@ -360,11 +377,13 @@ class AppState {
   blocked = $derived(this.status === 'error' || this.freeIssues.some((x) => x.level === 'error') || this.nozzleIssues.some((x) => x.level === 'error') || !!this.layoutError || (this.kind.magnet && !!this.magnetIssue));
   /** Druckhilfe gibt es nur, wenn der Stecker mit der Spitze nach unten gedruckt wird */
   hasSupport = $derived(this.kind.id === 'M' || this.kind.id === 'MF' || (!!this.kind.freeform && freeMaleOnBed(this.free)));
+  /** Schlauchgewinde mit Links/Rechts und Steigung (Schlauchadapter, Nebenluft-Regler, Schlauchverbinder) */
+  hasHoseThread = $derived(this.kind.id === 'FH' || this.kind.id === 'MH' || this.kind.id === 'BLEED' || !!this.kind.link);
   hasSwivel = $derived(this.kind.id === 'FH' || this.kind.id === 'MH' || this.kind.id === 'BLEED');
   /** Beim Drehring an der Kupplung (FxxHyy) begrenzt die Geometrie des Originals das Spaltmaß (7 mm: 0,5, 9 mm: 0,35) */
   /** druckoptimierter Drehring gewählt (und wählbar) */
   /** Schlauchgewinde mit eigener Steigung (nicht 5 mm wie im Original) */
-  ownPitch = $derived(this.hasSwivel && this.hosePitch !== THREAD.pitch);
+  ownPitch = $derived(this.hasHoseThread && this.hosePitch !== THREAD.pitch);
   swivelPrint = $derived(this.hasSwivel && this.swivelStyle === 'print');
   swivelMax = $derived(this.swivelPrint ? SWIVEL_PRINT.gapMax : slipRingGapMax(this.input.generalMaterialWidth, this.kind.id === 'MH'));
   /** Standard am Drehring; bei 9 mm Materialstärke an der Kupplung höchstens das zulässige Maß (0,35) */
@@ -391,9 +410,9 @@ class AppState {
     { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
-    ...(this.hasSwivel && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
+    ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
   });
   /** Schieber einzeln: abgeleitete Maße (kleinster Wandabstand, Lochabstand, …) */
@@ -422,6 +441,15 @@ class AppState {
       if (this.magnetPlate && this.magnet.coupling && !this.kind.magnetOsvac && i.slipRingGapSize !== START_INPUT.slipRingGapSize) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
+    if (this.kind.link) {
+      // zwei Gewinde: unten (A) und oben (B) getrennt nennen
+      for (const [side, hd, p] of [['A', this.hoseHand, this.hosePitch], ['B', this.link.handB, this.link.pitchB]] as const) {
+        const x = [hd === 'right' ? t('rechts', 'right-hand') : '', p !== THREAD.pitch ? `${t('Steigung', 'pitch')} ${fmt(p, 1)}` : ''].filter(Boolean);
+        if (x.length) extra.push(`${side} ${x.join(' ')}`);
+      }
+      if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`${t('Wand', 'Wall')} ${fmt(i.generalMaterialWidth)} mm`);
+      return [this.baseName, ...extra].join(' ');
+    }
     if (i.maleFemaleGapSize !== START_INPUT.maleFemaleGapSize) extra.push(`${t('Spiel', 'Clearance')} ${fmt(i.maleFemaleGapSize, 2)}`);
     if (this.hasSwivel && this.hoseHand === 'right') extra.push(t('Rechtsgewinde', 'Right-hand thread'));
     if (this.ownPitch) extra.push(`${t('Steigung', 'Pitch')} ${fmt(this.hosePitch, 1)}`);
@@ -441,6 +469,7 @@ class AppState {
     if (k.gate) return gateName(this.gate).code;
     if (k.magnet) return magnetName(this.magnet, !!k.magnetOsvac).code;
     // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
+    if (k.link) return `H${fmt(this.input.hoseDiameterInner)}H${fmt(this.link.hoseB)}`;
     if (k.bleed) return this.baseName.replace(/^osVAC neo (Kit )?(Nebenluft|Air bleed) /, '');
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
@@ -516,6 +545,8 @@ class AppState {
   /** Größen außerhalb des Bereichs oder ohne Standardmaß */
   sizeWarnings = $derived(
     this.sizeKeys.flatMap((k) => {
+      // Schlauchverbinder: beide Enden sind Schläuche, Standardmaße von osVAC neo spielen keine Rolle
+      if (this.kind.link) return [];
       const v = this.input[k];
       if (!(v >= 15 && v <= 60)) return [t(`${LABELS[k].name}: ${fmt(v)} mm liegt außerhalb von 15 bis 60 mm.`, `${LABELS[k].name}: ${fmt(v)} mm is outside 15 to 60 mm.`)];
       if (!LABELS[k].presets.includes(v)) return [t(`${LABELS[k].name}: ${fmt(v)} mm ist kein Standardmaß von osVAC neo. Passt nur zu Teilen derselben Größe.`, `${LABELS[k].name}: ${fmt(v)} mm is not a standard osVAC neo size. Only fits parts of the same size.`)];
@@ -933,6 +964,25 @@ class AppState {
         : t('Teile mit Kupplung aufstecken und drehen, dann hängen sie fest. Der Stecker ist hinten geschlossen.', 'Push parts with a coupling on and turn them; they then hang securely. The plug is closed at the back.'),
     ];
   });
+  /** Druck- und Montagehinweise zum Schlauchverbinder */
+  linkTips = $derived.by(() => {
+    const own = this.hosePitch !== THREAD.pitch || this.link.pitchB !== THREAD.pitch;
+    const tips = [
+      this.link.cable
+        ? t('Aus TPU drucken (z. B. 95A): Der Kabelausgang muss nachgeben, damit die Schelle ihn ans Kabel drücken kann. Mindestens 4 Wände.', 'Print in TPU (e.g. 95A): the cable outlet has to give so the clamp can press it onto the cable. At least 4 walls.')
+        : t('TPU (z. B. 95A) macht den Verbinder biegsam und unempfindlich gegen Stöße; PETG geht auch und ist steif. Mindestens 4 Wände.', 'TPU (e.g. 95A) makes the connector flexible and resistant to knocks; PETG works too and is stiff. At least 4 walls.'),
+      t('Die Materialangabe oben ist für PETG gerechnet. TPU ist etwas leichter (rund 5 %), mehr Wände brauchen dafür mehr.', 'The material figure above is calculated for PETG. TPU is slightly lighter (about 5 %), but more walls need more.'),
+    ];
+    if (this.link.cable)
+      tips.push(
+        t('Zusammenbau: erst das Kabel ohne Stecker durch den langen Schlauch und den Ausgang ziehen, dann beide Schläuche eindrehen. Danach Schlauchschelle oder Kabelbinder in die Rille am Ausgang legen und festziehen, bis das Kabel nicht mehr rutscht, aber nicht gequetscht wird.', 'Assembly: first pull the cable without its plug through the long hose and the outlet, then screw in both hoses. After that, put a hose clamp or cable tie into the groove on the outlet and tighten it until the cable no longer slips, but is not crushed.'),
+        t('Am Kabel liegt Netzspannung: Nur ein unbeschädigtes, biegsames Kabel verwenden und den Stecker von jemandem anschließen lassen, der sich damit auskennt.', 'The cable carries mains voltage: only use an undamaged, flexible cable and have the plug fitted by someone qualified to do so.'),
+        t('Für ein ganzes Schlauchpaket braucht es zwei Stück: eins nahe an der Maschine, eins nahe am Sauger. Seite A (unten) gehört immer an den langen Schlauch mit dem Kabel. Sind die kurzen Schläuche verschieden dick, für jedes Ende eine eigene Datei herunterladen.', 'A complete hose set needs two of these: one near the tool, one near the vacuum. Side A (bottom) always goes on the long hose with the cable. If the short hoses differ in size, download a separate file for each end.'),
+      );
+    if (own)
+      tips.push(t('Mindestens ein Schlauchgewinde hat eine eigene Steigung. Vor dem Benutzen prüfen, ob sich der Schlauch leicht eindrehen lässt und fest sitzt. Ist er zu locker, beim nächsten Mal den Durchmesser dieser Seite 1 mm kleiner einstellen, geht er zu schwer hinein, 1 mm größer.', 'At least one hose thread has its own pitch. Before use, check that the hose screws in easily and sits firmly. If it is too loose, set the diameter of that side 1 mm smaller next time; if it is too tight, 1 mm larger.'));
+    return tips;
+  });
   printTips = $derived.by(() => {
     const tips: string[] = [t('Die Dateien liegen schon richtig herum, genau wie in der Vorschau. Im Slicer nicht drehen.', 'The files are already oriented correctly, exactly as in the preview. Don\'t rotate them in the slicer.')];
     if (this.hasSupport)
@@ -957,7 +1007,8 @@ class AppState {
             ),
       );
     }
-    if (this.ownPitch)
+    if (this.kind.link) tips.push(...this.linkTips);
+    else if (this.ownPitch)
       tips.push(
         t(
           `Das Schlauchgewinde hat eine eigene Steigung von ${fmt(this.hosePitch, 1)} mm. Vor dem Benutzen prüfen, ob sich der Schlauch leicht eindrehen lässt und fest sitzt. Ist er zu locker, beim nächsten Mal „Schlauch (H)“ 1 mm kleiner einstellen, geht er zu schwer hinein, 1 mm größer.`,
@@ -1051,6 +1102,8 @@ class AppState {
         (!this.magnetPlate || !this.magnet.coupling || (this.kind.magnetOsvac ? this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize : this.input.slipRingGapSize === START_INPUT.slipRingGapSize))
       : this.kind.gate
       ? this.gate.pipeGap === DEFAULT_GATE.pipeGap && (this.gateFlap || this.gate.plateGap === DEFAULT_GATE.plateGap)
+      : this.kind.link
+      ? this.input.generalMaterialWidth === START_INPUT.generalMaterialWidth
       : this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize &&
       (!this.hasSwivel || (this.input.slipRingGapSize === this.swivelDefault && this.swivelStyle === SWIVEL_DEFAULT)) &&
       this.input.generalMaterialWidth === START_INPUT.generalMaterialWidth &&
@@ -1071,6 +1124,10 @@ class AppState {
     if (this.kind.gate) {
       this.gate.pipeGap = DEFAULT_GATE.pipeGap;
       this.gate.plateGap = DEFAULT_GATE.plateGap;
+      return;
+    }
+    if (this.kind.link) {
+      this.input.generalMaterialWidth = START_INPUT.generalMaterialWidth;
       return;
     }
     this.input.maleFemaleGapSize = START_INPUT.maleFemaleGapSize;
@@ -1110,7 +1167,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasSwivel ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1136,8 +1193,9 @@ class AppState {
     for (const f of this.files) URL.revokeObjectURL(f.url);
     this.files = [];
   }
+  /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1246,6 +1304,7 @@ class AppState {
       helper: this.helper,
       magnet: this.magnet,
       holder: this.holder,
+      link: this.link,
     }),
   );
   /** Stand beim ersten Start (zum Vergleich für „Neu anfangen“; ohne Schritt, Freiform ohne IDs) */
@@ -1276,6 +1335,7 @@ class AppState {
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
     this.holder = { ...DEFAULT_HOLDER };
+    this.link = { ...DEFAULT_LINK };
     this.magnet = freshMagnet();
     this.freeOpen = null;
     this.helpOpen = {};
@@ -1383,6 +1443,13 @@ class AppState {
       if (s.swivelStyle === 'print' || s.swivelStyle === 'original') this.swivelStyle = s.swivelStyle;
       if (s.hoseHand === 'left' || s.hoseHand === 'right') this.hoseHand = s.hoseHand;
       if (num(s.hosePitch)) this.hosePitch = Math.min(PITCH_LIMITS[1], Math.max(PITCH_LIMITS[0], Math.round(s.hosePitch * 10) / 10));
+      if (s.link && typeof s.link === 'object') {
+        const z = s.link;
+        for (const k of ['hoseB', 'cableD'] as const) if (num(z[k])) this.link[k] = Math.min(LINK_LIMITS[k][1], Math.max(LINK_LIMITS[k][0], z[k]));
+        if (num(z.pitchB)) this.link.pitchB = Math.min(PITCH_LIMITS[1], Math.max(PITCH_LIMITS[0], Math.round(z.pitchB * 10) / 10));
+        if (z.handB === 'left' || z.handB === 'right') this.link.handB = z.handB;
+        if (typeof z.cable === 'boolean') this.link.cable = z.cable;
+      }
       if (num(s.sealLip)) this.sealSqueeze = Math.min(SEAL_RING.max, Math.max(SEAL_RING.min, Math.round(s.sealLip * 100) / 100));
       if (s.nozzle && typeof s.nozzle === 'object') {
         const n = this.nozzle, z = s.nozzle;

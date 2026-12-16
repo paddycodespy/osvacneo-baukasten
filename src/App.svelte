@@ -23,6 +23,7 @@
   import StepSizes from './components/steps/StepSizes.svelte';
   import StepNozzle from './components/steps/StepNozzle.svelte';
   import StepBleed from './components/steps/StepBleed.svelte';
+  import StepLink from './components/steps/StepLink.svelte';
   import StepMagnet from './components/steps/StepMagnet.svelte';
   import StepFit from './components/steps/StepFit.svelte';
   import StepDownload from './components/steps/StepDownload.svelte';
@@ -322,7 +323,7 @@
     <footer class="stage-foot">
       <dl class="dims">
         <div><dt>{t('Höhe', 'Height')}</dt><dd>{app.dims ? fmt(app.dims.height) : '–'}<span>mm</span></dd></div>
-        {#if app.kind.freeform || app.kind.gate || app.kind.holder || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
+        {#if app.kind.freeform || app.kind.gate || app.kind.holder || (app.kind.link && app.link.cable) || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
           <div><dt>{t('Breite', 'Width')}</dt><dd>{app.dims ? fmt(app.dims.width) : '–'}<span>mm</span></dd></div>
         {:else}
           <div><dt>{t('Größter Ø', 'Largest Ø')}</dt><dd>{app.dims ? fmt(app.dims.diameter) : '–'}<span>mm</span></dd></div>
@@ -369,6 +370,8 @@
         <StepMagnet {printNote} />
       {:else if app.step === 1 && app.kind.bleed}
         <StepBleed {printNote} />
+      {:else if app.step === 1 && app.kind.link}
+        <StepLink />
       {:else if app.step === 1 && app.kind.nozzle}
         <StepNozzle {printNote} />
       {:else if app.step === 1 && app.kind.freeform}

@@ -851,6 +851,48 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Schlauch ↔ Schlauch: zwei Gewinde, Kabelausgang abschaltbar', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Schlauch ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    const code = () => pg.locator('.stage-head .code').innerText();
+    expect((await code()).trim() === 'H36H27', 'Kopfzeile: ' + (await code()));
+    expect(await pg.getByLabel('Mit Ausgang für ein Netzkabel').isChecked(), 'Kabelausgang ist nicht Standard');
+    await ready(pg);
+    // nur das obere Gewinde ändern, das untere bleibt links mit 5 mm
+    const upper = pg.getByRole('radiogroup', { name: 'Drehrichtung des Schlauchgewindes (oben)' });
+    const lower = pg.getByRole('radiogroup', { name: 'Drehrichtung des Schlauchgewindes (unten)' });
+    await upper.getByRole('radio', { name: 'Rechtsgewinde' }).click();
+    expect((await lower.getByRole('radio', { name: 'Linksgewinde' }).getAttribute('aria-checked')) === 'true', 'unteres Gewinde hat sich mitgeändert');
+    await fill(pg, 'Innendurchmesser des oberen Schlauchs', '32');
+    await fill(pg, 'Steigung des Schlauchgewindes (oben)', '8');
+    expect((await pg.getByLabel('Steigung des Schlauchgewindes (unten)', { exact: true }).inputValue()) === '5', 'untere Steigung hat sich mitgeändert');
+    await fill(pg, 'Durchmesser des Kabels', '12');
+    expect((await pg.getByLabel('Durchmesser des Kabels', { exact: true }).inputValue()) === '10', 'Kabel nicht auf 10 mm begrenzt');
+    await ready(pg);
+    await step(pg, 'Passung');
+    const fit = await pg.locator('.step-body').innerText();
+    expect(!fit.includes('Spiel') && fit.includes('Materialstärke'), 'Passung zeigt Regler ohne Wirkung');
+    await step(pg, 'Download');
+    const lead = await pg.locator('.lead').first().innerText();
+    expect(lead.includes('unten (A) H36; oben (B) H32, Rechtsgewinde, Steigung 8 mm; mit Ausgang für ein Kabel Ø10 mm'), 'Download-Text: ' + lead);
+    expect((await pg.locator('.tips').innerText()).includes('TPU'), 'Hinweis zu TPU fehlt');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename() === 'osVAC neo H36H32 Kabel 10 B rechts Steigung 8.3mf', 'Dateiname: ' + dl.suggestedFilename());
+    await step(pg, 'Größen');
+    await pg.getByLabel('Mit Ausgang für ein Netzkabel').uncheck();
+    expect((await pg.getByLabel('Durchmesser des Kabels', { exact: true }).count()) === 0, 'Kabel-Ø ohne Kabelausgang sichtbar');
+    await pg.waitForTimeout(600);
+    await ready(pg);
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('ohne Kabelausgang'), 'Download-Text ohne Kabelausgang');
+    expect(!(await pg.locator('.tips').innerText()).includes('Netzspannung'), 'Kabelhinweise ohne Kabelausgang');
+    await step(pg, 'Größen');
+    await pg.getByRole('button', { name: /Größen auf Standard/ }).click();
+    expect((await code()).trim() === 'H36H27', 'Standard nicht wiederhergestellt: ' + (await code()));
+    await ready(pg);
+  });
+
   await test('Schlauchgewinde: eigene Steigung', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
@@ -868,6 +910,22 @@ await withPreview(4180, async (url, browser) => {
     expect(Math.abs((await height()) - h0 - 16.5) < 1.1, `Höhe ${h0} → ${await height()}`);
     await step(pg, 'Download');
     expect((await pg.locator('.lead').first().innerText()).includes('Steigung 12,8 mm'), 'Download-Text ohne Steigung');
+    // gleicher Adapter mit anderer Steigung oder Drehrichtung ist auf dem Druckbett ein eigener Eintrag
+    const bed = pg.locator('details', { hasText: 'Mehrere Adapter auf ein Druckbett' });
+    if ((await bed.getAttribute('open')) === null) await bed.locator('summary').click();
+    const add = bed.getByRole('button', { name: 'Aktuellen Adapter hinzufügen' });
+    await add.click();
+    expect((await add.count()) === 0, 'Adapter nach dem Hinzufügen nicht als vorhanden erkannt');
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Rechtsgewinde' }).click();
+    await ready(pg);
+    await step(pg, 'Download');
+    expect((await add.count()) === 1, 'anderes Gewinde gilt fälschlich als schon auf dem Druckbett');
+    await bed.locator('.plate button').last().click();
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Linksgewinde' }).click();
+    await ready(pg);
+    await step(pg, 'Download');
     expect((await pg.locator('.tips').innerText()).includes('eigene Steigung von 12,8 mm'), 'Hinweis zur Steigung fehlt');
     await step(pg, 'Größen');
     await field.fill('3');
