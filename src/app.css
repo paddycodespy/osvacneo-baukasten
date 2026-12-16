@@ -710,4 +710,6 @@ legend.field-label { width: 100%; }
 .thread-info strong { color: var(--graphite); font-weight: 700; }
 .thread-info p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .thread-hand { margin-top: 14px; max-width: 420px; }
-.thread-pitch { margin-top: 14px; max-width: 180px; }
+/* nur das Zahlenfeld schmal, die Erklärung so breit wie die Kästen darüber und darunter */
+.thread-pitch { margin-top: 14px; max-width: 420px; }
+.thread-pitch .num-in { max-width: 180px; }
