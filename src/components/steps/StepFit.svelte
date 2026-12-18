@@ -80,7 +80,18 @@
 </fieldset>
 {/if}
 {:else}
-{#if !app.kind.link}
+{#if app.kind.trunk}
+<fieldset class="opt">
+  <legend class="field-label"><HelpToggle id="trunkFit" text={t('Klemmung der Gelenke', 'Grip of the joints')} /></legend>
+  <div class="slider">
+    <input type="range" min="0" max="0.4" step="0.05" bind:value={app.trunk.fit} aria-describedby="tfit-hint" />
+    <output>{fmt(app.trunk.fit, 2)} mm</output>
+  </div>
+  <HelpText id="trunkFit" />
+  <p class="hint" id="tfit-hint">{t('Um so viel ist die Kugel größer als der Napf. Hält der Rüssel seine Stellung nicht: größer. Gehen die Glieder zu schwer zusammen oder bricht ein Napf: kleiner. Standard: 0,15 mm.', 'This is how much larger the ball is than the socket. If the arm doesn\'t hold its position: larger. If the links are too hard to press together or a socket breaks: smaller. Default: 0.15 mm.')}</p>
+</fieldset>
+{/if}
+{#if !app.kind.link && (!app.kind.trunk || app.trunkOsvac)}
 <fieldset class="opt">
   <legend class="field-label"><HelpToggle id="gap" text={t('Spiel zwischen Stecker und Kupplung', 'Clearance between plug and coupling')} /></legend>
   <div class="slider">
@@ -117,6 +128,7 @@
   </fieldset>
 {/if}
 
+{#if !app.kind.trunk || app.trunkOsvac}
 <fieldset class="opt">
   <legend>{t('Materialstärke', 'Wall thickness')}</legend>
   <div class="seg wide tight" role="radiogroup">
@@ -126,6 +138,7 @@
   </div>
   <p class="hint">{app.kind.link ? t('9 mm macht die Wand am Gewinde dicker und den Verbinder steifer. Außen wird er 4 mm dicker.', '9 mm makes the wall at the thread thicker and the connector stiffer. It becomes 4 mm thicker outside.') : t(`${app.kind.helper ? 'Bei der Lösehilfe ändert das nur die Größe des Blocks (9 mm: 4 mm breiter, wie die Kupplung).' : '9 mm macht die Kupplung stabiler. Sie wird dann außen 4 mm dicker.'}`, `${app.kind.helper ? 'For the release tool this only changes the size of the block (9 mm: 4 mm wider, like the coupling).' : '9 mm makes the coupling sturdier. It then becomes 4 mm thicker outside.'}`)}</p>
 </fieldset>
+{/if}
 
 {#if app.hasBleed}
   <fieldset class="opt">

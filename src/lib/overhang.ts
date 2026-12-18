@@ -20,6 +20,8 @@ export const COUNTED = /^(Formstück|Übergang zu|Geräteanschluss|Anschlagring|
 /** Stutzen-Adapter und Schieber einzeln: eigene Teile (die Teile von osVAC neo sind für den Druck ohne Stützen gebaut) */
 export const COUNTED_MACHINE = /^(Übergang|Rohr|Klemmrippen)$/;
 // Klappe nicht: die Decke ihres D-Lochs ist eine 4 mm breite Brücke (druckt ohne Stützen, Stützen im Loch wären kaum zu entfernen)
+/** Saugrüssel: eigene Teile (Glieder, Anschluss, Schelle, Endstück, Formstücke der Düse, Rohrteil am Stutzen) */
+export const COUNTED_TRUNK = /^(Anschluss|Schelle|Glied|Endstück|Formstück|Düsenrand|Übergang|Rohr|Klemmrippen)/;
 export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter|Klappen-Gehäuse|Welle mit Hebel|Sicherungsclip)$/;
 const CELL = 3;
 

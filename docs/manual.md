@@ -50,7 +50,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
-- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool) and [Docks and holders](#holders).
+- **Accessories:** [Nozzle](#nozzle), [Suction arm](#suction-arm), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
 Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
@@ -353,6 +353,21 @@ Whether the nozzle is connected with a **Plug (M)** or a **Coupling (F)**, and i
 - **Groove for a brush strip:** a groove all round for gluing in a strip brush.
 
 Below the settings it says whether the nozzle can be printed without supports.
+
+## Suction arm {#suction-arm}
+
+A flexible arm made of links with ball joints, e.g. for the drill press, the belt sander or the workbench. You bend it by hand and it stays in any position. Each joint bends by up to 20°.
+
+- **Connection at the back (A):** osVAC neo *coupling* or *plug* for the hose, or *port*: a pipe section for a port on the device, measured as for [Plug → port](#port).
+- **With clamp for a round column** (coupling and plug only): the pipe lies across next to the column, the arm goes off to the side. You must enter the **column Ø** (45 to 150 mm, measure it with calipers); until then the download is blocked. **Distance to the column** is the free space between the column and the coupling or pipe (at least ring wall + 3 mm, at most 120 mm). It is tightened with an **M5 × 25** screw and a self-locking **M5 nut (DIN 985)** dropped into the slot of the ear from above. A rubber strip fits into the shallow groove inside, e.g. a piece of bicycle inner tube.
+- **Links:** *number* (1 to 30) and *bore* (15 to 40 mm). Below the fields you see how thick and long the arm becomes. If the bore is much narrower than the connection, the app reports a *bottleneck* with a suggestion.
+- **End piece at the front (B):** *funnel* (Ø50 to 150 mm), *drill hood* (hole for the bit 40 to 100 mm, the hood is about 70 mm larger; the arm comes from the side), *nozzle* (as with the [Nozzle](#nozzle), type and length), *pipe*, *plug* or *coupling* (then anything from osVAC neo plugs on at the front). Funnel and drill hood are available with a **groove for a strip brush**.
+
+In **Fit** you set the **grip of the joints** (default 0.15 mm): this is how much larger the ball is than the socket. If the arm doesn't hold its position, increase it; if the links are too hard to press together, reduce it. The download offers the **test piece** *joint* made of two links for this.
+
+> Tip: Print the links in PETG, not TPU. Each link is a separate object; if not everything fits on one print bed, the slicer spreads the parts over several plates. Assembly: press the ball of one link into the socket of the next with the heel of your hand until it clicks.
+
+> Caution: With the drill hood, the hole must be at least 20 mm larger than the largest drill bit and the chuck. Before switching on, set the hood so that it doesn't touch the bit anywhere.
 
 ## Air bleed valve {#air-bleed}
 

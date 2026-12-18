@@ -60,6 +60,7 @@
         `Drehring ${r.orig ? 'wie im Original' : 'druckoptimiert'} für Schlauch H${fmt(r.d)}${r.housed ? ' (im Gehäuse des Steckers)' : ''}: beide Ringe, unten Sockel, oben Bund zum Anfassen`,
         `Swivel ring ${r.orig ? 'as in the original' : 'print-optimised'} for hose H${fmt(r.d)}${r.housed ? ' (in the plug housing)' : ''}: both rings, base at the bottom, collar to grip at the top`,
       );
+    if (r.t === 'R') return t(`Gelenk des Saugrüssels: zwei Glieder Ø${fmt(r.d)} mit Klemmung ${fmt(r.fit, 2)} mm, zum Zusammendrücken und Ausprobieren`, `Suction arm joint: two links Ø${fmt(r.d)} with grip ${fmt(r.fit, 2)} mm, to press together and try out`);
     if (r.t === 'D') {
       const dv = (r.end === 'C' ? r.free.c : r.free.b)?.device;
       const what = dv?.mode === 'into' ? t('Zapfen (in die Öffnung)', 'Spigot (into the opening)') : t('Muffe (über den Stutzen)', 'Sleeve (over the port)');
@@ -117,6 +118,7 @@
       const c = app.link.cable ? t(`mit Ausgang für ein Kabel Ø${fmt(app.link.cableD)} mm`, `with outlet for a cable Ø${fmt(app.link.cableD)} mm`) : t('ohne Kabelausgang', 'without cable outlet');
       return t(`Schlauchverbinder: unten (A) ${a}; oben (B) ${b}; ${c}.`, `Hose connector: bottom (A) ${a}; top (B) ${b}; ${c}.`);
     }
+    if (k.trunk) return t(`Saugrüssel: ${app.trunkSummary.text}.`, `Suction arm: ${app.trunkSummary.text}.`);
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
     const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep`) : '';
     return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${pitchText}.`;

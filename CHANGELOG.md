@@ -2,6 +2,10 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
+## Unveröffentlicht
+
+- **Saugrüssel:** neue Karte unter *Zubehör*. Ein Rüssel aus Kugelgelenk-Gliedern, der in jeder Stellung stehen bleibt (je Gelenk ±20°, 1 bis 30 Glieder, Durchgang 15 bis 40 mm). Hinten Kupplung, Stecker oder Rohrteil für einen Stutzen, auf Wunsch mit **Schelle für eine runde Säule** (Ø45 bis 150 mm, Abstand einstellbar, M5 mit selbstsichernder Mutter, Nut für einen Gummistreifen). Vorne Trichter, Bohrhaube (Loch 40 bis 100 mm, runder Kragen), Düse, Rohr, Stecker oder Kupplung; Trichter und Bohrhaube mit Bürstennut. *Klemmung der Gelenke* in *Passung*, Probestück *Gelenk*. Alles ohne Stützen druckbar, jedes Glied ein eigenes Objekt. Noch nicht testgedruckt.
+
 ## 0.11.0
 
 - **Schlauch ↔ Schlauch:** neue Karte unter *An den Schlauch*. Der Verbinder nimmt zwei Schläuche auf, jede Seite mit eigenem Durchmesser, eigener Steigung und Links-/Rechtsgewinde. Mit dem abschaltbaren *Kabelausgang* (Kabel Ø5 bis 10 mm) läuft das Netzkabel einer Maschine innen im langen Schlauch und kommt am Verbinder schräg heraus; eine Schlauchschelle oder ein Kabelbinder in der Rille hält es fest. Einteilig, ohne Stützen, gedacht für TPU. Idee aus dem Forum, mit echtem Schlauch noch nicht getestet.

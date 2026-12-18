@@ -20,6 +20,7 @@ import { partsFree } from '../src/lib/osvac/assemblies';
 import { TEMPLATES } from '../src/lib/osvac/freeform';
 import { DEFAULT_HOLDER, type HolderType } from '../src/lib/osvac/holder';
 import { DEFAULT_MAGNET } from '../src/lib/osvac/magnet';
+import { DEFAULT_TRUNK } from '../src/lib/osvac/trunk';
 import { DEFAULT_PIPE } from '../src/lib/osvac/machine';
 
 const results: { name: string; ok: boolean; msg?: string }[] = [];
@@ -161,7 +162,10 @@ await test('Teilenamen im Export englisch', async () => {
         { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 32, cap: true }] } },
       );
     if (k === PROBE_KIND)
-      v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }] } } as Opts);
+      v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }, { t: 'R', d: 25, fit: 0.15 }] } } as Opts);
+    if (k.trunk)
+      for (const b of ['funnel', 'hood', 'nozzle', 'pipe', 'male', 'female'] as const)
+        v.push({ trunk: { ...DEFAULT_TRUNK, b, count: 2, a: b === 'male' ? 'machine' : b === 'female' ? 'male' : 'female', clamp: b === 'hood', column: 60 }, pipe: DEFAULT_PIPE } as Opts);
     for (const o of v) for (const q of k.parts(p, { text: true, knurl: true, ...o })) names.add(q.name);
   }
   for (const tp of TEMPLATES) for (const q of partsFree(p, { text: true, knurl: true, supports: true, free: tp.make() })) names.add(q.name);

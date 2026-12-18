@@ -18,6 +18,7 @@ Die App gibt es auf Deutsch und Englisch (englisch: *osVAC neo Kit*); sie starte
 - **Schlauch ↔ Schlauch**, auch verschieden dick, wahlweise mit Ausgang für ein Netzkabel im Schlauch
 - **Kupplung oder Stecker → Stutzen** für Geräte mit rundem Anschluss
 - **Freiform** für Geräte ohne runden Stutzen, mit Winkeln, Versätzen, Abzweig, Schieber, Flansch und eigener Kontur (SVG, DXF oder gezeichnet)
+- **Saugrüssel** aus Kugelgelenken, der in jeder Stellung stehen bleibt: vorne Trichter, Bohrhaube oder Düse, hinten Kupplung, Stecker oder Stutzen, auf Wunsch mit Schelle für die Säule einer Bohrmaschine
 - **Saugdüse**, **Absperrschieber** (als Schieber mit Platte oder als Klappe mit Hebel), **Nebenluft-Regler**
 - **Magnet-Schnellkupplung Ø100**, **Drehring-Lösehilfe** und eine **Lippendichtung** aus TPU für die Kupplung
 - **Halter für die Wand:** Docks für Stecker oder Kupplungen, Düsenköcher, Schlauchhaken; **Kabelclips** für den Schlauch

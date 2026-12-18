@@ -17,13 +17,14 @@ import { DEFAULT_NOZZLE, NOZZLE_KINDS, nozzleLayout, nozzleToFree, type NozzleSp
 import { bleedTransition } from '../src/lib/osvac/bleed';
 import { prepare as prepareContour, bbox as contourBox, clipperReady } from '../src/lib/osvac/contour';
 import { weld, meshTolerance } from '../src/lib/worker/threemf';
-import { overhangArea, COUNTED, COUNTED_MACHINE, COUNTED_GATE } from '../src/lib/overhang';
+import { overhangArea, COUNTED, COUNTED_MACHINE, COUNTED_GATE, COUNTED_TRUNK } from '../src/lib/overhang';
 import { kindById } from '../src/lib/osvac/catalog';
 import { DEFAULT_PIPE, type PipeSpec } from '../src/lib/osvac/machine';
 import { DEFAULT_GATE, type GateSpec } from '../src/lib/osvac/gate';
 import { DEFAULT_MAGNET, type MagnetSpec } from '../src/lib/osvac/magnet';
 import { DEFAULT_HOLDER } from '../src/lib/osvac/holder';
 import { DEFAULT_LINK } from '../src/lib/osvac/link';
+import { DEFAULT_TRUNK } from '../src/lib/osvac/trunk';
 
 const root = path.resolve(import.meta.dirname, '..');
 setOC(await opencascade({ locateFile: (f: string) => path.join(root, 'node_modules/replicad-opencascadejs/dist/', f) }));
@@ -139,6 +140,14 @@ const others: [string, string, object, RegExp, object?][] = [
   ['probe-geraet-rechteck-rippen', 'PROBE', { probe: { items: [{ t: 'D', end: 'B', free: { a: { type: 'female', d: 32 }, wall: 2.4, blocks: [], bed: 'B', b: { type: 'device', d: 32, transition: 20, device: { ...DEFAULT_DEVICE, mode: 'into', section: sec('rect', { w: 60, h: 30, r: 5, r2: 5 }), collar: true, ribs: true, chamfer: true } } } }] } }, /^$/],
   ['probe-geraet-konus-schlitze', 'PROBE', { probe: { items: [{ t: 'D', end: 'B', free: { a: { type: 'female', d: 32 }, wall: 3, blocks: [newBlock('bend', { angle: 60 })], bed: 'B', b: { type: 'device', d: 32, transition: 10, device: { ...DEFAULT_DEVICE, mode: 'over', section: sec('circle', { d: 36 }), dDepth: 37.5, length: 40, ribs: true, slots: true, holes: true } } } }] } }, /^$/],
   ['probe-muffe', 'PROBE', { probe: { items: [{ t: 'P', pipe: { ...DEFAULT_PIPE, d1Inner: 32.2, d2Inner: 33.2, mode: 'over', ribs: true, slots: true } }] } }, /^$/],
+  // Saugrüssel: Glieder, Anschluss mit und ohne Schelle, alle Endstücke (wenige Glieder, damit es schnell geht)
+  ['ruessel-F32-trichter', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, count: 2 } }, COUNTED_TRUNK],
+  ['ruessel-M32-schelle60-bohrhaube-buerste', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, count: 1, a: 'male', clamp: true, column: 60, b: 'hood', brush: true } }, COUNTED_TRUNK, { maleDiameterInner: 32 }],
+  ['ruessel-F40-schelle150-duese', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, d: 32, count: 1, clamp: true, column: 150, clampGap: 40, b: 'nozzle', nozzleKind: 'bent', nozzleLength: 180 } }, COUNTED_TRUNK, { femaleDiameterInner: 40 }],
+  ['ruessel-stutzen-stecker', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, count: 1, a: 'machine', b: 'male' }, pipe: DEFAULT_PIPE }, COUNTED_TRUNK],
+  ['ruessel-d15-kupplung-rohr', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, d: 15, count: 1, b: 'female', bD: 25 } }, COUNTED_TRUNK, { femaleDiameterInner: 25 }],
+  ['ruessel-d40-rohr-trichter150-buerste', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, d: 40, count: 1, b: 'funnel', funnelD: 150, brush: true } }, COUNTED_TRUNK, { femaleDiameterInner: 50 }],
+  ['probe-gelenk-25', 'PROBE', { probe: { items: [{ t: 'R', d: 25, fit: 0.15 }] } }, /^$/],
   ['magnet-osvac-M50-15x3', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, adapter: false, magnet: '15x3', ports: [{ t: 'M', d: 50, cap: true }] } as MagnetSpec }, /^$/],
 ];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -220,6 +229,8 @@ function allowFor(kind: string): string[] {
   if (kind === 'MH') return [...rings, 'start:Gehäuse'];
   if (kind === 'MAGNET') return rings;
   if (kind === 'PROBE') return [' Original oben', 'start: oben'];
+  // Saugrüssel mit Stecker vorne: Spitze steht auf der Druckhilfe wie bei MxxFyy
+  if (kind === 'TRUNK') return ['start:Male B'];
   return [];
 }
 const py = spawnSync('python3', [path.join(root, 'tools/druck/islands.py'), dir], { encoding: 'utf8', maxBuffer: 1 << 26 });

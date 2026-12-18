@@ -1,0 +1,511 @@
+/**
+ * Saugrüssel: Kette aus Kugelgelenk-Gliedern, die in jeder Stellung stehen bleibt.
+ *
+ * Glied (Achse z, gedruckt mit dem Napf unten, Mund auf dem Druckbett):
+ *  - oben eine Kugelzone Rb von −β bis +φ (oben flach abgeschnitten),
+ *  - darunter direkt die Außenkugel des Napfs (Knick bei −β, dort etwa 45° nach außen),
+ *  - unten der Napf: Innenkugel Rs = Rb − Übermaß, Mund bei −θ unter dem Äquator, ungeschlitzt (das Übermaß klemmt die
+ *    Kugel, der Napf weitet sich beim Aufdrücken um den kleinen Hinterschnitt Rs·(1 − cos θ)),
+ *  - innen durchgehend Ø d; über der Napfkugel (ab φ + α = 40°) ein 45°-Kegel auf Ø d.
+ * Schwenkwinkel je Gelenk α = β − θ. Alle Überhänge ≤ 40°, stützenfrei.
+ *
+ * Kette: Anschluss A (Napf) ← Kugel Glied 1 … Napf Glied n → Kugel des Endstücks B.
+ * Anschluss A: Kupplung oder Stecker (oben, wie gedruckt) mit Napf unten, wahlweise mit Schelle für eine runde Säule
+ * (Rohr liegt dann quer neben der Säule, der Rüssel geht zur Seite); oder Rohrteil für einen Stutzen (unten) mit Napf
+ * oben. Endstück B: Düse, Trichter, Bohrhaube, offenes Rohr, Stecker oder Kupplung, jeweils mit Kugel.
+ *
+ * Lokale Systeme: jede Funktion liefert das Teil so, wie es auf dem Druckbett steht (unten z = 0), Achse z durch x = y = 0.
+ * Rotationsprofile mit Ring-Querschnitt: Punktreihenfolge wie hier, umgekehrt entsteht ein umgestülpter Körper
+ * (BRepCheck meldet ihn gültig, Booleans gehen aber schief).
+ */
+import { draw, drawCircle, makeCylinder, type Shape3D, type Drawing } from 'replicad';
+import { t as tr } from '../i18n';
+import { revolveProfile, L, A, type Seg, type P2 } from './geom';
+
+const rad = (g: number) => (g * Math.PI) / 180;
+
+export type TrunkA = 'female' | 'male' | 'machine';
+export type TrunkB = 'funnel' | 'hood' | 'nozzle' | 'pipe' | 'male' | 'female';
+export type TrunkNozzle = 'round' | 'crevice' | 'bent' | 'wide' | 'upholstery';
+
+export interface TrunkSpec {
+  /** Durchgang innen (mm) */
+  d: number;
+  /** Anzahl der Glieder */
+  count: number;
+  /** Übermaß der Kugel im Napf (radial, mm): Haltekraft der Gelenke */
+  fit: number;
+  a: TrunkA;
+  /** Schelle für eine runde Säule am Anschluss (nur Kupplung/Stecker) */
+  clamp: boolean;
+  /** Durchmesser der Säule; 0 = noch nicht eingetragen */
+  column: number;
+  /** freie Luft zwischen Säule und Rohr bzw. Kupplung (engste Stelle) */
+  clampGap: number;
+  b: TrunkB;
+  /** Trichter: Durchmesser der Öffnung */
+  funnelD: number;
+  /** Bohrhaube: Loch für den Bohrer (die Haube wird so groß wie nötig) */
+  hole: number;
+  /** Nut für eine Bürstenleiste am Rand von Trichter und Bohrhaube */
+  brush: boolean;
+  /** offenes Rohr: Länge unter der Kugel */
+  pipeLen: number;
+  /** Stecker bzw. Kupplung am Endstück: Größe von osVAC neo */
+  bD: number;
+  /** Düse: Art (Maße der Öffnung wie die Vorlage der Saugdüse) und Länge */
+  nozzleKind: TrunkNozzle;
+  nozzleLength: number;
+}
+
+export const DEFAULT_TRUNK: TrunkSpec = {
+  d: 25,
+  count: 10,
+  fit: 0.15,
+  a: 'female',
+  clamp: false,
+  column: 0,
+  clampGap: 12,
+  b: 'funnel',
+  funnelD: 80,
+  hole: 60,
+  brush: false,
+  pipeLen: 50,
+  bD: 32,
+  nozzleKind: 'crevice',
+  nozzleLength: 150,
+};
+
+export const TRUNK_LIMITS = {
+  d: [15, 40],
+  count: [1, 30],
+  fit: [0, 0.4],
+  column: [45, 150],
+  clampGap: [9, 120],
+  funnelD: [50, 150],
+  hole: [40, 100],
+  pipeLen: [15, 150],
+  bD: [15, 60],
+  nozzleLength: [60, 300],
+} as const;
+
+export const TRUNK_A_LABELS: Record<TrunkA, string> = {
+  get female() { return tr('Kupplung', 'Coupling'); },
+  get male() { return tr('Stecker', 'Plug'); },
+  get machine() { return tr('Stutzen', 'Port'); },
+};
+export const TRUNK_B_LABELS: Record<TrunkB, string> = {
+  get funnel() { return tr('Trichter', 'Funnel'); },
+  get hood() { return tr('Bohrhaube', 'Drill hood'); },
+  get nozzle() { return tr('Düse', 'Nozzle'); },
+  get pipe() { return tr('Rohr', 'Pipe'); },
+  get male() { return tr('Stecker', 'Plug'); },
+  get female() { return tr('Kupplung', 'Coupling'); },
+};
+
+// ---------------------------------------------------------------- Glied
+
+export const SEG = {
+  /** Schwenkwinkel je Gelenk */
+  alpha: 20,
+  /** Mund unter dem Äquator des Napfs (Hinterschnitt) */
+  theta: 10,
+  /** Kugel oben flach abgeschnitten */
+  phi: 20,
+  /** Wand am Hals (zwischen Bohrung und Kugel am tiefsten Punkt) */
+  neckWall: 2,
+  /** Napfkugel bis hier, dann 45° auf den Durchgang (= φ + α) */
+  top: 40,
+  /** Fase am Mund innen (Einführung, gegen den breiten ersten Layer) und außen */
+  chIn: 0.8,
+  chOut: 0.4,
+};
+
+export interface SegLayout {
+  d: number;
+  r0: number;
+  Rb: number;
+  Rs: number;
+  Rso: number;
+  /** Teilung der Kette: Napfmitte bis Kugelmitte eines Glieds */
+  L: number;
+  beta: number;
+  /** Mund bis Napfmitte */
+  hm: number;
+  /** Höhe eines Glieds */
+  height: number;
+  wall: number;
+}
+
+/** Kugel: groß genug für die Wand am Hals und dafür, dass die Napfkugel bei φ + α noch weiter als der Durchgang ist. */
+export const ballR = (d: number) => {
+  const beta = SEG.alpha + SEG.theta;
+  return Math.max((d / 2 + SEG.neckWall) / Math.cos(rad(beta)), d / 2 / Math.cos(rad(SEG.top)) + 0.6);
+};
+
+export function segLayout(d: number, fit: number): SegLayout {
+  const beta = SEG.alpha + SEG.theta;
+  const wall = d <= 28 ? 2.2 : 2.4;
+  const Rb = ballR(d);
+  const Rs = Rb - fit;
+  const Rso = Rs + wall;
+  // Napfmitte so tief, dass der tiefste Punkt der Kugel (−β) genau auf der Außenkugel des Napfs liegt
+  const Lk = Rb * Math.sin(rad(beta)) + Math.sqrt(Rso * Rso - (Rb * Math.cos(rad(beta))) ** 2);
+  const hm = Rs * Math.sin(rad(SEG.theta));
+  const height = hm + Lk + Rb * Math.sin(rad(SEG.phi));
+  return { d, r0: d / 2, Rb, Rs, Rso, L: Lk, beta, hm, height, wall };
+}
+
+/** Napf innen, Mund bei z = 0: Startpunkt am Mund (nach der Fase), dann Napfkugel bis 40°, 45° auf den Durchgang. */
+function socketInner(g: SegLayout) {
+  const { Rs, hm, r0 } = g;
+  const c = SEG.chIn;
+  const mouth: P2 = [Rs * Math.cos(rad(SEG.theta)) + c, 0];
+  const chEnd: P2 = [Math.sqrt(Rs * Rs - (hm - c) ** 2), c];
+  const q: P2 = [Rs * Math.cos(rad(SEG.top)), hm + Rs * Math.sin(rad(SEG.top))];
+  const bore: P2 = [r0, q[1] + (q[0] - r0)];
+  return { mouth, chEnd, q, bore, zBore: bore[1] };
+}
+
+/** Napf außen am Mund: Fase, Punkt auf der Napfkugel */
+function socketOuter(g: SegLayout) {
+  const rMo = Math.sqrt(g.Rso * g.Rso - g.hm * g.hm);
+  return { start: [rMo - SEG.chOut, 0] as P2, ch: [rMo, SEG.chOut] as P2 };
+}
+
+/** Ein Glied, Mund auf dem Druckbett. */
+export function segment(g: SegLayout): Shape3D {
+  const { Rb, r0, hm, L: Lk, beta } = g;
+  const zB = hm + Lk; // Kugelmitte
+  const zTop = zB + Rb * Math.sin(rad(SEG.phi));
+  const o = socketOuter(g);
+  const i = socketInner(g);
+  return revolveProfile(o.start, [
+    L(...o.ch),
+    A(Rb * Math.cos(rad(beta)), zB - Rb * Math.sin(rad(beta)), 0, hm), // Außenkugel des Napfs bis zum Knick
+    A(Rb * Math.cos(rad(SEG.phi)), zTop, 0, zB), // Kugelzone
+    L(r0, zTop),
+    L(...i.bore),
+    L(...i.q),
+    A(...i.chEnd, 0, hm),
+    L(...i.mouth),
+  ]);
+}
+
+// ---------------------------------------------------------------- Kugel an Endstücken
+
+/** Kugel mit Hals rn nach unten: Kugelmitte zB, Hals bis z0 hinunter. Voller Rotationskörper (ohne Bohrung). */
+function ballSolid(g: SegLayout, rn: number, z0: number, zB: number): Shape3D {
+  const zLow = zB - Math.sqrt(g.Rb ** 2 - rn ** 2);
+  const zTop = zB + g.Rb * Math.sin(rad(SEG.phi));
+  const neck = zLow - z0 > 1e-3 ? [L(rn, zLow)] : [];
+  return revolveProfile([0, Math.min(z0, zLow)], [L(rn, Math.min(z0, zLow)), ...neck, A(g.Rb * Math.cos(rad(SEG.phi)), zTop, 0, zB), L(0, zTop)]);
+}
+/** Kugelmitte bis Oberkante, Kugelmitte bis zum Hals */
+export const ballAbove = (g: SegLayout) => g.Rb * Math.sin(rad(SEG.phi));
+export const ballBelow = (g: SegLayout, rn: number) => Math.sqrt(g.Rb ** 2 - rn ** 2);
+/** Hals unter der Kugel: so dick wie die Wand am Glied */
+export const neckR = (g: SegLayout) => g.r0 + SEG.neckWall;
+
+const cylZ = (r: number, z0: number, z1: number, x = 0, y = 0) => makeCylinder(r, z1 - z0, [x, y, z0], [0, 0, 1]) as unknown as Shape3D;
+
+/** Höhe des umgekehrten Kugelstücks bis zum Anschluss (siehe invertedBall) */
+export function invertedBallLayout(g: SegLayout, rIn: number, rOut: number, neck = 4) {
+  const rn = neckR(g);
+  const zB = ballAbove(g);
+  const zNeck = zB + ballBelow(g, rn) + neck;
+  const zEnd = zNeck + Math.max(Math.abs(rOut - rn), Math.abs(rIn - g.r0), 1);
+  return { rn, zB, zNeck, zEnd };
+}
+
+/**
+ * Kugel umgekehrt auf dem Druckbett (flache Oberseite unten bei z = 0), Hals nach oben, dann 45°-Übergang auf
+ * (rIn, rOut) bei zEnd. Für Endstücke mit Kupplung oder Stecker oben.
+ */
+export function invertedBall(g: SegLayout, rIn: number, rOut: number): Shape3D {
+  const { rn, zB, zNeck, zEnd } = invertedBallLayout(g, rIn, rOut);
+  const solid = ballSolid(g, rn, -(zNeck - zB) - 0.01, 0).rotate(180, [0, 0, 0], [1, 0, 0]).translate([0, 0, zB]) as Shape3D;
+  const cone = revolveProfile([g.r0, zNeck], [L(rn, zNeck), L(rOut, zEnd), L(rIn, zEnd)]);
+  return solid.cut(cylZ(g.r0, -1, zNeck + 1)).fuse(cone) as Shape3D;
+}
+
+/** Kugel aufrecht oben auf einem Hals, der bei z0 beginnt (Bohrung r0 ganz durch). zB: Kugelmitte. */
+function uprightBall(g: SegLayout, z0: number, zB: number): Shape3D {
+  return ballSolid(g, neckR(g), z0, zB).cut(cylZ(g.r0, z0 - 1, zB + g.Rb + 1)) as Shape3D;
+}
+
+/**
+ * Kugel für die Düse in deren Freiform-Rahmen: Oberseite der Kugel bei z = 0 (liegt auf dem Druckbett), Hals nach
+ * unten (−z) bis zStart, wo die Formstücke der Düse beginnen. Außen = Durchgang + 2 mm (Wand der Düse).
+ */
+export function nozzleBall(g: SegLayout, zStart: number): Shape3D {
+  return ballSolid(g, neckR(g), zStart, -ballAbove(g)).cut(cylZ(g.r0, zStart - 1, 1)) as Shape3D;
+}
+
+// ---------------------------------------------------------------- Anschluss A
+
+export const CLAMP = {
+  width: 30,
+  /** Spalt und Laschen */
+  gap: 4,
+  earT: 9,
+  earH: 16,
+  /** Spiel an der Säule (auf den Radius) */
+  play: 0.3,
+  /** Nut innen für einen Gummistreifen (z. B. Stück Fahrradschlauch) */
+  rubberDepth: 0.8,
+  rubberMargin: 4,
+  /** Steg: zwei Rippen */
+  rib: 6,
+  /** Mutter M5 DIN 985: Schlüsselweite + Spiel, Tiefe der Tasche; Bohrung für die Schraube */
+  nutSW: 8.3,
+  nutDepth: 5.6,
+  screwHole: 5.5,
+};
+/** Wand des Rings: wächst ab Ø100 mit */
+export const clampWall = (col: number) => Math.max(6, Math.round(col * 0.06 * 2) / 2);
+/** kleinster Abstand zwischen Säule und Rohr/Kupplung: Ringwand + 3 mm Luft */
+export const clampGapMin = (col: number) => clampWall(col || 60) + 3;
+/** Schraubenlänge M5 (auf 5 mm aufgerundet): Kopf-Lasche, Spalt, bis zur Mutter, Mutter 5 mm, 1,5 mm Überstand */
+export const clampScrew = () => Math.ceil((CLAMP.earT * 2 + CLAMP.gap - CLAMP.nutDepth + 5 + 1.5) / 5) * 5;
+
+export interface AnchorLayout {
+  /** Unterkante des Anschlusses von osVAC neo (Kupplung/Stecker sitzt darüber) */
+  zPort: number;
+  /** Beginn des 45°-Übergangs */
+  zCone: number;
+  /** Mitte der Säule (y < 0) und des Rings (z), Ring außen */
+  yc: number;
+  zc: number;
+  RoS: number;
+}
+
+/**
+ * Anschluss mit Kupplung oder Stecker: Napf unten (Mund auf dem Bett), Rohr, 45°-Übergang auf (rIn, rOut) des
+ * Anschlusses bei zPort. rPort: größter Außenradius des Anschlusses (für den Abstand der Schelle).
+ */
+export function anchorLayout(g: SegLayout, rIn: number, rOut: number, s: TrunkSpec, rPort: number): AnchorLayout {
+  const zCone = socketInner(g).zBore + 4;
+  const zPort = zCone + Math.max(Math.abs(rOut - g.Rso), Math.abs(rIn - g.r0), 1);
+  const RoS = s.column / 2 + CLAMP.play + clampWall(s.column);
+  const yc = -(Math.max(rPort, g.Rso) + s.clampGap + s.column / 2);
+  return { zPort, zCone, yc, zc: RoS, RoS };
+}
+
+/** Vollkörper außen und innen des Anschlusses (Kupplung/Stecker), getrennt, damit die Schelle innen frei bleibt. */
+function anchorRevolve(g: SegLayout, lay: AnchorLayout, rIn: number, rOut: number): { outer: Shape3D; inner: Shape3D } {
+  const o = socketOuter(g);
+  const i = socketInner(g);
+  const outer = revolveProfile([0, 0], [L(...o.start), L(...o.ch), A(g.Rso, g.hm, 0, g.hm), L(g.Rso, lay.zCone), L(rOut, lay.zPort), L(0, lay.zPort)]);
+  const inner = revolveProfile([0, -1], [L(i.mouth[0], -1), L(...i.mouth), L(...i.chEnd), A(...i.q, 0, g.hm), L(...i.bore), L(g.r0, lay.zCone), L(rIn, lay.zPort), L(rIn, lay.zPort + 1), L(0, lay.zPort + 1)]);
+  return { outer, inner };
+}
+
+export function anchorBody(g: SegLayout, lay: AnchorLayout, rIn: number, rOut: number): Shape3D {
+  const r = anchorRevolve(g, lay, rIn, rOut);
+  return r.outer.cut(r.inner) as Shape3D;
+}
+
+/**
+ * Schelle neben dem Rohr (Säulenachse = x, steht auf dem Bett), mit Steg aus zwei Rippen zum Rohr. Das Säulenloch hat
+ * oben eine Spitze (Tropfenform, druckbar), dort liegt auch der Spalt. M5 quer durch die Laschen, Sechskanttasche für
+ * die Mutter (DIN 985) in der Lasche zum Rohr hin. Innen eine flache Nut für einen Gummistreifen.
+ */
+export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: number, rOut: number): Shape3D {
+  const W = CLAMP.width;
+  const Ri = s.column / 2 + CLAMP.play;
+  const { yc, zc, RoS } = lay;
+  const c45 = Math.SQRT1_2;
+  const onX = (dr: Drawing, w = W) => dr.sketchOnPlane('YZ', -w / 2).extrude(w) as Shape3D;
+  const poly = (pts: P2[]) => {
+    let d = draw(pts[0]);
+    for (const q of pts.slice(1)) d = d.lineTo(q);
+    return d.close();
+  };
+  let ring = onX(drawCircle(RoS).translate(yc, zc));
+  const t = zc - RoS * c45;
+  ring = ring.fuse(onX(poly([[yc - RoS * c45, zc - RoS * c45], [yc - RoS * c45 + t, 0], [yc + RoS * c45 - t, 0], [yc + RoS * c45, zc - RoS * c45]]))) as Shape3D;
+  const { gap, earT, earH } = CLAMP;
+  // Laschen über der Spitze des Säulenlochs; bei großen Säulen ragt die Spitze über den Ring, dann trägt ein Sockel so
+  // breit, dass die 45°-Dächer der Spitze ganz in ihm liegen (sonst beginnen an den Seiten kleine Stücke in der Luft)
+  const ce = clampEars(s.column, RoS);
+  const zE = zc + ce.base, zEar1 = zE + earH;
+  const he = gap / 2 + earT;
+  ring = ring.fuse(onX(poly([[yc - he, zc], [yc + he, zc], [yc + he, zEar1], [yc - he, zEar1]]))) as Shape3D;
+  if (ce.w > he) ring = ring.fuse(onX(poly([[yc - ce.w, zc], [yc + ce.w, zc], [yc + ce.w, zE], [yc - ce.w, zE]]))) as Shape3D;
+  // Steg: zwei Rippen an den Rändern der Schelle, bis unter den Übergang
+  const zWeb = Math.max(Math.min(lay.zCone, zc + RoS * 0.7), 12);
+  const rib = (x0: number) => poly([[yc, 0], [0, 0], [0, zWeb], [yc + RoS * 0.5, zWeb]]).sketchOnPlane('YZ', x0).extrude(CLAMP.rib) as Shape3D;
+  ring = ring.fuse(rib(-W / 2)).fuse(rib(W / 2 - CLAMP.rib)) as Shape3D;
+  // Ebene 'XZ' hat die Normale −y: sketchOnPlane('XZ', −y) liegt bei y, extrude(−t) geht nach +y
+  // Säulenloch in Tropfenform und Nut für den Gummistreifen (auch tropfenförmig)
+  const drop = (r: number, w: number) => onX(drawCircle(r).translate(yc, zc), w).fuse(onX(poly([[yc - r * c45, zc + r * c45], [yc, zc + r * Math.SQRT2], [yc + r * c45, zc + r * c45]]), w)) as Shape3D;
+  ring = ring.cut(drop(Ri, W + 2)) as Shape3D;
+  ring = ring.cut(drop(Ri + CLAMP.rubberDepth, W - 2 * CLAMP.rubberMargin)) as Shape3D;
+  // Spalt
+  ring = ring.cut(onX(poly([[yc - gap / 2, zc], [yc + gap / 2, zc], [yc + gap / 2, zEar1 + 1], [yc - gap / 2, zEar1 + 1]]), W + 2)) as Shape3D;
+  // Schraube quer (y) in Tropfenform; Mutter in der Lasche zum Rohr hin, von oben eingelegt (Schlitz so breit wie die
+  // Schlüsselweite, die Mutter kann sich nicht drehen; keine Decke über der Mutter, druckt ohne Stützen)
+  const zS = zE + earH / 2 + 1;
+  const rs = CLAMP.screwHole / 2;
+  const y0 = yc - gap / 2 - earT - 1, len = 2 * earT + gap + 2;
+  const tear = poly([[-rs * c45, zS + rs * c45], [0, zS + rs * Math.SQRT2], [rs * c45, zS + rs * c45]]).sketchOnPlane('XZ', -y0).extrude(-len) as Shape3D;
+  ring = ring.cut((makeCylinder(rs, len, [0, y0, zS], [0, 1, 0]) as unknown as Shape3D).fuse(tear)) as Shape3D;
+  const hr = CLAMP.nutSW / Math.sqrt(3);
+  const yNut = yc + gap / 2 + earT - CLAMP.nutDepth;
+  const nut = poly([[0, zS - hr], [CLAMP.nutSW / 2, zS - hr / 2], [CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zS - hr / 2]]);
+  ring = ring.cut(nut.sketchOnPlane('XZ', -yNut).extrude(-(CLAMP.nutDepth + 1)) as Shape3D) as Shape3D;
+  // Rohr innen frei halten
+  return ring.cut(anchorRevolve(g, lay, rIn, rOut).inner) as Shape3D;
+}
+
+/**
+ * Laschen der Schelle: Unterkante (über der Ringmitte) über Ring und Spitze des Säulenlochs; Breite des Sockels (halbe),
+ * bei der die Außenseite des Rings an der Sockelkante höher liegt als das Dach der Spitze.
+ */
+export function clampEars(col: number, RoS: number) {
+  const Ri = col / 2 + CLAMP.play;
+  const peak = Ri * Math.SQRT2;
+  const base = Math.max(RoS, peak + 1.5);
+  let w = CLAMP.gap / 2 + CLAMP.earT;
+  while (w < RoS - 1 && Math.sqrt(RoS * RoS - w * w) < peak - w + 0.5) w += 0.5;
+  return { base, w };
+}
+
+/** Größe der Schelle auf dem Bett (für die Anordnung): y von … bis, Höhe */
+export function clampExtent(lay: AnchorLayout, col: number) {
+  return { y0: lay.yc - lay.RoS, height: lay.zc + clampEars(col, lay.RoS).base + CLAMP.earH };
+}
+
+/** Stutzen: Napf oben (Mund oben bei z = 0), darunter Rohr bis −depth; Übergang und Rohrteil hängen darunter. */
+export function socketUpLayout(g: SegLayout) {
+  return { depth: socketInner(g).zBore + 3 };
+}
+export function socketUp(g: SegLayout): Shape3D {
+  const { depth } = socketUpLayout(g);
+  const o = socketOuter(g);
+  const i = socketInner(g);
+  const outer = revolveProfile([0, 0], [L(...o.start), L(...o.ch), A(g.Rso, g.hm, 0, g.hm), L(g.Rso, depth), L(0, depth)]);
+  const inner = revolveProfile([0, -1], [L(i.mouth[0], -1), L(...i.mouth), L(...i.chEnd), A(...i.q, 0, g.hm), L(...i.bore), L(g.r0, depth + 1), L(0, depth + 1)]);
+  return outer.cut(inner).rotate(180, [0, 0, 0], [1, 0, 0]) as Shape3D; // Mund oben bei z = 0, Rohr bis −depth
+}
+
+// ---------------------------------------------------------------- Endstücke
+
+export const HOOD = {
+  /** Wand der Hauben (dünn: das Endstück hängt ganz vorne am Rüssel) */
+  wall: 1.8,
+  /** Krempe auf dem Druckbett */
+  brim: 8,
+  brimH: 2.4,
+  /** Kragen ums Bohrloch: Dicke, Höhe über der Haube (oben rund) */
+  collarT: 2,
+  collarH: 5,
+  /** Bürstennut wie an den Düsen: 2 breit, 4 tief, Rand darum */
+  brushW: 2,
+  brushD: 4,
+  brushRim: 6,
+};
+const TS = () => HOOD.wall * Math.SQRT2; // senkrechte Dicke der 45°-Wand
+
+/** Griffnase an der Krempe */
+function tab(rOut: number, a: number): Shape3D {
+  const w = 16, len = 14;
+  const s = draw([rOut - 4, -w / 2]).lineTo([rOut + len - w / 2, -w / 2]).threePointsArcTo([rOut + len - w / 2, w / 2], [rOut + len, 0]).lineTo([rOut - 4, w / 2]).close();
+  return (s.sketchOnPlane('XY').extrude(HOOD.brimH) as Shape3D).rotate(a, [0, 0, 0], [0, 0, 1]);
+}
+
+/** Rand mit Bürstennut (offen nach unten), um r = R (Innenkante der Öffnung) */
+function brushRim(R: number): { add: Shape3D; cut: Shape3D } {
+  const H = HOOD.brushD + 2;
+  const r1 = R + HOOD.brushRim;
+  const add = revolveProfile([R - 0.5, 0], [L(r1, 0), L(r1, H), L(R - 0.5, H)]);
+  const g0 = R + (HOOD.brushRim - HOOD.brushW) / 2;
+  // Nut oben spitz (45°): keine waagerechte Decke, druckt ohne Stützen; der Rücken der Bürste sitzt auf den Schrägen
+  const w = HOOD.brushW;
+  const cut = revolveProfile([g0, -1], [L(g0 + w, -1), L(g0 + w, HOOD.brushD - w / 2), L(g0 + w / 2, HOOD.brushD), L(g0, HOOD.brushD - w / 2)]);
+  return { add, cut };
+}
+
+export function funnelLayout(g: SegLayout, D: number) {
+  const R = D / 2;
+  const zi = R - g.r0; // Innenkegel 45° erreicht den Durchgang
+  const zB = zi + TS() + 6 + ballBelow(g, neckR(g));
+  return { R, zi, zB, height: zB + ballAbove(g), radius: R + HOOD.brim, tab: 14 };
+}
+
+/** Trichter: Rand unten (Krempe auf dem Bett), 45°-Wand, Kugel mittig oben. */
+export function funnel(g: SegLayout, D: number, brush: boolean): Shape3D {
+  const { R, zi, zB } = funnelLayout(g, D);
+  const ts = TS();
+  const rn = neckR(g);
+  let s = revolveProfile([R, 0], [L(R + HOOD.brim, 0), L(R + HOOD.brim, HOOD.brimH), L(R + ts - HOOD.brimH, HOOD.brimH), L(rn, R + ts - rn), L(0, R + ts - rn), L(0, 0)]);
+  s = s.fuse(ballSolid(g, rn, zi, zB)).fuse(tab(R + HOOD.brim, 0)) as Shape3D;
+  const b = brush ? brushRim(R) : null;
+  if (b) s = s.fuse(b.add) as Shape3D;
+  s = s.cut(revolveProfile([0, -1], [L(R, -1), L(R, 0), L(g.r0, zi), L(g.r0, zB + g.Rb), L(0, zB + g.Rb)])) as Shape3D;
+  if (b) s = s.cut(b.cut) as Shape3D;
+  return s;
+}
+
+/** Bohrhaube: kleinster Radius, damit der Napf des letzten Glieds neben den Kragen ums Loch passt */
+export function hoodLayout(g: SegLayout, hole: number) {
+  const rh = hole / 2;
+  const rn = neckR(g);
+  const R = Math.ceil(rh + HOOD.collarT + 1 + g.Rso + rn - 1.5);
+  const ts = TS();
+  const H = R - rh; // Innenhöhe bis zum Loch (45°)
+  const xp = R - rn + 1.5; // Stutzen mit Kugel möglichst weit außen
+  const zB = R - xp + ts + 8 + ballBelow(g, rn);
+  return { rh, R, H, xp, zB, height: Math.max(zB + ballAbove(g), H + ts + HOOD.collarH), radius: R + HOOD.brim, tab: 14 };
+}
+
+/**
+ * Bohrhaube: Ringhaube mit Loch in der Mitte (der Bohrer geht durch), Kragen mit runder Oberkante ums Loch, Kugel
+ * seitlich auf einem senkrechten Stutzen am Rand. Rand unten auf dem Bett.
+ */
+export function hood(g: SegLayout, hole: number, brush: boolean): Shape3D {
+  const { rh, R, H, xp, zB } = hoodLayout(g, hole);
+  const ts = TS();
+  const ct = HOOD.collarT, ch = HOOD.collarH;
+  let s = revolveProfile([R, 0], [L(rh, H), L(rh, H + ts), L(rh + ts, H), L(R + ts - HOOD.brimH, HOOD.brimH), L(R + HOOD.brim, HOOD.brimH), L(R + HOOD.brim, 0)]);
+  // Kragen, oben rund
+  const zc = H + ts + ch - ct / 2;
+  s = s.fuse(revolveProfile([rh, H], [L(rh, zc), { t: 'M', p: [rh + ct, zc], m: [rh + ct / 2, zc + ct / 2] }, L(rh + ct, H)])) as Shape3D;
+  // Stutzen mit Kugel (Naht des Rotationskörpers nicht in die Naht der Haube legen)
+  s = s.fuse(ballSolid(g, neckR(g), 0.5, zB).rotate(90, [0, 0, 0], [0, 0, 1]).translate([xp, 0, 0])) as Shape3D;
+  s = s.fuse(tab(R + HOOD.brim, 180)) as Shape3D;
+  const b = brush ? brushRim(R) : null;
+  if (b) s = s.fuse(b.add) as Shape3D;
+  // innen frei: Raum unter der Haube, Bohrung des Stutzens, Loch
+  s = s.cut(revolveProfile([rh, -1], [L(R + 0.01, -1), L(R + 0.01, 0), L(rh, R - rh)])) as Shape3D;
+  s = s.cut(cylZ(g.r0, -1, zB + g.Rb + 5, xp, 0)) as Shape3D;
+  s = s.cut(cylZ(rh, -1, H + ts + ch + 5)) as Shape3D;
+  if (b) s = s.cut(b.cut) as Shape3D;
+  return s;
+}
+
+/** Offenes Rohr: Rohrende unten auf dem Bett, Kugel oben. */
+export function openPipe(g: SegLayout, len: number): Shape3D {
+  const rn = neckR(g);
+  const zB = len + ballBelow(g, rn);
+  const tube = revolveProfile([g.r0, 0], [L(rn - 0.4, 0), L(rn, 0.4), L(rn, len + 1), L(g.r0, len + 1)]);
+  return tube.fuse(uprightBall(g, len - 0.5, zB)) as Shape3D;
+}
+export const pipeHeight = (g: SegLayout, len: number) => len + ballBelow(g, neckR(g)) + ballAbove(g);
+
+/** Querschnitt des Durchgangs im Verhältnis zu einem anderen Innen-Ø (Engstelle) */
+export const areaRatio = (d: number, other: number) => (d * d) / (other * other);
+
+/** Kugel aufrecht auf einem Anschluss (Stecker unten): 45° von (rIn, rOut) bei z = 0 auf den Hals, Hals, Kugel. */
+export function ballOnPortLayout(g: SegLayout, rIn: number, rOut: number) {
+  const rn = neckR(g);
+  const h = Math.max(Math.abs(rOut - rn), Math.abs(rIn - g.r0), 1);
+  const zB = h + 4 + ballBelow(g, rn);
+  return { h, zB, height: zB + ballAbove(g) };
+}
+export function ballOnPort(g: SegLayout, rIn: number, rOut: number): Shape3D {
+  const { h, zB } = ballOnPortLayout(g, rIn, rOut);
+  const cone = revolveProfile([rIn, 0], [L(rOut, 0), L(neckR(g), h), L(g.r0, h)]);
+  return cone.fuse(uprightBall(g, h - 0.01, zB)) as Shape3D;
+}

@@ -893,6 +893,65 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Saugrüssel: Schelle, Endstücke, Klemmung, Probestück', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Saugrüssel/ }).click();
+    const code = () => pg.locator('.stage-head .code').innerText();
+    expect((await code()).trim() === 'F32 · 10 × Ø25', 'Kopfzeile: ' + (await code()));
+    await ready(pg);
+    await step(pg, 'Rüssel');
+    // Schelle ohne Säulenmaß: Fehler, Download gesperrt
+    await pg.getByRole('radio', { name: 'Stecker' }).first().click();
+    await pg.getByLabel('Mit Schelle für eine runde Säule').check();
+    expect((await pg.locator('.tk-issues li.error').innerText()).includes('Durchmesser der Säule'), 'Fehler ohne Säule fehlt');
+    await until(pg, async () => !(await downloadOpen(pg)()), 'Download trotz fehlender Säule offen');
+    await fill(pg, 'Durchmesser der Säule', '60');
+    await fill(pg, 'Abstand zwischen Säule und Rohr', '5');
+    expect((await pg.getByLabel('Abstand zwischen Säule und Rohr', { exact: true }).inputValue()) === '9', 'Abstand nicht auf 9 mm begrenzt');
+    await pg.getByRole('radio', { name: 'Bohrhaube' }).click();
+    await pg.getByLabel('Nut für eine Bürstenleiste am Rand').check();
+    await fill(pg, 'Anzahl der Glieder', '4');
+    await ready(pg);
+    await until(pg, downloadOpen(pg), 'Download gesperrt');
+    expect((await pg.locator('.kind-line').innerText()).includes('Bohrhaube 60 Schelle 60'), 'Zeile unter der Kopfzeile: ' + (await pg.locator('.kind-line').innerText()));
+    // Engstelle mit Vorschlag
+    const neck = pg.locator('.tk-issues li', { hasText: 'Engstelle' });
+    expect(await neck.count(), 'Hinweis Engstelle fehlt');
+    await neck.getByRole('button').click();
+    expect((await pg.getByLabel('Durchgang innen', { exact: true }).inputValue()) === '30', 'Durchgang nicht auf 30 gesetzt');
+    await ready(pg);
+    await step(pg, 'Passung');
+    // Regler: Wert setzen und input-Ereignis auslösen (wie beim Ziehen)
+    await pg.locator('input[aria-describedby="tfit-hint"]').evaluate((el: HTMLInputElement) => {
+      el.value = '0.25';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect((await pg.locator('.step-body').innerText()).includes('0,25 mm'), 'Klemmung nicht 0,25');
+    await ready(pg);
+    await step(pg, 'Download');
+    const lead = await pg.locator('.lead').first().innerText();
+    expect(lead.includes('4 Glieder') && lead.includes('Schelle für Säule Ø60') && lead.includes('Bohrhaube'), 'Download-Text: ' + lead);
+    const tips = await pg.locator('.tips').innerText();
+    expect(tips.includes('M5 × 25') && tips.includes('DIN 985') && tips.includes('Bürste'), 'Hinweise zur Schelle/Bürste fehlen');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename() === 'osVAC neo Saugruessel M32 Schelle 60 4x30 Bohrhaube 60 Buerste Klemmung 0,25.3mf', 'Dateiname: ' + dl.suggestedFilename());
+    await pg.locator('details.probe summary').click();
+    expect((await pg.locator('details.probe').innerText()).includes('Gelenk des Saugrüssels: zwei Glieder Ø30 mit Klemmung 0,25 mm'), 'Probestück Gelenk fehlt');
+    await pg.locator('details.probe summary').click();
+    // Stutzen: Formular der Stutzen-Adapter erscheint, Schelle nicht
+    await step(pg, 'Rüssel');
+    await pg.getByRole('radio', { name: 'Stutzen' }).click();
+    expect(await pg.getByText('Stutzen am Gerät').count(), 'Stutzen-Formular fehlt');
+    expect(!(await pg.getByLabel('Mit Schelle für eine runde Säule').count()), 'Schelle beim Stutzen sichtbar');
+    await ready(pg);
+    await pg.getByRole('button', { name: /Saugrüssel auf Standard/ }).click();
+    await pg.getByRole('radio', { name: 'Kupplung' }).first().click();
+    await step(pg, 'Passung');
+    await pg.getByRole('button', { name: 'Passung auf Standard zurücksetzen' }).click();
+    expect((await code()).trim() === 'F32 · 10 × Ø25', 'Standard nicht wiederhergestellt: ' + (await code()));
+    await ready(pg);
+  });
+
   await test('Schlauchgewinde: eigene Steigung', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();

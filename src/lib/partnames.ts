@@ -7,6 +7,11 @@ import { getLang } from './i18n';
 /** längere Begriffe zuerst, damit „Schlauchteil“ nicht als „Schlauch“ + „teil“ übersetzt wird */
 const WORDS: [string, string][] = [
   ['Lösehilfe für Stecker', 'Release tool for plugs'],
+  ['Endstück', 'End piece'],
+  ['Glied', 'Link'],
+  ['Gelenk', 'Joint'],
+  ['Klemmung', 'grip'],
+  ['Schelle', 'Clamp'],
   ['Anschlussplatte', 'Port plate'],
   ['Schlauchplatte', 'Hose plate'],
   ['Lösehilfe für Kupplung', 'Release tool for couplings'],

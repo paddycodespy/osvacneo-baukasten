@@ -51,7 +51,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Docks und Halter](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Saugrüssel](#ruessel), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -354,6 +354,21 @@ Ob die Düse mit einem **Stecker (M)** oder einer **Kupplung (F)** angeschlossen
 - **Nut für eine Bürstenleiste:** eine Rille rundum zum Einkleben einer Streifenbürste.
 
 Unter den Einstellungen steht, ob die Düse ohne Stützen druckbar ist.
+
+## Saugrüssel {#ruessel}
+
+Ein beweglicher Rüssel aus Gliedern mit Kugelgelenken, z. B. für die Ständerbohrmaschine, den Bandschleifer oder die Werkbank. Er lässt sich von Hand biegen und bleibt in jeder Stellung stehen. Jedes Gelenk knickt um bis zu 20°.
+
+- **Anschluss hinten (A):** *Kupplung* oder *Stecker* von osVAC neo für den Schlauch, oder *Stutzen*: ein Rohrteil für einen Stutzen am Gerät, gemessen wie bei [Stecker → Stutzen](#stutzen).
+- **Mit Schelle für eine runde Säule** (nur bei Kupplung und Stecker): Das Rohr liegt quer neben der Säule, der Rüssel geht zur Seite. **Säule Ø** musst du eintragen (45 bis 150 mm, mit dem Messschieber messen); vorher ist der Download gesperrt. **Abstand zur Säule** ist die freie Luft zwischen Säule und Kupplung bzw. Rohr (mindestens Ringwand + 3 mm, höchstens 120 mm). Gespannt wird mit einer Schraube **M5 × 25** und einer selbstsichernden Mutter **M5 (DIN 985)**, die von oben in den Schlitz der Lasche gelegt wird. In die flache Nut innen passt ein Gummistreifen, z. B. ein Stück Fahrradschlauch.
+- **Glieder:** *Anzahl* (1 bis 30) und *Durchgang* (15 bis 40 mm). Unter den Feldern steht, wie dick und wie lang der Rüssel wird. Ist der Durchgang viel enger als der Anschluss, meldet die App eine *Engstelle* mit Vorschlag.
+- **Endstück vorne (B):** *Trichter* (Ø50 bis 150 mm), *Bohrhaube* (Loch für den Bohrer 40 bis 100 mm, die Haube wird etwa 70 mm größer; der Rüssel kommt von der Seite), *Düse* (wie bei der [Saugdüse](#duese), Art und Länge), *Rohr*, *Stecker* oder *Kupplung* (dann lässt sich vorne alles von osVAC neo anstecken). Trichter und Bohrhaube gibt es mit **Nut für eine Bürstenleiste**.
+
+In **Passung** stellst du die **Klemmung der Gelenke** ein (Standard 0,15 mm): Um so viel ist die Kugel größer als der Napf. Hält der Rüssel seine Stellung nicht, mehr; gehen die Glieder zu schwer zusammen, weniger. Im Download gibt es dazu das **Probestück** *Gelenk* aus zwei Gliedern.
+
+> Tipp: Glieder in PETG drucken, nicht in TPU. Jedes Glied ist ein eigenes Objekt; passt nicht alles auf ein Druckbett, verteilt der Slicer die Teile auf mehrere Platten. Zusammenbau: die Kugel eines Glieds mit dem Handballen in den Napf des nächsten drücken, bis es einrastet.
+
+> Achtung: Bei der Bohrhaube muss das Loch mindestens 20 mm größer sein als der größte Bohrer und das Bohrfutter. Die Haube vor dem Einschalten so einstellen, dass sie nirgends am Bohrer anliegt.
 
 ## Nebenluft-Regler {#nebenluft}
 

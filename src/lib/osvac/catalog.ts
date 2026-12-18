@@ -12,6 +12,7 @@ import { DEFAULT_MAGNET, magnetName } from './magnet';
 import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
 import { DEFAULT_LINK } from './link';
+import { DEFAULT_TRUNK, type TrunkSpec } from './trunk';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -50,6 +51,8 @@ export interface AdapterKind {
   holder?: boolean;
   /** Schlauch ↔ Schlauch: zwei Schlauchseiten, wahlweise Kabelausgang (eigenes Formular) */
   link?: boolean;
+  /** Saugrüssel: Kugelgelenk-Kette mit Anschluss und Endstück (eigenes Formular) */
+  trunk?: boolean;
   fileName: (p: OsvacParams, o?: asm.BuildOptions) => string;
 }
 
@@ -64,7 +67,7 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder' | 'trunk';
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -75,6 +78,25 @@ function pipeName(o?: asm.BuildOptions): string {
 
 /** Zahl im Dateinamen: Komma (Deutsch) bzw. Punkt (Englisch) */
 const n = (v: number) => (Number.isInteger(v) ? String(v) : getLang() === 'en' ? String(v) : String(v).replace('.', ','));
+
+/** Saugrüssel: Kurzname (Kopfzeile, z. B. „F32 · 10 × Ø25“), Zeile darunter („Saugrüssel · Trichter 80“) und Dateiname */
+export function trunkName(s: TrunkSpec, p: OsvacParams, pipe?: asm.BuildOptions['pipe']) {
+  const a = s.a === 'female' ? `F${n(p.femaleDiameterInner)}` : s.a === 'male' ? `M${n(p.maleDiameterInner)}` : `${t('Stutzen', 'Port')} ${pipe ? n(Math.round(pipe.d1Inner * 10) / 10) : ''}`.trim();
+  const b =
+    s.b === 'funnel' ? `${t('Trichter', 'Funnel')} ${n(s.funnelD)}`
+    : s.b === 'hood' ? `${t('Bohrhaube', 'Drill hood')} ${n(s.hole)}`
+    : s.b === 'pipe' ? `${t('Rohr', 'Pipe')} ${n(s.pipeLen)}`
+    : s.b === 'male' ? `M${n(s.bD)}`
+    : s.b === 'female' ? `F${n(s.bD)}`
+    : t('Düse', 'Nozzle');
+  const clamp = s.clamp && s.column > 0 && s.a !== 'machine' ? ` ${t('Schelle', 'Clamp')} ${n(s.column)}` : '';
+  const brush = s.brush && (s.b === 'funnel' || s.b === 'hood') ? ` ${t('Bürste', 'Brush')}` : '';
+  return {
+    code: `${a} · ${s.count} × Ø${n(s.d)}`,
+    sub: `${t('Saugrüssel', 'Suction arm')} · ${b}${clamp}`,
+    file: `${t('Saugruessel', 'Suction arm')} ${a}${clamp} ${s.count}x${n(s.d)} ${b.replace('Düse', 'Duese')}${brush}`.replace(/ü/g, 'ue'),
+  };
+}
 
 export const KINDS: AdapterKind[] = [
   {
@@ -230,6 +252,20 @@ export const KINDS: AdapterKind[] = [
     build: asm.buildFree,
     parts: asm.partsFree,
     fileName: (_p, o) => `osVAC neo ${freeSummary(o?.free ?? DEFAULT_FREE).file.replace(/ (Freiform|Freeform)/, '').replace(' Duese ', ' Saugduese ')}`,
+  },
+  {
+    id: 'TRUNK',
+    group: 'accessory',
+    get code() { return t('Rüssel', 'Arm'); },
+    get title() { return t('Saugrüssel', 'Suction arm'); },
+    get description() { return t('Beweglicher Rüssel aus Kugelgelenken, der in jeder Stellung stehen bleibt. Vorne Trichter, Bohrhaube oder Düse, hinten Kupplung, Stecker oder Stutzen, auf Wunsch mit Schelle für die Säule einer Bohrmaschine.', 'Flexible arm of ball joints that stays in any position. Funnel, drill hood or nozzle at the front, coupling, plug or port at the back, optionally with a clamp for the column of a drill press.'); },
+    ends: { top: 'trunk', bottom: null },
+    diameters: [],
+    trunk: true,
+    available: true,
+    build: asm.buildTrunk,
+    parts: asm.partsTrunk,
+    fileName: (p, o) => `osVAC neo ${trunkName({ ...DEFAULT_TRUNK, ...o?.trunk }, p, o?.pipe).file}`,
   },
   {
     id: 'BLEED',

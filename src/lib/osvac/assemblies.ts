@@ -16,7 +16,7 @@ import { DEFAULT_LINK, linkBody, linkLayout, linkParamsB, type LinkSpec } from '
 import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
 import { pipeCone, pipeTransition, pipeRibs, DEFAULT_PIPE, type PipeSpec } from './machine';
 import { deriveParams, type OsvacInput } from './params';
-import { planFree, partPlacements, inPart2, hasSplit, placeShape, isIdentity, placementKey, localPlacement, loosePlacements, DEFAULT_FREE, OSVAC_TRANSITION, type FreeSpec, type Placement, type V3 } from './freeform';
+import { planFree, partPlacements, inPart2, hasSplit, placeShape, isIdentity, placementKey, localPlacement, loosePlacements, DEFAULT_FREE, OSVAC_TRANSITION, OSVAC_HEIGHT, freeFootprint, type FreeSpec, type Placement, type V3 } from './freeform';
 import { DEFAULT_GATE, gateLayout, gateLower, gateUpper, gateSlider, gateClip, gateBed, upperOnBed, type GateSpec } from './gate';
 import { flapLayout, flapHousing, flapDisc, flapShaft, flapClip, flapBed } from './flap';
 import type { SectionCut } from '../worker/protocol';
@@ -26,6 +26,8 @@ import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread
 import { UserError } from '../errors';
 import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
 import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
+import { DEFAULT_TRUNK, segLayout, segment, anchorLayout, anchorBody, clampBody, clampExtent, socketUp, socketUpLayout, invertedBall, invertedBallLayout, ballOnPort, nozzleBall, funnel, funnelLayout, hood, hoodLayout, openPipe, type TrunkSpec } from './trunk';
+import { nozzleToFree, NOZZLE_KINDS, DEFAULT_NOZZLE, type NozzleSpec } from './nozzle';
 
 export interface Body {
   name: string;
@@ -109,6 +111,8 @@ export interface BuildOptions {
   holder?: HolderSpec;
   /** Schlauchverbinder: Seite B und Kabelausgang (Seite A: hoseDiameterInner, hoseHand, hosePitch) */
   link?: LinkSpec;
+  /** Saugrüssel: Glieder, Anschluss A, Endstück B (Größe von A in den Eingaben, Rohrteil am Stutzen in pipe) */
+  trunk?: TrunkSpec;
 }
 
 /** Lippendichtungen: Vorspannung der Lippe und je Kupplung Größe (und ob sie in der Kappe eines Steckers steckt) */
@@ -808,6 +812,145 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return out;
 }
 
+// ---------------------------------------------------------------- Saugrüssel
+
+/** Düse am Saugrüssel: Vorlage der Saugdüse mit Anschluss = Durchgang, Wand 2 mm (wie der Hals der Kugel) */
+export function trunkNozzle(s: TrunkSpec): NozzleSpec {
+  const k = NOZZLE_KINDS.find((x) => x.id === s.nozzleKind) ?? NOZZLE_KINDS[1];
+  return { ...structuredClone(DEFAULT_NOZZLE), ...k.values, kind: k.id, a: { type: 'male', d: s.d }, wall: 2, length: s.nozzleLength };
+}
+
+/** Glieder in einer Reihe nach der anderen; Abstand und größte Breite einer Reihe auf dem Druckbett */
+const BED_GAP = 6, BED_ROW = 230;
+
+/**
+ * Saugrüssel: Anschluss A, Endstück B und alle Glieder auf einem Druckbett, jedes als eigenes Objekt im 3MF.
+ * Anordnung in Reihen (größte Reihe 230 mm), Anschluss und Endstück zuerst.
+ */
+export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const s = { ...DEFAULT_TRUNK, ...o.trunk };
+  const g = segLayout(s.d, s.fit);
+  const W = p.generalMaterialWidth;
+  const base = { kind: 'trunk', d: s.d, fit: s.fit };
+  type Item = { name: string; parts: Part[]; box: [number, number, number, number]; cutN?: V3 };
+  const items: Item[] = [];
+  const up = (q: Part, z: number, tag = ''): Part => rewrap(q, () => q.make().translate([0, 0, z]) as Shape3D, [], { name: `${q.name}${tag}`, key: JSON.stringify([JSON.parse(q.key), 'up', z]) });
+
+  // Anschluss A
+  {
+    const out: Part[] = [];
+    let box: Item['box'];
+    let cutN: V3 = [0, 1, 0];
+    if (s.a === 'machine') {
+      const pipe = o.pipe ?? DEFAULT_PIPE;
+      const { depth } = socketUpLayout(g);
+      const zT = -depth; // Unterkante Napfteil im System „oben z = 0“
+      const H = depth + pipe.transition + pipe.length;
+      out.push(part('Anschluss', 0.5, { ...base, a: 'machine', H }, () => socketUp(g).translate([0, 0, H]) as Shape3D));
+      out.push(part('Übergang', 0.1, { ...base, pipe, kind: 'trunkPipe', H }, () => pipeTransition(g.r0, g.Rso, pipe).translate([0, 0, zT + H]) as Shape3D));
+      out.push(part('Rohr', 12, { pipe, text: o.text, z: zT - pipe.transition + H }, () => pipeCone(pipe, o).translate([0, 0, zT - pipe.transition + H]) as Shape3D, { probe: { t: 'P', pipe }, src: SRC_PIPE }));
+      out.push(...pipeRibPart(pipe, o, zT - pipe.transition + H));
+      const r = Math.max(g.Rso, Math.max(pipe.d1Inner, pipe.d2Inner) / 2 + Math.max(pipe.wall, 2) + 1);
+      box = [-r, r, -r, r];
+    } else {
+      const fem = s.a === 'female';
+      const rIn = fem ? p.femaleDiameterInner / 2 : p.maleDiameterInner / 2;
+      const rOut = fem ? rIn + W : p.maleDiameterOuter / 2;
+      const rPort = fem ? p.femaleDiameterOuter / 2 : p.maleDiameterOuter / 2 + p.bajonettNaseDicke;
+      const clamp = s.clamp && s.column > 0;
+      const lay = anchorLayout(g, rIn, rOut, s, rPort);
+      const dep = { ...base, a: s.a, rIn, rOut };
+      out.push(part('Anschluss', 0.5, dep, () => anchorBody(g, lay, rIn, rOut)));
+      if (fem) for (const q of female(p, o)) out.push(up(q, lay.zPort + p.femaleHeight));
+      else out.push(up(part('Male', 9, { ...dM(p, o), rot: 'flip' }, () => flippedMale(p, o), mP(p)), lay.zPort + p.maleHeight));
+      const r = Math.max(g.Rso, rPort);
+      if (clamp) {
+        out.push(part('Schelle', 2, { ...dep, col: s.column, gap: s.clampGap }, () => clampBody(g, lay, s, rIn, rOut)));
+        box = [-Math.max(r, 15), Math.max(r, 15), clampExtent(lay, s.column).y0, r];
+        cutN = [1, 0, 0];
+      } else box = [-r, r, -r, r];
+    }
+    items.push({ name: 'Anschluss', parts: out, box, cutN });
+  }
+
+  // Endstück B
+  {
+    const out: Part[] = [];
+    let box: Item['box'];
+    if (s.b === 'funnel') {
+      const L = funnelLayout(g, s.funnelD);
+      out.push(part('Endstück', 1, { ...base, b: 'funnel', D: s.funnelD, brush: s.brush }, () => funnel(g, s.funnelD, s.brush)));
+      box = [-L.radius, L.radius + L.tab, -L.radius, L.radius];
+    } else if (s.b === 'hood') {
+      const L = hoodLayout(g, s.hole);
+      out.push(part('Endstück', 1, { ...base, b: 'hood', hole: s.hole, brush: s.brush }, () => hood(g, s.hole, s.brush)));
+      box = [-L.radius - L.tab, L.radius, -L.radius, L.radius];
+    } else if (s.b === 'pipe') {
+      out.push(part('Endstück', 0.3, { ...base, b: 'pipe', len: s.pipeLen }, () => openPipe(g, s.pipeLen)));
+      box = [-g.Rb, g.Rb, -g.Rb, g.Rb];
+    } else if (s.b === 'male') {
+      const pB = withDiameter(p, 'male', s.bD);
+      const rIn = pB.maleDiameterInner / 2, rOut = pB.maleDiameterOuter / 2;
+      // Stecker mit der Spitze nach unten auf der Druckhilfe (wie bei MxxFyy); deren Teller liegt 1 mm unter der Spitze
+      const zM = pB.maleHeight + 1;
+      out.push(up(part('Male', 9, dM(pB, o), () => maleTube(pB, o), mP(pB)), zM, ' B'));
+      if (o.supports !== false) out.push(up(part('Druckhilfe', 1, dS(pB), () => maleSupport(pB), { helper: true, src: SRC_M }), zM, ' B'));
+      out.push(part('Endstück', 0.3, { ...base, b: 'male', rIn, rOut, z: zM }, () => ballOnPort(g, rIn, rOut).translate([0, 0, zM]) as Shape3D));
+      const r = Math.max(g.Rb, rOut + 20);
+      box = [-r, r, -r, r];
+    } else if (s.b === 'female') {
+      const pB = withDiameter(p, 'female', s.bD);
+      const rIn = pB.femaleDiameterInner / 2, rOut = rIn + W;
+      const L = invertedBallLayout(g, rIn, rOut);
+      out.push(part('Endstück', 0.3, { ...base, b: 'female', rIn, rOut }, () => invertedBall(g, rIn, rOut)));
+      for (const q of female(pB, o)) out.push(up(q, L.zEnd + pB.femaleHeight, ' B'));
+      const r = Math.max(g.Rb, pB.femaleDiameterOuter / 2);
+      box = [-r, r, -r, r];
+    } else {
+      // Düse: Formstücke wie bei der Saugdüse (Anschluss A als Stecker geplant), statt des Steckers die Kugel
+      const n = trunkNozzle(s);
+      const spec = nozzleToFree(n);
+      const plan = planFree(spec);
+      const err = plan.issues.find((x) => x.level === 'error');
+      if (err) throw new UserError(tr(`Düse: ${err.text}`, `Nozzle: ${err.text}`));
+      const { p1 } = partPlacements(spec, plan);
+      const zStart = -OSVAC_HEIGHT.male - OSVAC_TRANSITION;
+      out.push(placedPart(part('Endstück', 0.3, { ...base, b: 'nozzle', z: zStart }, () => nozzleBall(g, zStart)), p1));
+      for (const b of plan.bodies) out.push(placedPart(part(b.name, b.cost, b.dep as object, b.make), p1));
+      const f = freeFootprint(spec, plan);
+      box = [Math.min(f.x0, -g.Rb), Math.max(f.x1, g.Rb), Math.min(f.y0, -g.Rb), Math.max(f.y1, g.Rb)];
+    }
+    items.push({ name: 'Endstück', parts: out, box });
+  }
+
+  // Glieder
+  for (let i = 0; i < s.count; i++) {
+    const r = g.Rso;
+    items.push({ name: `Glied ${i + 1}`, parts: [part(`Glied ${i + 1}`, 0.2, { ...base, seg: true }, () => segment(g), { probe: { t: 'R', d: s.d, fit: s.fit } })], box: [-r, r, -r, r] });
+  }
+
+  // Druckbett: Reihen von links nach rechts, die nächste Reihe dahinter (+y)
+  const out: Part[] = [];
+  let x = 0, y = 0, rowH = 0;
+  for (const it of items) {
+    const [x0, x1, y0, y1] = it.box;
+    if (x > 0 && x + (x1 - x0) > BED_ROW) {
+      x = 0;
+      y += rowH + BED_GAP;
+      rowH = 0;
+    }
+    const dx = x - x0, dy = y - y0;
+    rowH = Math.max(rowH, y1 - y0);
+    x += x1 - x0 + BED_GAP;
+    for (const q of it.parts) {
+      const moved = dx || dy ? rewrap(q, () => q.make().translate([dx, dy, 0]) as Shape3D, [], { key: JSON.stringify([JSON.parse(q.key), 'at', r2(dx), r2(dy)]) }) : q;
+      out.push({ ...moved, object: it.name, cut: { p: [dx, dy, 0], n: it.cutN ?? [0, 1, 0] } });
+    }
+  }
+  return out;
+}
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
 // Kompatible Bau-Funktionen (alle Körper sofort)
 export const buildFemale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFemale(p, o));
 export const buildMale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMale(p, o));
@@ -818,6 +961,7 @@ export const buildHose = (p: OsvacParams, o: BuildOptions = {}) => buildAll(part
 export const buildFxxHyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFxxHyy(p, o));
 export const buildMxxHyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMxxHyy(p, o));
 export const buildLink = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsLink(p, o));
+export const buildTrunk = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsTrunk(p, o));
 export const buildFree = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFree(p, o));
 export const buildGate = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsGate(p, o));
 export const buildHelper = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsHelper(p, o));
@@ -854,7 +998,7 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const base = { g: p.maleFemaleGapSize, W: p.generalMaterialWidth, lang: getLang() };
   let x = 0;
   items.forEach((r, i) => {
-    const pq = r.t === 'P' || r.t === 'D' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
+    const pq = r.t === 'P' || r.t === 'D' || r.t === 'R' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
     const rad = probeRadius(pq, r);
     if (i > 0) x += rad;
     const at = x;
@@ -864,6 +1008,14 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
     const mv = (sh: Shape3D) => sh.translate([at, 0, 0]) as Shape3D;
     if (r.t === 'F') out.push(part(name, 4, { kind: 'probeF', d: r.d, ...base, x: at }, () => mv(femaleProbe(pq)), ex()));
     else if (r.t === 'M') out.push(part(name, 4, { kind: 'probeM', d: r.d, ...base, x: at }, () => mv(maleProbe(pq)), ex()));
+    else if (r.t === 'R') {
+      // zwei gleiche Glieder: eins in das andere drücken und ausprobieren, wie fest das Gelenk hält
+      const g = segLayout(r.d, r.fit);
+      for (const k of [0, 1]) {
+        const dx = (k ? 1 : -1) * (g.Rso + 1.5);
+        out.push(part(`${name} ${k + 1}`, 0.2, { kind: 'probeR', d: r.d, fit: r.fit, x: at, k }, () => segment(g).translate([at + dx, 0, 0]) as Shape3D, ex()));
+      }
+    }
     else if (r.t === 'S') {
       const k = { kind: 'probeS', ...dH(pq), housed: r.housed, x: at, lang: getLang(), ...(r.orig ? { orig: true } : {}) };
       out.push(

@@ -2632,6 +2632,11 @@ function partBox(pl: Placement, pts: [V3, number][]): Box2 {
   return box;
 }
 
+/** Grundriss des ungeteilten Aufbaus auf dem Druckbett (für die Anordnung neben anderen Teilen, z. B. am Saugrüssel) */
+export function freeFootprint(spec: FreeSpec, plan: FreePlan): Box2 {
+  return partBox(partPlacements(spec, plan).p1, partPoints(spec, plan, 1));
+}
+
 /** Punkte (mit Radius) je Teil: 1 = mit Anschluss A (bzw. alles, wenn ungeteilt), 2 = mit Ende B */
 function partPoints(spec: FreeSpec, plan: FreePlan, part: 1 | 2): [V3, number][] {
   const sp = plan.split, w = spec.wall;
