@@ -13,7 +13,7 @@
   import ThreadInfo from '../ThreadInfo.svelte';
   import { MOUNT_LABELS, ORIENT_LABELS, STYLE_LABELS, FLAP_D_MIN, type GateMount, type GateOrient, type GateStyle } from '../../lib/osvac/gate';
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
-  import { TRUNK_A_LABELS, TRUNK_B_LABELS, TRUNK_LIMITS, clampGapMin, clampWall, type TrunkA, type TrunkB, type TrunkNozzle } from '../../lib/osvac/trunk';
+  import { TRUNK_A_LABELS, TRUNK_B_LABELS, TRUNK_LIMITS, clampGapMin, clampWall, clampScrew, type TrunkA, type TrunkB, type TrunkNozzle } from '../../lib/osvac/trunk';
   import { NOZZLE_KINDS } from '../../lib/osvac/nozzle';
 
   /** Erklärung je Halter */
@@ -214,7 +214,7 @@
   <div class="x-list">
     <div class="x-item">
       <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.clamp} /> {t('Mit Schelle für eine runde Säule', 'With clamp for a round column')}</label>
-      <p class="hint">{t(`Zum Beispiel an der Säule einer Ständerbohrmaschine. Das Rohr liegt quer neben der Säule, der Rüssel geht zur Seite. Gespannt mit einer Schraube M5 und einer selbstsichernden Mutter.`, `For example on the column of a drill press. The pipe lies across next to the column, the arm goes off to the side. Tightened with an M5 screw and a self-locking nut.`)}</p>
+      <p class="hint">{t(`Zum Beispiel an der Säule einer Ständerbohrmaschine. Das Rohr liegt quer neben der Säule, der Rüssel geht zur Seite. Gespannt mit einer Zylinderkopfschraube M5 und einer selbstsichernden Mutter, beide versenkt.`, `For example on the column of a drill press. The pipe lies across next to the column, the arm goes off to the side. Tightened with an M5 socket head cap screw and a self-locking nut, both recessed.`)}</p>
     </div>
   </div>
   {#if tk.clamp}
@@ -226,7 +226,7 @@
         <NumberField bind:value={app.trunk.clampGap} min={clampGapMin(tk.column)} max={TRUNK_LIMITS.clampGap[1]} step={1} label={t('Abstand zwischen Säule und Rohr', 'Distance between column and pipe')} />
       </Field>
     </div>
-    {#if tk.column > 0}<p class="hint">{t(`Ring ${fmt(clampWall(tk.column))} mm Wand, 30 mm breit. Dazu eine Schraube M5 × 25 und eine Mutter M5 nach DIN 985.`, `Ring with ${fmt(clampWall(tk.column))} mm wall, 30 mm wide. Plus an M5 × 25 screw and an M5 nut to DIN 985.`)}</p>{/if}
+    {#if tk.column > 0}<p class="hint">{t(`Ring ${fmt(clampWall(tk.column))} mm Wand, 30 mm breit. Dazu eine Zylinderkopfschraube M5 × ${clampScrew()} und eine Mutter M5 nach DIN 985; beide verschwinden in den Laschen.`, `Ring with ${fmt(clampWall(tk.column))} mm wall, 30 mm wide. Plus an M5 × ${clampScrew()} socket head cap screw and an M5 nut to DIN 985; both disappear inside the ears.`)}</p>{/if}
   {/if}
 {/if}
 

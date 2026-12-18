@@ -246,10 +246,11 @@ export function nozzleBall(g: SegLayout, zStart: number): Shape3D {
 
 export const CLAMP = {
   width: 30,
-  /** Spalt und Laschen */
+  /** Spalt und Laschen: Lasche mit dem Schraubenkopf (Senkung + 4 mm darunter), Lasche mit der Mutter, Höhe */
   gap: 4,
-  earT: 9,
-  earH: 16,
+  earHead: 9.5,
+  earNut: 15,
+  earH: 18,
   /** Spiel an der Säule (auf den Radius) */
   play: 0.3,
   /** Nut innen für einen Gummistreifen (z. B. Stück Fahrradschlauch) */
@@ -257,17 +258,28 @@ export const CLAMP = {
   rubberMargin: 4,
   /** Steg: zwei Rippen */
   rib: 6,
-  /** Mutter M5 DIN 985: Schlüsselweite + Spiel, Tiefe der Tasche; Bohrung für die Schraube */
-  nutSW: 8.3,
-  nutDepth: 5.6,
+  /** Zylinderkopfschraube M5 (ISO 4762): Bohrung, Senkung für den Kopf (Ø8,5 × 5) */
   screwHole: 5.5,
+  headD: 9.2,
+  headDepth: 5.5,
+  /**
+   * Mutter M5 DIN 985 (SW 8, 5 hoch): Schlitz von oben, so breit wie die Schlüsselweite und so dick wie die Mutter,
+   * innen in der Lasche (nutFar = Abstand der inneren Mutterfläche von der Außenseite): das Schraubenende bleibt in
+   * der Lasche verborgen.
+   */
+  nutSW: 8.3,
+  nutT: 5.4,
+  nutFar: 11.5,
 };
 /** Wand des Rings: wächst ab Ø100 mit */
 export const clampWall = (col: number) => Math.max(6, Math.round(col * 0.06 * 2) / 2);
 /** kleinster Abstand zwischen Säule und Rohr/Kupplung: Ringwand + 3 mm Luft */
 export const clampGapMin = (col: number) => clampWall(col || 60) + 3;
-/** Schraubenlänge M5 (auf 5 mm aufgerundet): Kopf-Lasche, Spalt, bis zur Mutter, Mutter 5 mm, 1,5 mm Überstand */
-export const clampScrew = () => Math.ceil((CLAMP.earT * 2 + CLAMP.gap - CLAMP.nutDepth + 5 + 1.5) / 5) * 5;
+/**
+ * Schraubenlänge M5 (Länge unter dem Kopf, auf 5 mm aufgerundet): Lasche unter dem Kopf, Spalt, bis zur Mutter,
+ * Mutter samt Klemmring (5 mm), 1,5 mm Überstand. Kürzer als der Weg bis zur Außenseite der Mutter-Lasche.
+ */
+export const clampScrew = () => Math.ceil((CLAMP.earHead - CLAMP.headDepth + CLAMP.gap + CLAMP.earNut - CLAMP.nutFar + 5 + 1.5) / 5) * 5;
 
 export interface AnchorLayout {
   /** Unterkante des Anschlusses von osVAC neo (Kupplung/Stecker sitzt darüber) */
@@ -308,8 +320,9 @@ export function anchorBody(g: SegLayout, lay: AnchorLayout, rIn: number, rOut: n
 
 /**
  * Schelle neben dem Rohr (Säulenachse = x, steht auf dem Bett), mit Steg aus zwei Rippen zum Rohr. Das Säulenloch hat
- * oben eine Spitze (Tropfenform, druckbar), dort liegt auch der Spalt. M5 quer durch die Laschen, Sechskanttasche für
- * die Mutter (DIN 985) in der Lasche zum Rohr hin. Innen eine flache Nut für einen Gummistreifen.
+ * oben eine Spitze (Tropfenform, druckbar), dort liegt auch der Spalt. Zylinderkopfschraube M5 quer durch die Laschen,
+ * der Kopf versenkt auf der Seite weg vom Rohr, die Mutter (DIN 985) in einem Schlitz in der Lasche zum Rohr hin; Kopf
+ * und Schraubenende verschwinden in den Laschen. Innen eine flache Nut für einen Gummistreifen.
  */
 export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: number, rOut: number): Shape3D {
   const W = CLAMP.width;
@@ -325,14 +338,14 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   let ring = onX(drawCircle(RoS).translate(yc, zc));
   const t = zc - RoS * c45;
   ring = ring.fuse(onX(poly([[yc - RoS * c45, zc - RoS * c45], [yc - RoS * c45 + t, 0], [yc + RoS * c45 - t, 0], [yc + RoS * c45, zc - RoS * c45]]))) as Shape3D;
-  const { gap, earT, earH } = CLAMP;
+  const { gap, earHead, earNut, earH } = CLAMP;
   // Laschen über der Spitze des Säulenlochs; bei großen Säulen ragt die Spitze über den Ring, dann trägt ein Sockel so
   // breit, dass die 45°-Dächer der Spitze ganz in ihm liegen (sonst beginnen an den Seiten kleine Stücke in der Luft)
   const ce = clampEars(s.column, RoS);
   const zE = zc + ce.base, zEar1 = zE + earH;
-  const he = gap / 2 + earT;
-  ring = ring.fuse(onX(poly([[yc - he, zc], [yc + he, zc], [yc + he, zEar1], [yc - he, zEar1]]))) as Shape3D;
-  if (ce.w > he) ring = ring.fuse(onX(poly([[yc - ce.w, zc], [yc + ce.w, zc], [yc + ce.w, zE], [yc - ce.w, zE]]))) as Shape3D;
+  const yH = yc - gap / 2 - earHead, yN = yc + gap / 2 + earNut; // Außenseiten der Laschen
+  ring = ring.fuse(onX(poly([[yH, zc], [yN, zc], [yN, zEar1], [yH, zEar1]]))) as Shape3D;
+  if (ce.w > Math.max(yc - yH, yN - yc)) ring = ring.fuse(onX(poly([[yc - ce.w, zc], [yc + ce.w, zc], [yc + ce.w, zE], [yc - ce.w, zE]]))) as Shape3D;
   // Steg: zwei Rippen an den Rändern der Schelle, bis unter den Übergang
   const zWeb = Math.max(Math.min(lay.zCone, zc + RoS * 0.7), 12);
   const rib = (x0: number) => poly([[yc, 0], [0, 0], [0, zWeb], [yc + RoS * 0.5, zWeb]]).sketchOnPlane('YZ', x0).extrude(CLAMP.rib) as Shape3D;
@@ -344,17 +357,17 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   ring = ring.cut(drop(Ri + CLAMP.rubberDepth, W - 2 * CLAMP.rubberMargin)) as Shape3D;
   // Spalt
   ring = ring.cut(onX(poly([[yc - gap / 2, zc], [yc + gap / 2, zc], [yc + gap / 2, zEar1 + 1], [yc - gap / 2, zEar1 + 1]]), W + 2)) as Shape3D;
-  // Schraube quer (y) in Tropfenform; Mutter in der Lasche zum Rohr hin, von oben eingelegt (Schlitz so breit wie die
-  // Schlüsselweite, die Mutter kann sich nicht drehen; keine Decke über der Mutter, druckt ohne Stützen)
-  const zS = zE + earH / 2 + 1;
-  const rs = CLAMP.screwHole / 2;
-  const y0 = yc - gap / 2 - earT - 1, len = 2 * earT + gap + 2;
-  const tear = poly([[-rs * c45, zS + rs * c45], [0, zS + rs * Math.SQRT2], [rs * c45, zS + rs * c45]]).sketchOnPlane('XZ', -y0).extrude(-len) as Shape3D;
-  ring = ring.cut((makeCylinder(rs, len, [0, y0, zS], [0, 1, 0]) as unknown as Shape3D).fuse(tear)) as Shape3D;
+  // Schraube quer (y), Bohrung und Senkung in Tropfenform (druckbar)
+  const zS = zE + earH / 2;
+  const tearHole = (r: number, ya: number, yb: number) =>
+    (makeCylinder(r, yb - ya, [0, ya, zS], [0, 1, 0]) as unknown as Shape3D).fuse(poly([[-r * c45, zS + r * c45], [0, zS + r * Math.SQRT2], [r * c45, zS + r * c45]]).sketchOnPlane('XZ', -ya).extrude(-(yb - ya)) as Shape3D) as Shape3D;
+  ring = ring.cut(tearHole(CLAMP.screwHole / 2, yH - 1, yN + 1)) as Shape3D;
+  ring = ring.cut(tearHole(CLAMP.headD / 2, yH - 1, yH + CLAMP.headDepth)) as Shape3D;
+  // Mutter: Schlitz von oben, Ecke unten (Flanken 30°), so dick wie die Mutter, innen in der Lasche
   const hr = CLAMP.nutSW / Math.sqrt(3);
-  const yNut = yc + gap / 2 + earT - CLAMP.nutDepth;
+  const yNut = yN - CLAMP.nutFar;
   const nut = poly([[0, zS - hr], [CLAMP.nutSW / 2, zS - hr / 2], [CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zS - hr / 2]]);
-  ring = ring.cut(nut.sketchOnPlane('XZ', -yNut).extrude(-(CLAMP.nutDepth + 1)) as Shape3D) as Shape3D;
+  ring = ring.cut(nut.sketchOnPlane('XZ', -yNut).extrude(-CLAMP.nutT) as Shape3D) as Shape3D;
   // Rohr innen frei halten
   return ring.cut(anchorRevolve(g, lay, rIn, rOut).inner) as Shape3D;
 }
@@ -367,7 +380,7 @@ export function clampEars(col: number, RoS: number) {
   const Ri = col / 2 + CLAMP.play;
   const peak = Ri * Math.SQRT2;
   const base = Math.max(RoS, peak + 1.5);
-  let w = CLAMP.gap / 2 + CLAMP.earT;
+  let w = CLAMP.gap / 2 + Math.max(CLAMP.earHead, CLAMP.earNut);
   while (w < RoS - 1 && Math.sqrt(RoS * RoS - w * w) < peak - w + 0.5) w += 0.5;
   return { base, w };
 }

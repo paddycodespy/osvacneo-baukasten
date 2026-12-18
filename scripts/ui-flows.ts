@@ -932,7 +932,7 @@ await withPreview(4180, async (url, browser) => {
     const lead = await pg.locator('.lead').first().innerText();
     expect(lead.includes('4 Glieder') && lead.includes('Schelle für Säule Ø60') && lead.includes('Bohrhaube'), 'Download-Text: ' + lead);
     const tips = await pg.locator('.tips').innerText();
-    expect(tips.includes('M5 × 25') && tips.includes('DIN 985') && tips.includes('Bürste'), 'Hinweise zur Schelle/Bürste fehlen');
+    expect(tips.includes('Zylinderkopfschraube M5 × 20') && tips.includes('DIN 985') && tips.includes('Bürste'), 'Hinweise zur Schelle/Bürste fehlen');
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
     expect(dl.suggestedFilename() === 'osVAC neo Saugruessel M32 Schelle 60 4x30 Bohrhaube 60 Buerste Klemmung 0,25.3mf', 'Dateiname: ' + dl.suggestedFilename());
     await pg.locator('details.probe summary').click();
