@@ -258,7 +258,7 @@ export const KINDS: AdapterKind[] = [
     group: 'accessory',
     get code() { return t('Rüssel', 'Arm'); },
     get title() { return t('Saugrüssel', 'Suction arm'); },
-    get description() { return t('Beweglich, bleibt in jeder Stellung stehen. Z. B. für die Bohrmaschine.', 'Flexible, stays in any position. E.g. for the drill press.'); },
+    get description() { return t('Beweglich und bleibt in jeder Stellung stehen, z. B. an der Säulenbohrmaschine.', 'Flexible and stays in any position, e.g. on a pillar drill.'); },
     ends: { top: 'trunk', bottom: null },
     diameters: [],
     trunk: true,

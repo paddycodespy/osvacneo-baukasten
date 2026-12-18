@@ -357,7 +357,7 @@ Unter den Einstellungen steht, ob die Düse ohne Stützen druckbar ist.
 
 ## Saugrüssel {#ruessel}
 
-Ein beweglicher Rüssel aus Gliedern mit Kugelgelenken, z. B. für die Ständerbohrmaschine, den Bandschleifer oder die Werkbank. Er lässt sich von Hand biegen und bleibt in jeder Stellung stehen. Jedes Gelenk knickt um bis zu 20°.
+Ein beweglicher Rüssel aus Gliedern mit Kugelgelenken, z. B. für die Säulenbohrmaschine, den Bandschleifer oder die Werkbank. Er lässt sich von Hand biegen und bleibt in jeder Stellung stehen. Jedes Gelenk knickt um bis zu 20°.
 
 - **Anschluss hinten (A):** *Kupplung* oder *Stecker* von osVAC neo für den Schlauch, oder *Stutzen*: ein Rohrteil für einen Stutzen am Gerät, gemessen wie bei [Stecker → Stutzen](#stutzen).
 - **Mit Schelle für eine runde Säule** (nur bei Kupplung und Stecker): Das Rohr liegt quer neben der Säule, der Rüssel geht zur Seite. **Säule Ø** musst du eintragen (45 bis 150 mm, mit dem Messschieber messen); vorher ist der Download gesperrt. **Abstand zur Säule** ist die freie Luft zwischen Säule und Kupplung bzw. Rohr (mindestens Ringwand + 3 mm, höchstens 120 mm). Gespannt wird mit einer **Zylinderkopfschraube M5 × 20** (ISO 4762 bzw. DIN 912, Innensechskant 4 mm) und einer selbstsichernden Mutter **M5 (DIN 985)**, die von oben in den Schlitz der Lasche am Rohr gelegt wird. Der Kopf sitzt versenkt in der anderen Lasche, das Schraubenende bleibt in der Lasche der Mutter: Nichts steht über. In die flache Nut innen passt ein Gummistreifen, z. B. ein Stück Fahrradschlauch.

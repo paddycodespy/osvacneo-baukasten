@@ -214,7 +214,7 @@
   <div class="x-list">
     <div class="x-item">
       <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.clamp} /> {t('Mit Schelle für eine runde Säule', 'With clamp for a round column')}</label>
-      <p class="hint">{t('Z. B. an einer Bohrmaschine. Der Rüssel geht zur Seite.', 'E.g. on a drill press. The arm goes off to the side.')}</p>
+      <p class="hint">{t('Für die Säule einer Säulenbohrmaschine. Der Rüssel geht zur Seite.', 'For the column of a pillar drill. The arm goes off to the side.')}</p>
     </div>
   </div>
   {#if tk.clamp}

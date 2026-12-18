@@ -356,7 +356,7 @@ Below the settings it says whether the nozzle can be printed without supports.
 
 ## Suction arm {#suction-arm}
 
-A flexible arm made of links with ball joints, e.g. for the drill press, the belt sander or the workbench. You bend it by hand and it stays in any position. Each joint bends by up to 20°.
+A flexible arm made of links with ball joints, e.g. for the pillar drill, the belt sander or the workbench. You bend it by hand and it stays in any position. Each joint bends by up to 20°.
 
 - **Connection at the back (A):** osVAC neo *coupling* or *plug* for the hose, or *port*: a pipe section for a port on the device, measured as for [Plug → port](#port).
 - **With clamp for a round column** (coupling and plug only): the pipe lies across next to the column, the arm goes off to the side. You must enter the **column Ø** (45 to 150 mm, measure it with calipers); until then the download is blocked. **Distance to the column** is the free space between the column and the coupling or pipe (at least ring wall + 3 mm, at most 120 mm). It is tightened with an **M5 × 20 socket head cap screw** (ISO 4762 / DIN 912, 4 mm hex key) and a self-locking **M5 nut (DIN 985)** dropped into the slot of the ear next to the pipe from above. The head sits recessed in the other ear, and the screw end stays inside the nut's ear: nothing sticks out. A rubber strip fits into the shallow groove inside, e.g. a piece of bicycle inner tube.
