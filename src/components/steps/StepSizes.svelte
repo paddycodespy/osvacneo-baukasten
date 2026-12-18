@@ -13,7 +13,7 @@
   import ThreadInfo from '../ThreadInfo.svelte';
   import { MOUNT_LABELS, ORIENT_LABELS, STYLE_LABELS, FLAP_D_MIN, type GateMount, type GateOrient, type GateStyle } from '../../lib/osvac/gate';
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
-  import { TRUNK_A_LABELS, TRUNK_B_LABELS, TRUNK_LIMITS, clampGapMin, clampWall, clampScrew, type TrunkA, type TrunkB, type TrunkNozzle } from '../../lib/osvac/trunk';
+  import { TRUNK_A_LABELS, TRUNK_B_LABELS, TRUNK_LIMITS, clampGapMin, clampScrew, type TrunkA, type TrunkB, type TrunkNozzle } from '../../lib/osvac/trunk';
   import { NOZZLE_KINDS } from '../../lib/osvac/nozzle';
 
   /** Erklärung je Halter */
@@ -29,12 +29,12 @@
   setContext('fieldFlag', (label: string) => (app.machineWarnings.some((w) => w.fixes?.some((fx) => fx.fields.includes(label))) ? 'warn' : null));
   /** Saugrüssel: Erklärung je Endstück */
   const TRUNK_B_HINTS: Record<TrunkB, () => string> = {
-    funnel: () => t('Runder Trichter mit Kugel in der Mitte. Für Bandschleifer, Werkbank, Ständerbohrmaschine ohne Bohrhaube.', 'Round funnel with the ball in the middle. For belt sanders, the workbench, a drill press without a drill hood.'),
-    hood: () => t('Haube mit Loch in der Mitte, durch das der Bohrer geht; der Rüssel kommt von der Seite. Die Haube wird so groß wie nötig (etwa Loch + 70 mm).', 'Hood with a hole in the middle that the drill bit goes through; the arm comes from the side. The hood is made as large as needed (about hole + 70 mm).'),
-    nozzle: () => t('Düse wie bei der Saugdüse, statt des Steckers mit der Kugel. Für eigene Maße die Saugdüse bauen und als Endstück Kupplung wählen.', 'Nozzle as with the suction nozzle, with the ball instead of the plug. For your own sizes, build the suction nozzle and choose coupling as the end piece.'),
-    pipe: () => t('Einfaches Rohrstück mit dem Durchgang des Rüssels.', 'Simple piece of pipe with the bore of the arm.'),
-    male: () => t('Stecker von osVAC neo: Vorne lässt sich alles mit Kupplung anstecken, z. B. eine Saugdüse.', 'osVAC neo plug: anything with a coupling plugs on at the front, e.g. a suction nozzle.'),
-    female: () => t('Kupplung von osVAC neo: Vorne lässt sich alles mit Stecker anstecken, z. B. eine Saugdüse.', 'osVAC neo coupling: anything with a plug plugs on at the front, e.g. a suction nozzle.'),
+    funnel: () => t('Runder Trichter, Kugel in der Mitte.', 'Round funnel, ball in the middle.'),
+    hood: () => t('Der Bohrer geht durch das Loch, der Rüssel kommt von der Seite.', 'The drill bit goes through the hole, the arm comes from the side.'),
+    nozzle: () => t('Wie die Saugdüse, mit Kugel statt Stecker.', 'Like the suction nozzle, with a ball instead of a plug.'),
+    pipe: () => t('Einfaches Rohrstück.', 'Simple piece of pipe.'),
+    male: () => t('Vorne passt alles mit Kupplung.', 'Anything with a coupling fits at the front.'),
+    female: () => t('Vorne passt alles mit Stecker.', 'Anything with a plug fits at the front.'),
   };
 </script>
 
@@ -174,14 +174,14 @@
   <p class="hint">{app.holderSize}.</p>
   <ResetLink show={!app.holderIsDefault} label={t('Maße auf Standard zurücksetzen', 'Reset sizes to default')} onclick={() => app.resetHolder()} />
 {:else if app.kind.trunk}
-  <p class="lead">{t('Der Rüssel besteht aus Gliedern mit Kugelgelenken. Hinten sitzt der Anschluss (A) für Schlauch oder Gerät, vorne das Endstück (B).', 'The arm is made of links with ball joints. The connection (A) for the hose or device sits at the back, the end piece (B) at the front.')}</p>
+  <p class="lead">{t('Glieder mit Kugelgelenken, hinten der Anschluss, vorne das Endstück.', 'Links with ball joints, the connection at the back, the end piece at the front.')}</p>
   <h3 class="sub">{t('Anschluss hinten (A)', 'Connection at the back (A)')}</h3>
   <div class="seg wide" role="radiogroup" aria-label={t('Anschluss hinten', 'Connection at the back')}>
     {#each Object.entries(TRUNK_A_LABELS) as [v, label]}
       <button role="radio" aria-checked={app.trunk.a === v} class:sel={app.trunk.a === v} onclick={() => (app.trunk.a = v as TrunkA)}>{label}</button>
     {/each}
   </div>
-  <p class="hint tight">{app.trunk.a === 'machine' ? t('Rohrteil für einen Stutzen am Gerät, gemessen wie bei „Stecker → Stutzen“.', 'Pipe section for a port on the device, measured as for "Plug → port".') : t(`${app.trunk.a === 'female' ? 'Kupplung' : 'Stecker'} von osVAC neo für den Schlauch. Die Zahl ist der Innendurchmesser.`, `osVAC neo ${app.trunk.a === 'female' ? 'coupling' : 'plug'} for the hose. The number is the inner diameter.`)}</p>
+  <p class="hint tight">{app.trunk.a === 'machine' ? t('Rohrteil für einen Stutzen am Gerät.', 'Pipe section for a port on the device.') : t('Für den Schlauch.', 'For the hose.')}</p>
 {:else if app.kind.helper}
   <p class="lead"><HelpToggle id="helperLabel" text={t('Die Lösehilfe hält die Kupplung oder den Stecker eines Schlauchadapters fest, damit man den Schlauchteil kräftig drehen kann. Die Zahl ist der Innendurchmesser in Millimetern.', 'The release tool holds the coupling or plug of a hose adapter so you can turn the hose part firmly. The number is the inner diameter in millimetres.')} /></p>
   <HelpText id="helperLabel" />
@@ -214,19 +214,19 @@
   <div class="x-list">
     <div class="x-item">
       <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.clamp} /> {t('Mit Schelle für eine runde Säule', 'With clamp for a round column')}</label>
-      <p class="hint">{t(`Zum Beispiel an der Säule einer Ständerbohrmaschine. Das Rohr liegt quer neben der Säule, der Rüssel geht zur Seite. Gespannt mit einer Zylinderkopfschraube M5 und einer selbstsichernden Mutter, beide versenkt.`, `For example on the column of a drill press. The pipe lies across next to the column, the arm goes off to the side. Tightened with an M5 socket head cap screw and a self-locking nut, both recessed.`)}</p>
+      <p class="hint">{t('Z. B. an einer Bohrmaschine. Der Rüssel geht zur Seite.', 'E.g. on a drill press. The arm goes off to the side.')}</p>
     </div>
   </div>
   {#if tk.clamp}
     <div class="grid2">
-      <Field label={t('Säule Ø', 'Column Ø')} help={t('Mit dem Messschieber an der Stelle messen, wo die Schelle sitzen soll. Die Schelle zieht sich nur etwa 1,3 mm zusammen, das Maß muss also stimmen.', 'Measure with calipers where the clamp will sit. The clamp only closes by about 1.3 mm, so the measurement must be right.')}>
+      <Field label={t('Säule Ø', 'Column Ø')} help={t('Genau messen: Die Schelle zieht sich nur etwa 1,3 mm zusammen.', 'Measure accurately: the clamp only closes by about 1.3 mm.')}>
         <NumberField value={tk.column || NaN} min={TRUNK_LIMITS.column[0]} max={TRUNK_LIMITS.column[1]} step={0.1} label={t('Durchmesser der Säule', 'Diameter of the column')} oncommit={(v) => (app.trunk.column = v > 0 ? Math.round(v * 10) / 10 : 0)} />
       </Field>
-      <Field label={t('Abstand zur Säule', 'Distance to the column')} help={t(`Freie Luft zwischen Säule und ${tk.a === 'female' ? 'Kupplung' : 'Stecker'} bzw. Rohr, an der engsten Stelle. Mehr Abstand hilft, wenn der Kopf der Maschine oder ein Hebel im Weg ist; der Steg wird dann länger.`, `Free space between the column and the ${tk.a === 'female' ? 'coupling' : 'plug'} or pipe, at the narrowest point. More distance helps if the machine head or a lever is in the way; the web then becomes longer.`)}>
+      <Field label={t('Abstand zur Säule', 'Distance to the column')} help={t('Freie Luft zwischen Säule und Rohr. Mehr Abstand, wenn etwas im Weg ist.', 'Free space between column and pipe. More distance if something is in the way.')}>
         <NumberField bind:value={app.trunk.clampGap} min={clampGapMin(tk.column)} max={TRUNK_LIMITS.clampGap[1]} step={1} label={t('Abstand zwischen Säule und Rohr', 'Distance between column and pipe')} />
       </Field>
     </div>
-    {#if tk.column > 0}<p class="hint">{t(`Ring ${fmt(clampWall(tk.column))} mm Wand, 30 mm breit. Dazu eine Zylinderkopfschraube M5 × ${clampScrew()} und eine Mutter M5 nach DIN 985; beide verschwinden in den Laschen.`, `Ring with ${fmt(clampWall(tk.column))} mm wall, 30 mm wide. Plus an M5 × ${clampScrew()} socket head cap screw and an M5 nut to DIN 985; both disappear inside the ears.`)}</p>{/if}
+    {#if tk.column > 0}<p class="hint">{t(`Dazu Zylinderkopfschraube M5 × ${clampScrew()} und Mutter M5 (DIN 985).`, `Plus an M5 × ${clampScrew()} socket head cap screw and an M5 nut (DIN 985).`)}</p>{/if}
   {/if}
 {/if}
 
@@ -315,10 +315,10 @@
   {@const tk = app.trunk}
   <h3 class="sub">{t('Glieder', 'Links')}</h3>
   <div class="grid2">
-    <Field label={t('Anzahl', 'Number')} help={t('Jedes Glied ist etwa 2 bis 3 cm lang und knickt um bis zu 20°. Mehr Glieder machen den Rüssel länger, aber auch schwerer zu halten.', 'Each link is about 2 to 3 cm long and bends by up to 20°. More links make the arm longer but also harder to hold.')}>
+    <Field label={t('Anzahl', 'Number')} help={t('Je Glied 2–3 cm und bis zu 20° Knick. Viele Glieder halten schlechter.', '2–3 cm and up to 20° bend per link. Many links hold less well.')}>
       <NumberField bind:value={app.trunk.count} min={TRUNK_LIMITS.count[0]} max={TRUNK_LIMITS.count[1]} step={1} unit="" label={t('Anzahl der Glieder', 'Number of links')} />
     </Field>
-    <Field label={t('Durchgang', 'Bore')} help={t('Innendurchmesser, durch den die Luft strömt. Größer saugt besser, macht die Glieder aber dicker und schwerer.', 'Inner diameter the air flows through. Larger extracts better, but makes the links thicker and heavier.')}>
+    <Field label={t('Durchgang', 'Bore')} help={t('Größer saugt besser, macht die Glieder aber dicker.', 'Larger extracts better but makes the links thicker.')}>
       <NumberField bind:value={app.trunk.d} min={TRUNK_LIMITS.d[0]} max={TRUNK_LIMITS.d[1]} step={1} label={t('Durchgang innen', 'Inner bore')} />
     </Field>
   </div>
@@ -334,7 +334,7 @@
   {#if tk.b === 'funnel'}
     <div class="grid2"><Field label={t('Ø der Öffnung', 'Opening Ø')}><NumberField bind:value={app.trunk.funnelD} min={TRUNK_LIMITS.funnelD[0]} max={TRUNK_LIMITS.funnelD[1]} step={5} label={t('Durchmesser des Trichters', 'Diameter of the funnel')} /></Field></div>
   {:else if tk.b === 'hood'}
-    <div class="grid2"><Field label={t('Loch für den Bohrer', 'Hole for the drill bit')} help={t('Mindestens 20 mm größer als der größte Bohrer und das Bohrfutter, damit der drehende Bohrer die Haube nicht erfasst.', 'At least 20 mm larger than the largest drill bit and the chuck, so that the spinning bit can\'t catch the hood.')}><NumberField bind:value={app.trunk.hole} min={TRUNK_LIMITS.hole[0]} max={TRUNK_LIMITS.hole[1]} step={5} label={t('Durchmesser des Lochs', 'Diameter of the hole')} /></Field></div>
+    <div class="grid2"><Field label={t('Loch für den Bohrer', 'Hole for the drill bit')} help={t('Mindestens 20 mm größer als Bohrer und Bohrfutter.', 'At least 20 mm larger than the bit and chuck.')}><NumberField bind:value={app.trunk.hole} min={TRUNK_LIMITS.hole[0]} max={TRUNK_LIMITS.hole[1]} step={5} label={t('Durchmesser des Lochs', 'Diameter of the hole')} /></Field></div>
   {:else if tk.b === 'nozzle'}
     <div class="seg wide trunk-noz" role="radiogroup" aria-label={t('Art der Düse', 'Type of nozzle')}>
       {#each NOZZLE_KINDS as k}
@@ -357,7 +357,7 @@
     <div class="x-list">
       <div class="x-item">
         <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.brush} /> {t('Nut für eine Bürstenleiste am Rand', 'Groove for a strip brush on the rim')}</label>
-        <p class="hint">{t('Mit Bürste kann die Haube aufliegen und saugt viel besser. Streifenbürste mit etwa 2 mm Rücken.', 'With a brush the hood can rest on the work and extracts much better. Strip brush with a back of about 2 mm.')}</p>
+        <p class="hint">{t('Streifenbürste mit 2 mm Rücken. Saugt viel besser.', 'Strip brush with a 2 mm back. Extracts much better.')}</p>
       </div>
     </div>
   {/if}

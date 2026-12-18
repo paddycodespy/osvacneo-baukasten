@@ -67,9 +67,10 @@
       {#each [14, 18, 22, 26] as x}<line x1={x} x2={x} y1="10" y2="18" class="rib" />{/each}
       <path d="M10 34 H36 V24 H41 V39 H10 Z" class="m" />
     {:else if s === 'trunk'}
-      <!-- Kette aus Gliedern im Bogen, vorne ein Trichter -->
-      {#each [[10, 48], [9, 38], [12, 28], [18, 19], [26, 13]] as [cx, cy]}<circle cx={cx} cy={cy} r="5" class="h" />{/each}
-      <path d="M30 6 L42 4 L40 20 Z" class="m" />
+      <!-- Kette aus Gliedern im Bogen, vorne die Haube mit der Öffnung nach unten -->
+      {#each [[8, 48], [8, 38], [11, 28], [18, 21], [27, 19], [34, 23]] as [cx, cy]}<circle cx={cx} cy={cy} r="4.5" class="h" />{/each}
+      <path d="M32 29 H36 L42 37 H26 Z" class="m" />
+      <rect x="23" y="37" width="22" height="2.5" rx="1" class="m" />
     {:else if s === 'free'}
       <!-- Rohrbogen, der nach rechts abknickt -->
       <path d="M13 {y} V{y + 9} Q13 {y + 25} 29 {y + 25} H42 V{y + 12} H31 Q27 {y + 12} 27 {y + 8} V{y} Z" class="h" />

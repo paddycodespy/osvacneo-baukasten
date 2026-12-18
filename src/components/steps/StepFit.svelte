@@ -88,7 +88,7 @@
     <output>{fmt(app.trunk.fit, 2)} mm</output>
   </div>
   <HelpText id="trunkFit" />
-  <p class="hint" id="tfit-hint">{t('Um so viel ist die Kugel größer als der Napf. Hält der Rüssel seine Stellung nicht: größer. Gehen die Glieder zu schwer zusammen oder bricht ein Napf: kleiner. Standard: 0,15 mm.', 'This is how much larger the ball is than the socket. If the arm doesn\'t hold its position: larger. If the links are too hard to press together or a socket breaks: smaller. Default: 0.15 mm.')}</p>
+  <p class="hint" id="tfit-hint">{t('Hält der Rüssel nicht: größer. Geht er zu schwer zusammen: kleiner. Standard 0,15 mm.', 'Arm doesn\'t hold: larger. Too hard to assemble: smaller. Default 0.15 mm.')}</p>
 </fieldset>
 {/if}
 {#if !app.kind.link && (!app.kind.trunk || app.trunkOsvac)}

@@ -302,8 +302,8 @@ class AppState {
     return {
       len,
       text: t(
-        `${s.count} Glieder Ø${fmt(2 * g.Rso, 0)} mm (Durchgang Ø${fmt(s.d)}), zusammen etwa ${fmt(len, 0)} mm lang, je Gelenk ±20°. Hinten ${a}${this.trunkClamp && s.column > 0 ? t(` mit Schelle für Säule Ø${fmt(s.column)}`, '') : ''}, vorne ${b}`,
-        `${s.count} links Ø${fmt(2 * g.Rso, 0)} mm (bore Ø${fmt(s.d)}), together about ${fmt(len, 0)} mm long, ±20° per joint. At the back ${a}${this.trunkClamp && s.column > 0 ? ` with clamp for column Ø${fmt(s.column)}` : ''}, at the front ${b}`,
+        `${s.count} Glieder Ø${fmt(2 * g.Rso, 0)}, etwa ${fmt(len, 0)} mm lang. Hinten ${a}${this.trunkClamp && s.column > 0 ? t(` mit Schelle für Säule Ø${fmt(s.column)}`, '') : ''}, vorne ${b}`,
+        `${s.count} links Ø${fmt(2 * g.Rso, 0)}, about ${fmt(len, 0)} mm long. At the back ${a}${this.trunkClamp && s.column > 0 ? ` with clamp for column Ø${fmt(s.column)}` : ''}, at the front ${b}`,
       ),
     };
   });
@@ -749,10 +749,7 @@ class AppState {
   });
 
   helpTexts: Record<string, string> = $derived({
-    trunkFit: t(
-      'Die Kugel klemmt im Napf, weil sie etwas größer ist. Beim Aufdrücken weitet sich der Napf kurz, danach hält die Reibung den Rüssel in jeder Stellung. Wie stark, hängt vom Drucker und vom Filament ab; deshalb zuerst das Probestück aus zwei Gliedern drucken und ausprobieren.',
-      'The ball grips in the socket because it is slightly larger. When pressed in, the socket widens briefly; after that, friction holds the arm in any position. How firmly depends on the printer and filament, so first print the test piece of two links and try it.',
-    ),
+    trunkFit: t('Hängt von Drucker und Filament ab. Am besten zuerst das Probestück aus zwei Gliedern drucken.', 'Depends on printer and filament. Best print the test piece of two links first.'),
     helperLabel: t(
       'Beschriftet wie im Original nach dem Teil selbst: Der Halter für Kupplungen ist ein Stecker und trägt „M“ (z. B. M32), der Halter für Stecker ist eine Kupplung und trägt „F“ (z. B. F32).',
       'Labelled like the original after the part itself: the holder for couplings is a plug and carries "M" (e.g. M32), the holder for plugs is a coupling and carries "F" (e.g. F32).',

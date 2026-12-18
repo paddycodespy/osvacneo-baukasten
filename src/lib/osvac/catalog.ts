@@ -258,7 +258,7 @@ export const KINDS: AdapterKind[] = [
     group: 'accessory',
     get code() { return t('Rüssel', 'Arm'); },
     get title() { return t('Saugrüssel', 'Suction arm'); },
-    get description() { return t('Beweglicher Rüssel aus Kugelgelenken, der in jeder Stellung stehen bleibt. Vorne Trichter, Bohrhaube oder Düse, hinten Kupplung, Stecker oder Stutzen, auf Wunsch mit Schelle für die Säule einer Bohrmaschine.', 'Flexible arm of ball joints that stays in any position. Funnel, drill hood or nozzle at the front, coupling, plug or port at the back, optionally with a clamp for the column of a drill press.'); },
+    get description() { return t('Beweglich, bleibt in jeder Stellung stehen. Z. B. für die Bohrmaschine.', 'Flexible, stays in any position. E.g. for the drill press.'); },
     ends: { top: 'trunk', bottom: null },
     diameters: [],
     trunk: true,
