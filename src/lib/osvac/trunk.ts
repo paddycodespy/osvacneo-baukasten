@@ -26,7 +26,7 @@ import { textOnCylinder, engrave } from './text';
 const rad = (g: number) => (g * Math.PI) / 180;
 
 export type TrunkA = 'female' | 'male' | 'machine';
-export type TrunkB = 'funnel' | 'hood' | 'nozzle' | 'pipe' | 'male' | 'female';
+export type TrunkB = 'funnel' | 'hood' | 'half' | 'nozzle' | 'pipe' | 'male' | 'female';
 export type TrunkNozzle = 'round' | 'crevice' | 'bent' | 'wide' | 'upholstery';
 
 export interface TrunkSpec {
@@ -98,6 +98,7 @@ export const TRUNK_A_LABELS: Record<TrunkA, string> = {
 export const TRUNK_B_LABELS: Record<TrunkB, string> = {
   get funnel() { return tr('Trichter', 'Funnel'); },
   get hood() { return tr('Bohrhaube', 'Drill hood'); },
+  get half() { return tr('Halbe Haube', 'Half hood'); },
   get nozzle() { return tr('Düse', 'Nozzle'); },
   get pipe() { return tr('Rohr', 'Pipe'); },
   get male() { return tr('Stecker', 'Plug'); },
@@ -519,25 +520,42 @@ export function hoodLayout(g: SegLayout, hole: number) {
  * Bohrhaube: Ringhaube mit Loch in der Mitte (der Bohrer geht durch), Kragen mit runder Oberkante ums Loch, Kugel
  * seitlich auf einem senkrechten Stutzen am Rand. Rand unten auf dem Bett.
  */
-export function hood(g: SegLayout, hole: number, brush: boolean): Shape3D {
+export function hood(g: SegLayout, hole: number, brush: boolean, half = false): Shape3D {
   const { rh, R, H, xp, zB } = hoodLayout(g, hole);
   const ts = TS();
   const ct = HOOD.collarT, ch = HOOD.collarH;
-  let s = revolveProfile([R, 0], [L(rh, H), L(rh, H + ts), L(rh + ts, H), L(R + ts - HOOD.brimH, HOOD.brimH), L(R + HOOD.brim, HOOD.brimH), L(R + HOOD.brim, 0)]);
+  // halbe Haube: Grundkörper voll (bis aufs Bett), der Raum darunter wird nur ab der Wanddicke ausgeschnitten; so bleiben
+  // die Endwände stehen, ohne dünne Wände anzufügen (das ging mit deckungsgleichen Flächen schief)
+  const start: P2 = half ? [rh, 0] : [R, 0];
+  let s = revolveProfile(start, [L(rh, H), L(rh, H + ts), L(rh + ts, H), L(R + ts - HOOD.brimH, HOOD.brimH), L(R + HOOD.brim, HOOD.brimH), L(R + HOOD.brim, 0)]);
+  const tabDeg = half ? 0 : 180;
   // Kragen, oben rund
   const zc = H + ts + ch - ct / 2;
   s = s.fuse(revolveProfile([rh, H], [L(rh, zc), { t: 'M', p: [rh + ct, zc], m: [rh + ct / 2, zc + ct / 2] }, L(rh + ct, H)])) as Shape3D;
   // Stutzen mit Kugel (Naht des Rotationskörpers nicht in die Naht der Haube legen)
   s = s.fuse(ballSolid(g, neckR(g), 0.5, zB).rotate(90, [0, 0, 0], [0, 0, 1]).translate([xp, 0, 0])) as Shape3D;
-  s = s.fuse(tab(R + HOOD.brim, 180)) as Shape3D;
+  s = s.fuse(tab(R + HOOD.brim, tabDeg)) as Shape3D;
   const b = brush ? brushRim(R) : null;
   if (b) s = s.fuse(b.add) as Shape3D;
   // innen frei: Raum unter der Haube, Bohrung des Stutzens, Loch
-  s = s.cut(revolveProfile([rh, -1], [L(R + 0.01, -1), L(R + 0.01, 0), L(rh, R - rh)])) as Shape3D;
+  const under = revolveProfile([rh, -1], [L(R + 0.01, -1), L(R + 0.01, 0), L(rh, R - rh)]);
+  const big = R + HOOD.brim + 40;
+  s = s.cut(half ? (under.intersect(makeBox([HOOD.wall, -big, -2], [big, big, big]) as unknown as Shape3D) as Shape3D) : under) as Shape3D;
   s = s.cut(cylZ(g.r0, -1, zB + g.Rb + 5, xp, 0)) as Shape3D;
   s = s.cut(cylZ(rh, -1, H + ts + ch + 5)) as Shape3D;
   if (b) s = s.cut(b.cut) as Shape3D;
   return s;
+}
+
+/**
+ * Halbe Haube: die Bohrhaube halbiert (Hälfte mit dem Stutzen), die beiden Schnittflächen mit einer Wand geschlossen.
+ * Sie steht neben dem Bohrer, die offene Seite (halbes Loch mit Kragen) zeigt zum Bohrer; gesaugt wird unten und von
+ * der Bohrerseite. „Loch“ ist der Abstand zum Bohrer (Durchmesser des Halbkreises).
+ */
+export function halfHood(g: SegLayout, hole: number, brush: boolean): Shape3D {
+  const { R } = hoodLayout(g, hole);
+  const big = R + HOOD.brim + 40;
+  return hood(g, hole, brush, true).intersect(makeBox([0, -big, -1], [big, big, big]) as unknown as Shape3D) as Shape3D;
 }
 
 /** Offenes Rohr: Rohrende unten auf dem Bett, Kugel oben. */

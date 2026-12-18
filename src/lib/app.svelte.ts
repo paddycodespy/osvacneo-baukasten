@@ -221,11 +221,11 @@ class AppState {
         t(`Schelle: eine Zylinderkopfschraube M5 × ${clampScrew()} mit Innensechskant (ISO 4762 bzw. DIN 912) und eine selbstsichernde Mutter M5 (DIN 985). Die Mutter von oben in den Schlitz der Lasche am Rohr legen, die Schraube von der anderen Seite durchstecken und mit einem Innensechskantschlüssel 4 mm festziehen. Kopf und Schraubenende verschwinden in den Laschen. Die Säule genau messen: Die Schelle zieht sich nur etwa 1,3 mm im Durchmesser zusammen.`, `Clamp: one M5 × ${clampScrew()} socket head cap screw (ISO 4762 / DIN 912) and a self-locking M5 nut (DIN 985). Drop the nut into the slot of the ear next to the pipe from above, push the screw through from the other side and tighten it with a 4 mm hex key. Head and screw end disappear inside the ears. Measure the column accurately: the clamp only closes by about 1.3 mm in diameter.`),
         t('Die Schelle steht beim Druck auf ihrem Fuß, das Säulenloch ist oben spitz (Tropfenform); so geht es ohne Stützen. Die Spitze liegt im Spalt und stört beim Klemmen nicht.', 'The clamp stands on its foot when printed; the column hole is pointed at the top (teardrop shape), so it prints without supports. The point lies in the gap and doesn\'t get in the way when clamping.'),
       );
-    if (s.b === 'hood')
+    if (s.b === 'hood' || s.b === 'half')
       tips.push(t(`Bohrhaube: Das Loch (Ø${fmt(s.hole)}) muss mindestens 20 mm größer sein als der größte Bohrer und das Bohrfutter, sonst kann der drehende Bohrer die Haube am Rand erfassen. Die Haube vor dem Einschalten so einstellen, dass sie nirgends am Bohrer oder Futter anliegt.`, `Drill hood: the hole (Ø${fmt(s.hole)}) must be at least 20 mm larger than the largest drill bit and the chuck, otherwise the spinning bit can catch the hood at the edge. Before switching on, set the hood so that it doesn't touch the bit or chuck anywhere.`));
-    if ((s.b === 'hood' || s.b === 'funnel') && s.brush)
+    if ((s.b === 'hood' || s.b === 'half' || s.b === 'funnel') && s.brush)
       tips.push(t('In die Nut im Rand passt eine Streifenbürste mit etwa 2 mm breitem Rücken (Meterware). Rund biegen, mit Sekunden- oder Montagekleber einkleben. Mit Bürste kann die Haube auf dem Werkstück aufliegen: Weggeschleuderte Späne bleiben in der Haube, die Luft strömt durch die Borsten dicht am Werkstück. Die Saugkraft selbst wird dadurch nicht größer.', 'A strip brush with a back about 2 mm wide (sold by the metre) fits into the groove in the rim. Bend it round and glue it in with superglue or construction adhesive. With a brush the hood can rest on the workpiece: thrown chips stay inside the hood and the air flows through the bristles close to the work. The suction itself doesn\'t increase.'));
-    else if (s.b === 'hood' || s.b === 'funnel')
+    else if (s.b === 'hood' || s.b === 'half' || s.b === 'funnel')
       tips.push(t('Die Haube so dicht wie möglich über dem Werkstück einstellen: Schon 1–2 cm Abstand kosten viel Saugkraft. Mit der Bürstennut (Option) kann sie aufliegen.', 'Set the hood as close as possible above the workpiece: even 1–2 cm of distance costs a lot of suction. With the brush groove (option) it can rest on the work.'));
     if (s.b === 'nozzle' || s.b === 'female')
       tips.push(t('Das Endstück steht beim Druck auf der Oberseite seiner Kugel. Die Druckhilfe darum (flache Scheibe, mit dünnen Stegen angebunden) hält es aufrecht; nach dem Druck abbrechen.', 'The end piece stands on the top of its ball when printed. The print aid around it (a flat disc, attached by thin bridges) keeps it upright; break it off after printing.'));
@@ -257,6 +257,7 @@ class AppState {
     }
     if (s.b === 'funnel') lim('funnelD', 'Trichter', 'Funnel');
     if (s.b === 'hood') lim('hole', 'Loch der Bohrhaube', 'Hole of the drill hood');
+    if (s.b === 'half') lim('hole', 'Abstand zum Bohrer', 'Distance to the drill bit');
     if (s.b === 'pipe') lim('pipeLen', 'Länge des Rohrs', 'Length of the pipe');
     if (s.b === 'male' || s.b === 'female') lim('bD', 'Endstück', 'End piece');
     if (s.b === 'nozzle') {
@@ -289,13 +290,13 @@ class AppState {
     {
       const cell = 2 * this.trunkSeg.Rso + 6;
       const perBed = Math.floor(256 / cell) ** 2;
-      const big = (s.b === 'hood' ? 2 * hoodLayout(this.trunkSeg, s.hole).radius : s.b === 'funnel' ? 2 * funnelLayout(this.trunkSeg, s.funnelD).radius : 60) + (this.trunkClamp && s.column > 0 ? s.column + 40 : 60);
+      const big = (s.b === 'hood' ? 2 * hoodLayout(this.trunkSeg, s.hole).radius : s.b === 'half' ? hoodLayout(this.trunkSeg, s.hole).radius + 20 : s.b === 'funnel' ? 2 * funnelLayout(this.trunkSeg, s.funnelD).radius : 60) + (this.trunkClamp && s.column > 0 ? s.column + 40 : 60);
       const extra = Math.ceil((big * 90) / (cell * cell));
       const beds = Math.ceil((s.count + extra) / perBed);
       if (beds > 1) out.push({ level: 'warn', text: t(`Das passt nicht auf ein Druckbett: Du brauchst etwa ${beds} Durchgänge (auf ein Bett mit 250 × 250 mm passen bis zu ${perBed} Glieder). Der Slicer verteilt die Teile (z. B. „Anordnen“ in Bambu Studio oder Orca).`, `This doesn't fit on one print bed: you need about ${beds} runs (up to ${perBed} links fit on a 250 × 250 mm bed). The slicer spreads the parts (e.g. "Arrange" in Bambu Studio or Orca).`) });
     }
     // schwer: viele Glieder oder großes Endstück ganz vorne
-    const heavy = s.b === 'hood' ? hoodLayout(this.trunkSeg, s.hole).R > 70 : s.b === 'funnel' ? s.funnelD > 110 : false;
+    const heavy = s.b === 'hood' ? hoodLayout(this.trunkSeg, s.hole).R > 70 : s.b === 'half' ? hoodLayout(this.trunkSeg, s.hole).R > 85 : s.b === 'funnel' ? s.funnelD > 110 : false;
     if (s.count > 15 || (heavy && s.count > 8))
       out.push({
         level: 'warn',
@@ -310,6 +311,7 @@ class AppState {
     const a = s.a === 'female' ? `${TRUNK_A_LABELS.female} F${fmt(this.input.femaleDiameterInner)}` : s.a === 'male' ? `${TRUNK_A_LABELS.male} M${fmt(this.input.maleDiameterInner)}` : t(`Rohrteil für den Stutzen Ø${fmt(this.machine.dOpen)}`, `pipe section for the port Ø${fmt(this.machine.dOpen)}`);
     const b =
       s.b === 'funnel' ? t(`Trichter Ø${fmt(s.funnelD)}`, `funnel Ø${fmt(s.funnelD)}`)
+      : s.b === 'half' ? t(`halbe Haube Ø${fmt(2 * hoodLayout(g, s.hole).R)}, Ausschnitt Ø${fmt(s.hole)}`, `half hood Ø${fmt(2 * hoodLayout(g, s.hole).R)}, cut-out Ø${fmt(s.hole)}`)
       : s.b === 'hood' ? t(`Bohrhaube Ø${fmt(2 * hoodLayout(g, s.hole).R)} mit Loch Ø${fmt(s.hole)}`, `drill hood Ø${fmt(2 * hoodLayout(g, s.hole).R)} with hole Ø${fmt(s.hole)}`)
       : s.b === 'nozzle' ? `${NOZZLE_KINDS.find((k) => k.id === s.nozzleKind)?.title ?? ''}`
       : s.b === 'pipe' ? t(`Rohr ${fmt(s.pipeLen)} mm`, `pipe ${fmt(s.pipeLen)} mm`)
@@ -1615,7 +1617,7 @@ class AppState {
         if (num(z.clampGap)) tk.clampGap = Math.min(TRUNK_LIMITS.clampGap[1], Math.max(TRUNK_LIMITS.clampGap[0], z.clampGap));
         tk.count = Math.round(tk.count);
         if (['female', 'male', 'machine'].includes(z.a)) tk.a = z.a;
-        if (['funnel', 'hood', 'nozzle', 'pipe', 'male', 'female'].includes(z.b)) tk.b = z.b;
+        if (['funnel', 'hood', 'half', 'nozzle', 'pipe', 'male', 'female'].includes(z.b)) tk.b = z.b;
         if (NOZZLE_KINDS.some((k) => k.id === z.nozzleKind)) tk.nozzleKind = z.nozzleKind;
         if (typeof z.clamp === 'boolean') tk.clamp = z.clamp;
         if (typeof z.brush === 'boolean') tk.brush = z.brush;

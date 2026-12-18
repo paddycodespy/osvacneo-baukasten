@@ -164,7 +164,7 @@ await test('Teilenamen im Export englisch', async () => {
     if (k === PROBE_KIND)
       v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }, { t: 'R', d: 25, fit: 0.15 }] } } as Opts);
     if (k.trunk)
-      for (const b of ['funnel', 'hood', 'nozzle', 'pipe', 'male', 'female'] as const)
+      for (const b of ['funnel', 'hood', 'half', 'nozzle', 'pipe', 'male', 'female'] as const)
         v.push({ trunk: { ...DEFAULT_TRUNK, b, count: 2, a: b === 'male' ? 'machine' : b === 'female' ? 'male' : 'female', clamp: b === 'hood', column: 60 }, pipe: DEFAULT_PIPE } as Opts);
     for (const o of v) for (const q of k.parts(p, { text: true, knurl: true, ...o })) names.add(q.name);
   }

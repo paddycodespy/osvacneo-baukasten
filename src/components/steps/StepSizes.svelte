@@ -31,6 +31,7 @@
   const TRUNK_B_HINTS: Record<TrunkB, () => string> = {
     funnel: () => t('Runder Trichter, Kugel in der Mitte.', 'Round funnel, ball in the middle.'),
     hood: () => t('Der Bohrer geht durch das Loch, der Rüssel kommt von der Seite.', 'The drill bit goes through the hole, the arm comes from the side.'),
+    half: () => t('Steht neben dem Bohrer und saugt von der Seite. Lässt sich schnell wegschwenken.', 'Sits next to the drill bit and extracts from the side. Quick to swing away.'),
     nozzle: () => t('Wie die Saugdüse, mit Kugel statt Stecker.', 'Like the suction nozzle, with a ball instead of a plug.'),
     pipe: () => t('Einfaches Rohrstück.', 'Simple piece of pipe.'),
     male: () => t('Vorne passt alles mit Kupplung.', 'Anything with a coupling fits at the front.'),
@@ -333,6 +334,8 @@
   <p class="hint tight">{TRUNK_B_HINTS[tk.b]()}</p>
   {#if tk.b === 'funnel'}
     <div class="grid2"><Field label={t('Ø der Öffnung', 'Opening Ø')}><NumberField bind:value={app.trunk.funnelD} min={TRUNK_LIMITS.funnelD[0]} max={TRUNK_LIMITS.funnelD[1]} step={5} label={t('Durchmesser des Trichters', 'Diameter of the funnel')} /></Field></div>
+  {:else if tk.b === 'half'}
+    <div class="grid2"><Field label={t('Ausschnitt zum Bohrer', 'Cut-out for the drill bit')} help={t('Durchmesser des Halbkreises, der zum Bohrer zeigt. Mindestens 20 mm größer als Bohrer und Bohrfutter.', 'Diameter of the half circle facing the drill bit. At least 20 mm larger than the bit and chuck.')}><NumberField bind:value={app.trunk.hole} min={TRUNK_LIMITS.hole[0]} max={TRUNK_LIMITS.hole[1]} step={5} label={t('Durchmesser des Ausschnitts', 'Diameter of the cut-out')} /></Field></div>
   {:else if tk.b === 'hood'}
     <div class="grid2"><Field label={t('Loch für den Bohrer', 'Hole for the drill bit')} help={t('Mindestens 20 mm größer als Bohrer und Bohrfutter.', 'At least 20 mm larger than the bit and chuck.')}><NumberField bind:value={app.trunk.hole} min={TRUNK_LIMITS.hole[0]} max={TRUNK_LIMITS.hole[1]} step={5} label={t('Durchmesser des Lochs', 'Diameter of the hole')} /></Field></div>
   {:else if tk.b === 'nozzle'}
@@ -353,7 +356,7 @@
       </div>
     </fieldset>
   {/if}
-  {#if tk.b === 'funnel' || tk.b === 'hood'}
+  {#if tk.b === 'funnel' || tk.b === 'hood' || tk.b === 'half'}
     <div class="x-list">
       <div class="x-item">
         <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.brush} /> {t('Nut für eine Bürstenleiste am Rand', 'Groove for a strip brush on the rim')}</label>
@@ -383,9 +386,9 @@
   .holder-type button:nth-child(n + 3) { border-top: 1px solid var(--line); }
   /* sechs Endstücke in zwei Reihen, fünf Düsen in zwei Reihen */
   .trunk-b, .trunk-noz { flex-wrap: wrap; }
-  .trunk-b button { flex: 1 1 33.3%; }
-  .trunk-b button:nth-child(4) { border-left: 0; }
-  .trunk-b button:nth-child(n + 4) { border-top: 1px solid var(--line); }
+  .trunk-b button { flex: 1 1 25%; }
+  .trunk-b button:nth-child(5) { border-left: 0; }
+  .trunk-b button:nth-child(n + 5) { border-top: 1px solid var(--line); flex-basis: 33.3%; }
   .trunk-noz button { flex: 1 1 33.3%; }
   .trunk-noz button:nth-child(4) { border-left: 0; }
   .trunk-noz button:nth-child(n + 4) { border-top: 1px solid var(--line); flex-basis: 50%; }

@@ -43,6 +43,8 @@ for (const d of [15, 25, 32, 40]) {
   check(`Trichter d${d} Ø120 Bürste`, T.funnel(g, 120, true));
   check(`Bohrhaube d${d} Loch 40`, T.hood(g, 40, false));
   check(`Bohrhaube d${d} Loch 100 Bürste`, T.hood(g, 100, true));
+  check(`Halbe Haube d${d} 60`, T.halfHood(g, 60, false));
+  check(`Halbe Haube d${d} 100 Bürste`, T.halfHood(g, 100, true));
   check(`Rohr d${d}`, T.openPipe(g, 50));
   check(`Stützscheibe d${d}`, T.ballSupport(g));
   check(`Kugel auf M32 d${d}`, T.ballOnPort(g, 16, 19));
