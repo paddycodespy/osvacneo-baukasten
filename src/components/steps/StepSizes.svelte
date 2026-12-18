@@ -357,7 +357,7 @@
     <div class="x-list">
       <div class="x-item">
         <label class="inline-check"><input type="checkbox" bind:checked={app.trunk.brush} /> {t('Nut für eine Bürstenleiste am Rand', 'Groove for a strip brush on the rim')}</label>
-        <p class="hint">{t('Streifenbürste mit 2 mm Rücken. Saugt viel besser.', 'Strip brush with a 2 mm back. Extracts much better.')}</p>
+        <p class="hint">{t('Streifenbürste mit 2 mm Rücken. Die Haube kann aufliegen, Späne bleiben drin.', 'Strip brush with a 2 mm back. The hood can rest on the work and keeps chips in.')}</p>
       </div>
     </div>
   {/if}
