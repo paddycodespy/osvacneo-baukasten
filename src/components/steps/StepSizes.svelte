@@ -226,7 +226,7 @@
         <NumberField bind:value={app.trunk.clampGap} min={clampGapMin(tk.column)} max={TRUNK_LIMITS.clampGap[1]} step={1} label={t('Abstand zwischen Säule und Rohr', 'Distance between column and pipe')} />
       </Field>
     </div>
-    {#if tk.column > 0}<p class="hint">{t(`Dazu Zylinderkopfschraube M5 × ${clampScrew()} und Mutter M5 (DIN 985).`, `Plus an M5 × ${clampScrew()} socket head cap screw and an M5 nut (DIN 985).`)}</p>{/if}
+    {#if tk.column > 0}<p class="hint">{t(`Dazu Zylinderkopfschraube M5 × ${clampScrew()}, Mutter M5 (DIN 985) und ein Gummistreifen für innen.`, `Plus an M5 × ${clampScrew()} socket head cap screw, an M5 nut (DIN 985) and a rubber strip for the inside.`)}</p>{/if}
   {/if}
 {/if}
 

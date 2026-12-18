@@ -18,9 +18,10 @@
  * Rotationsprofile mit Ring-Querschnitt: Punktreihenfolge wie hier, umgekehrt entsteht ein umgestülpter Körper
  * (BRepCheck meldet ihn gültig, Booleans gehen aber schief).
  */
-import { draw, drawCircle, makeCylinder, type Shape3D, type Drawing } from 'replicad';
+import { draw, drawCircle, makeCylinder, makeBox, type Shape3D, type Drawing } from 'replicad';
 import { t as tr } from '../i18n';
 import { revolveProfile, L, A, type Seg, type P2 } from './geom';
+import { textOnCylinder, engrave } from './text';
 
 const rad = (g: number) => (g * Math.PI) / 180;
 
@@ -173,16 +174,33 @@ function socketOuter(g: SegLayout) {
   return { start: [rMo - SEG.chOut, 0] as P2, ch: [rMo, SEG.chOut] as P2 };
 }
 
-/** Ein Glied, Mund auf dem Druckbett. */
-export function segment(g: SegLayout): Shape3D {
-  const { Rb, r0, hm, L: Lk, beta } = g;
+/**
+ * Außenseite des Napfs über dem Äquator: senkrechtes Band Rso (dort steht die Schrift), dann 45° nach innen bis zum
+ * tiefsten Punkt der Kugel (−β). Der Mund des nächsten Glieds bleibt beim Schwenken bis α frei (wie mit der Kugel).
+ */
+export function segBand(g: SegLayout) {
+  const zB = g.hm + g.L;
+  const pr = g.Rb * Math.cos(rad(g.beta)), pz = zB - g.Rb * Math.sin(rad(g.beta));
+  const zK = pz - (g.Rso - pr); // Ende des Bands
+  return { z0: g.hm, z1: zK, pr, pz };
+}
+
+/** Schrift am Glied: Durchgang und Klemmung, Zahlen mit Punkt */
+export const segLabel = (g: SegLayout, fit: number) => `Ø${g.d} ${Math.round(fit * 100) / 100}`;
+
+/** Ein Glied, Mund auf dem Druckbett. label: Gravur auf dem Band (ohne Schriftart: keine). */
+export function segment(g: SegLayout, label?: string): Shape3D {
+  const { Rb, r0, hm, L: Lk } = g;
   const zB = hm + Lk; // Kugelmitte
   const zTop = zB + Rb * Math.sin(rad(SEG.phi));
   const o = socketOuter(g);
   const i = socketInner(g);
-  return revolveProfile(o.start, [
+  const b = segBand(g);
+  const body = revolveProfile(o.start, [
     L(...o.ch),
-    A(Rb * Math.cos(rad(beta)), zB - Rb * Math.sin(rad(beta)), 0, hm), // Außenkugel des Napfs bis zum Knick
+    A(g.Rso, hm, 0, hm), // Napfkugel bis zum Äquator
+    L(g.Rso, b.z1), // Band
+    L(b.pr, b.pz), // 45° zum Knick
     A(Rb * Math.cos(rad(SEG.phi)), zTop, 0, zB), // Kugelzone
     L(r0, zTop),
     L(...i.bore),
@@ -190,6 +208,9 @@ export function segment(g: SegLayout): Shape3D {
     A(...i.chEnd, 0, hm),
     L(...i.mouth),
   ]);
+  if (!label) return body;
+  const size = Math.min(3.5, (b.z1 - b.z0) * 0.5);
+  return engrave(body, [textOnCylinder(g.Rso, { text: label, size, centerDeg: 0, baselineZ: (b.z0 + b.z1) / 2 - 0.36 * size }, 0.4)]);
 }
 
 // ---------------------------------------------------------------- Kugel an Endstücken
@@ -229,6 +250,22 @@ export function invertedBall(g: SegLayout, rIn: number, rOut: number): Shape3D {
   return solid.cut(cylZ(g.r0, -1, zNeck + 1)).fuse(cone) as Shape3D;
 }
 
+/**
+ * Stützscheibe für ein Endstück, das auf der flachen Oberseite seiner Kugel steht (schmaler Ring): flache Scheibe um
+ * die Kugel, 0,3 mm Luft zur Kugel, mit sechs dünnen Stegen am Boden angebunden; nach dem Druck abbrechen.
+ */
+export function ballSupport(g: SegLayout): Shape3D {
+  const H = 2;
+  const zB = ballAbove(g);
+  const rAt = (z: number) => Math.sqrt(g.Rb ** 2 - (zB - z) ** 2);
+  const ri = rAt(H) + 0.3, ro = g.Rb + 14;
+  let s = revolveProfile([ri, 0], [L(ro, 0), L(ro, H), L(ri, H)]);
+  const rFace = g.Rb * Math.cos(rad(SEG.phi));
+  for (let k = 0; k < 6; k++) s = s.fuse((makeBox([rFace - 1.2, -0.4, 0], [ri + 1, 0.4, 0.4]) as unknown as Shape3D).rotate(60 * k + 30, [0, 0, 0], [0, 0, 1])) as Shape3D;
+  return s;
+}
+export const ballSupportR = (g: SegLayout) => g.Rb + 14;
+
 /** Kugel aufrecht oben auf einem Hals, der bei z0 beginnt (Bohrung r0 ganz durch). zB: Kugelmitte. */
 function uprightBall(g: SegLayout, z0: number, zB: number): Shape3D {
   return ballSolid(g, neckR(g), z0, zB).cut(cylZ(g.r0, z0 - 1, zB + g.Rb + 1)) as Shape3D;
@@ -256,8 +293,9 @@ export const CLAMP = {
   /** Nut innen für einen Gummistreifen (z. B. Stück Fahrradschlauch) */
   rubberDepth: 0.8,
   rubberMargin: 4,
-  /** Steg: zwei Rippen */
-  rib: 6,
+  /** Steg: zwei Rippen, Dicke und Höhe am Rohr (bis zum Übergang auf die Kupplung) */
+  rib: 8,
+  ribH: 36,
   /** Zylinderkopfschraube M5 (ISO 4762): Bohrung, Senkung für den Kopf (Ø8,5 × 5) */
   screwHole: 5.5,
   headD: 9.2,
@@ -297,7 +335,9 @@ export interface AnchorLayout {
  * Anschlusses bei zPort. rPort: größter Außenradius des Anschlusses (für den Abstand der Schelle).
  */
 export function anchorLayout(g: SegLayout, rIn: number, rOut: number, s: TrunkSpec, rPort: number): AnchorLayout {
-  const zCone = socketInner(g).zBore + 4;
+  // mit Schelle: Rohr so lang, dass die Rippen zur Schelle hoch genug sind (der Schlauch zieht oben an der Kupplung)
+  const clamp = s.clamp && s.column > 0;
+  const zCone = Math.max(socketInner(g).zBore + 4, clamp ? CLAMP.ribH : 0);
   const zPort = zCone + Math.max(Math.abs(rOut - g.Rso), Math.abs(rIn - g.r0), 1);
   const RoS = s.column / 2 + CLAMP.play + clampWall(s.column);
   const yc = -(Math.max(rPort, g.Rso) + s.clampGap + s.column / 2);
@@ -347,8 +387,10 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   ring = ring.fuse(onX(poly([[yH, zc], [yN, zc], [yN, zEar1], [yH, zEar1]]))) as Shape3D;
   if (ce.w > Math.max(yc - yH, yN - yc)) ring = ring.fuse(onX(poly([[yc - ce.w, zc], [yc + ce.w, zc], [yc + ce.w, zE], [yc - ce.w, zE]]))) as Shape3D;
   // Steg: zwei Rippen an den Rändern der Schelle, bis unter den Übergang
-  const zWeb = Math.max(Math.min(lay.zCone, zc + RoS * 0.7), 12);
-  const rib = (x0: number) => poly([[yc, 0], [0, 0], [0, zWeb], [yc + RoS * 0.5, zWeb]]).sketchOnPlane('YZ', x0).extrude(CLAMP.rib) as Shape3D;
+  // Rippen vom Bett bis zum Übergang auf die Kupplung; die Ecke an der Schelle liegt im Ring (Rest fällt mit dem
+  // Säulenloch weg), oben waagerecht: druckbar ohne Stützen
+  const zWeb = Math.min(lay.zCone, zc + RoS * 0.9);
+  const rib = (x0: number) => poly([[yc, 0], [0, 0], [0, zWeb], [yc + RoS * 0.3, zWeb]]).sketchOnPlane('YZ', x0).extrude(CLAMP.rib) as Shape3D;
   ring = ring.fuse(rib(-W / 2)).fuse(rib(W / 2 - CLAMP.rib)) as Shape3D;
   // Ebene 'XZ' hat die Normale −y: sketchOnPlane('XZ', −y) liegt bei y, extrude(−t) geht nach +y
   // Säulenloch in Tropfenform und Nut für den Gummistreifen (auch tropfenförmig)
@@ -413,7 +455,7 @@ export const HOOD = {
   brimH: 2.4,
   /** Kragen ums Bohrloch: Dicke, Höhe über der Haube (oben rund) */
   collarT: 2,
-  collarH: 5,
+  collarH: 10,
   /** Bürstennut wie an den Düsen: 2 breit, 4 tief, Rand darum */
   brushW: 2,
   brushD: 4,

@@ -44,6 +44,7 @@ for (const d of [15, 25, 32, 40]) {
   check(`Bohrhaube d${d} Loch 40`, T.hood(g, 40, false));
   check(`Bohrhaube d${d} Loch 100 Bürste`, T.hood(g, 100, true));
   check(`Rohr d${d}`, T.openPipe(g, 50));
+  check(`Stützscheibe d${d}`, T.ballSupport(g));
   check(`Kugel auf M32 d${d}`, T.ballOnPort(g, 16, 19));
   check(`Kugel auf M50 d${d}`, T.ballOnPort(g, 25, 28));
   check(`Kugel umgekehrt d${d} → F32`, T.invertedBall(g, 16, 23));

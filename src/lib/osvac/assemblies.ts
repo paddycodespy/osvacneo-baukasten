@@ -26,7 +26,7 @@ import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread
 import { UserError } from '../errors';
 import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
 import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
-import { DEFAULT_TRUNK, segLayout, segment, anchorLayout, anchorBody, clampBody, clampExtent, socketUp, socketUpLayout, invertedBall, invertedBallLayout, ballOnPort, nozzleBall, funnel, funnelLayout, hood, hoodLayout, openPipe, type TrunkSpec } from './trunk';
+import { DEFAULT_TRUNK, segLayout, segment, anchorLayout, anchorBody, clampBody, clampExtent, socketUp, socketUpLayout, invertedBall, invertedBallLayout, ballOnPort, nozzleBall, ballSupport, ballSupportR, segLabel, funnel, funnelLayout, hood, hoodLayout, openPipe, type TrunkSpec } from './trunk';
 import { nozzleToFree, NOZZLE_KINDS, DEFAULT_NOZZLE, type NozzleSpec } from './nozzle';
 
 export interface Body {
@@ -903,8 +903,9 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
       const rIn = pB.femaleDiameterInner / 2, rOut = rIn + W;
       const L = invertedBallLayout(g, rIn, rOut);
       out.push(part('Endstück', 0.3, { ...base, b: 'female', rIn, rOut }, () => invertedBall(g, rIn, rOut)));
+      if (o.supports !== false) out.push(part('Druckhilfe', 0.3, { ...base, sup: 'ball' }, () => ballSupport(g), { helper: true }));
       for (const q of female(pB, o)) out.push(up(q, L.zEnd + pB.femaleHeight, ' B'));
-      const r = Math.max(g.Rb, pB.femaleDiameterOuter / 2);
+      const r = Math.max(ballSupportR(g), pB.femaleDiameterOuter / 2);
       box = [-r, r, -r, r];
     } else {
       // Düse: Formstücke wie bei der Saugdüse (Anschluss A als Stecker geplant), statt des Steckers die Kugel
@@ -916,9 +917,11 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
       const { p1 } = partPlacements(spec, plan);
       const zStart = -OSVAC_HEIGHT.male - OSVAC_TRANSITION;
       out.push(placedPart(part('Endstück', 0.3, { ...base, b: 'nozzle', z: zStart }, () => nozzleBall(g, zStart)), p1));
+      if (o.supports !== false) out.push(placedPart(part('Druckhilfe', 0.3, { ...base, sup: 'ball', flip: true }, () => ballSupport(g).rotate(180, [0, 0, 0], [1, 0, 0]) as Shape3D, { helper: true }), p1));
       for (const b of plan.bodies) out.push(placedPart(part(b.name, b.cost, b.dep as object, b.make), p1));
       const f = freeFootprint(spec, plan);
-      box = [Math.min(f.x0, -g.Rb), Math.max(f.x1, g.Rb), Math.min(f.y0, -g.Rb), Math.max(f.y1, g.Rb)];
+      const rs = ballSupportR(g);
+      box = [Math.min(f.x0, -rs), Math.max(f.x1, rs), Math.min(f.y0, -rs), Math.max(f.y1, rs)];
     }
     items.push({ name: 'Endstück', parts: out, box });
   }
@@ -926,7 +929,8 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
   // Glieder
   for (let i = 0; i < s.count; i++) {
     const r = g.Rso;
-    items.push({ name: `Glied ${i + 1}`, parts: [part(`Glied ${i + 1}`, 0.2, { ...base, seg: true }, () => segment(g), { probe: { t: 'R', d: s.d, fit: s.fit } })], box: [-r, r, -r, r] });
+    const label = o.text !== false ? segLabel(g, s.fit) : undefined;
+    items.push({ name: `Glied ${i + 1}`, parts: [part(`Glied ${i + 1}`, 0.4, { ...base, seg: true, label }, () => segment(g, label), { probe: { t: 'R', d: s.d, fit: s.fit } })], box: [-r, r, -r, r] });
   }
 
   // Druckbett: Reihen von links nach rechts, die nächste Reihe dahinter (+y)
@@ -1013,7 +1017,8 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
       const g = segLayout(r.d, r.fit);
       for (const k of [0, 1]) {
         const dx = (k ? 1 : -1) * (g.Rso + 1.5);
-        out.push(part(`${name} ${k + 1}`, 0.2, { kind: 'probeR', d: r.d, fit: r.fit, x: at, k }, () => segment(g).translate([at + dx, 0, 0]) as Shape3D, ex()));
+        const label = segLabel(g, r.fit);
+        out.push(part(`${name} ${k + 1}`, 0.4, { kind: 'probeR', d: r.d, fit: r.fit, x: at, k, label }, () => segment(g, label).translate([at + dx, 0, 0]) as Shape3D, ex()));
       }
     }
     else if (r.t === 'S') {
