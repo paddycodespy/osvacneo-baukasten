@@ -128,7 +128,16 @@ class AppState {
   /** Steigung des Schlauchgewindes (FxxHyy, MxxHyy, Nebenluft-Regler) in mm: Standard 5 wie im Original */
   hosePitch = $state(THREAD.pitch);
   /** Knickschutz-Trichter unter dem Schlauchteil (FxxHyy, Nebenluft-Regler): Standard an wie im Original */
-  skirt = $state(true);
+  /** Adapter (kindId), bei denen der Knickschutz abgewählt ist; je Adapter getrennt, Standard an wie im Original */
+  skirtOff = $state<string[]>([]);
+  /** Knickschutz beim gerade gewählten Adapter (FxxHyy, Nebenluft-Regler) */
+  get skirt() {
+    return !this.skirtOff.includes(this.kindId);
+  }
+  set skirt(on: boolean) {
+    const rest = this.skirtOff.filter((k) => k !== this.kindId);
+    this.skirtOff = on ? rest : [...rest, this.kindId];
+  }
   /** Schlauchverbinder: oberer Schlauch und Kabelausgang (unterer Schlauch: input.hoseDiameterInner, hoseHand, hosePitch) */
   link = $state<LinkSpec>({ ...DEFAULT_LINK });
   linkSize = $derived.by(() => {
@@ -1305,7 +1314,7 @@ class AppState {
       swivelStyle: this.swivelStyle,
       hoseHand: this.hoseHand,
       hosePitch: this.hosePitch,
-      skirt: this.skirt,
+      skirtOff: this.skirtOff,
       // eigener Name: „sealSqueeze“ war die Pressung des verworfenen vollen Rings (Standard 0,3), nicht übernehmen
       sealLip: this.sealSqueeze,
       gate: this.gate,
@@ -1339,7 +1348,7 @@ class AppState {
     this.swivelStyle = SWIVEL_DEFAULT;
     this.hoseHand = 'left';
     this.hosePitch = THREAD.pitch;
-    this.skirt = true;
+    this.skirtOff = [];
     this.fromKind = '';
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
@@ -1451,7 +1460,9 @@ class AppState {
       }
       if (s.swivelStyle === 'print' || s.swivelStyle === 'original') this.swivelStyle = s.swivelStyle;
       if (s.hoseHand === 'left' || s.hoseHand === 'right') this.hoseHand = s.hoseHand;
-      if (typeof s.skirt === 'boolean') this.skirt = s.skirt;
+      if (Array.isArray(s.skirtOff)) this.skirtOff = s.skirtOff.filter((k: unknown) => k === 'FH' || k === 'BLEED');
+      // Stand aus 0.12.0: ein Schalter für alle; er galt für den Adapter, der damals gewählt war
+      else if (s.skirt === false && (s.kindId === 'FH' || s.kindId === 'BLEED')) this.skirtOff = [s.kindId];
       if (num(s.hosePitch)) this.hosePitch = Math.min(PITCH_LIMITS[1], Math.max(PITCH_LIMITS[0], Math.round(s.hosePitch * 10) / 10));
       if (s.link && typeof s.link === 'object') {
         const z = s.link;

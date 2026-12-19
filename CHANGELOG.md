@@ -2,6 +2,10 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
+## Unveröffentlicht
+
+- **Knickschutz je Adapter:** Der Schalter *Knickschutz am Schlauchende* gilt jetzt für *Kupplung ↔ Schlauch* und den *Nebenluft-Regler* getrennt. In 0.12.0 schaltete er bei beiden zugleich um.
+
 ## 0.12.0
 
 - **Schnittansicht ohne Hinweis:** Der Kasten „Schnittansicht: nur hier aufgeschnitten …“ ist wieder weg; ausgeschaltet wird der Schnitt wie bisher mit dem Knopf *Schnitt*.

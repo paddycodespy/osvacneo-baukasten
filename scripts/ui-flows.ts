@@ -851,7 +851,7 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
-  await test('Knickschutz abschaltbar (Kupplung ↔ Schlauch), nicht beim Stecker', pg, async () => {
+  await test('Knickschutz je Adapter abschaltbar (Kupplung ↔ Schlauch, Nebenluft-Regler), nicht beim Stecker', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
     await step(pg, 'Größen');
@@ -868,6 +868,15 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.lead').first().innerText()).includes('ohne Knickschutz'), 'Download-Text ohne Hinweis auf Knickschutz');
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
     expect(dl.suggestedFilename().includes('ohne Knickschutz'), 'Dateiname: ' + dl.suggestedFilename());
+    // gilt je Adapter: beim Nebenluft-Regler weiter an, zurück bei Kupplung ↔ Schlauch weiter aus
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Nebenluft-Regler/ }).click();
+    await step(pg, 'Größen');
+    expect(await pg.getByLabel('Knickschutz am Schlauchende').isChecked(), 'Knickschutz beim Nebenluft-Regler mit abgeschaltet');
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    expect(!(await pg.getByLabel('Knickschutz am Schlauchende').isChecked()), 'Knickschutz bei Kupplung ↔ Schlauch wieder an');
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Stecker ↔ Schlauch/ }).click();
     await step(pg, 'Größen');
