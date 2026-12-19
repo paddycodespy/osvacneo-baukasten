@@ -883,7 +883,7 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
       box = [-L.radius, L.radius + L.tab, -L.radius, L.radius];
     } else if (s.b === 'half') {
       const L = hoodLayout(g, s.hole);
-      out.push(part('Endstück', 1, { ...base, b: 'half', hole: s.hole, brush: s.brush }, () => halfHood(g, s.hole, s.brush)));
+      out.push(part('Endstück', 1, { ...base, b: 'half', hole: s.hole, brush: s.brush, v: 3 }, () => halfHood(g, s.hole, s.brush)));
       box = [-1, L.radius + L.tab, -L.radius, L.radius];
     } else if (s.b === 'hood') {
       const L = hoodLayout(g, s.hole);
