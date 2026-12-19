@@ -386,7 +386,10 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   const zE = zc + ce.base, zEar1 = zE + earH;
   const yH = yc - gap / 2 - earHead, yN = yc + gap / 2 + earNut; // Außenseiten der Laschen
   ring = ring.fuse(onX(poly([[yH, zc], [yN, zc], [yN, zEar1], [yH, zEar1]]))) as Shape3D;
-  if (ce.w > Math.max(yc - yH, yN - yc)) ring = ring.fuse(onX(poly([[yc - ce.w, zc], [yc + ce.w, zc], [yc + ce.w, zE], [yc - ce.w, zE]]))) as Shape3D;
+  if (ce.w > Math.min(yc - yH, yN - yc)) {
+    const y0 = Math.min(yH, yc - ce.w), y1 = Math.max(yN, yc + ce.w);
+    ring = ring.fuse(onX(poly([[y0, zc], [y1, zc], [y1, zE], [y0, zE]]))) as Shape3D;
+  }
   // Steg: zwei Rippen an den Rändern der Schelle, bis unter den Übergang
   // Rippen vom Bett bis zum Übergang auf die Kupplung; die Ecke an der Schelle liegt im Ring (Rest fällt mit dem
   // Säulenloch weg), oben waagerecht: druckbar ohne Stützen
@@ -423,8 +426,9 @@ export function clampEars(col: number, RoS: number) {
   const Ri = col / 2 + CLAMP.play;
   const peak = Ri * Math.SQRT2;
   const base = Math.max(RoS, peak + 1.5);
-  let w = CLAMP.gap / 2 + Math.max(CLAMP.earHead, CLAMP.earNut);
-  while (w < RoS - 1 && Math.sqrt(RoS * RoS - w * w) < peak - w + 0.5) w += 0.5;
+  // von der schmaleren Lasche (Kopfseite) aus; an der Sockelkante mindestens 2 mm Material über dem Dach der Spitze
+  let w = CLAMP.gap / 2 + Math.min(CLAMP.earHead, CLAMP.earNut);
+  while (w < RoS - 1 && Math.sqrt(RoS * RoS - w * w) < peak - w + 2) w += 0.5;
   return { base, w };
 }
 

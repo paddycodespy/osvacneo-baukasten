@@ -54,13 +54,33 @@ for (const d of [15, 25, 32, 40]) {
   check(`Napf oben d${d}`, T.socketUp(g).translate([0, 0, T.socketUpLayout(g).depth]));
   const nb = T.nozzleBall(g, -40).translate([0, 0, 40]);
   check(`Düsenkugel d${d}`, nb);
-  for (const [col, gap] of [[45, 9], [60, 12], [150, 120]]) {
+  for (const [col, gap] of [[45, 9], [60, 12], [75, 12], [97, 12], [150, 120]]) {
     const s2 = { ...T.DEFAULT_TRUNK, d, column: col, clampGap: Math.max(gap, T.clampGapMin(col)) };
     const lay = T.anchorLayout(g, 16, 23, s2, 24);
     check(`Anschluss d${d} F32`, T.anchorBody(g, lay, 16, 23));
     check(`Schelle d${d} Säule ${col} Abstand ${s2.clampGap}`, T.clampBody(g, lay, s2, 16, 23));
   }
 }
+// Schelle: über die ganze Spanne der Säule muss an den Kanten der Laschen genug Material über dem Dach der Spitze des
+// Säulenlochs stehen (sonst schneidet das Dach einen dünnen Schlitz zwischen Ring und Lasche, Fehler bis 19.12.)
+{
+  const C = T.CLAMP;
+  let worst = Infinity, at = 0;
+  for (let col = 45; col <= 150; col += 0.5) {
+    const RoS = col / 2 + C.play + T.clampWall(col);
+    const peak = (col / 2 + C.play) * Math.SQRT2;
+    const ce = T.clampEars(col, RoS);
+    for (const e of [C.gap / 2 + C.earHead, C.gap / 2 + C.earNut]) {
+      const edge = Math.max(e, ce.w > Math.min(C.gap / 2 + C.earHead, C.gap / 2 + C.earNut) ? ce.w : 0);
+      const m = Math.sqrt(Math.max(0, RoS * RoS - edge * edge)) - (peak - edge);
+      if (m < worst) { worst = m; at = col; }
+    }
+  }
+  const ok = worst >= 1.9;
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FEHL'} Schelle Ø45–150: Material über dem Dach an den Laschenkanten mindestens ${worst.toFixed(2)} mm (Säule ${at})`);
+}
+
 // ganze Aufbauten wie in der App
 const p = deriveParams({});
 const cases: [string, Partial<T.TrunkSpec>][] = [
