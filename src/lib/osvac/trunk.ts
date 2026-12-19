@@ -380,16 +380,14 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   const t = zc - RoS * c45;
   ring = ring.fuse(onX(poly([[yc - RoS * c45, zc - RoS * c45], [yc - RoS * c45 + t, 0], [yc + RoS * c45 - t, 0], [yc + RoS * c45, zc - RoS * c45]]))) as Shape3D;
   const { gap, earHead, earNut, earH } = CLAMP;
-  // Laschen über der Spitze des Säulenlochs; bei großen Säulen ragt die Spitze über den Ring, dann trägt ein Sockel so
-  // breit, dass die 45°-Dächer der Spitze ganz in ihm liegen (sonst beginnen an den Seiten kleine Stücke in der Luft)
+  // Laschen über der Spitze des Säulenlochs, als ein Block. Bei großen Säulen ragt die Spitze über den Ring; dann ist der
+  // Block so breit, dass ihre 45°-Dächer ganz in ihm liegen (sonst schneiden sie Schlitze zwischen Ring und Lasche). Die
+  // zusätzliche Breite geht nach außen: Senkung für den Kopf tiefer, Mutter bleibt am selben Abstand vom Spalt
   const ce = clampEars(s.column, RoS);
   const zE = zc + ce.base, zEar1 = zE + earH;
-  const yH = yc - gap / 2 - earHead, yN = yc + gap / 2 + earNut; // Außenseiten der Laschen
+  const yHead = yc - gap / 2 - earHead; // Kopf-Auflage + Senkung wie bei schmaler Lasche
+  const yH = Math.min(yHead, yc - ce.w), yN = Math.max(yc + gap / 2 + earNut, yc + ce.w); // Außenseiten
   ring = ring.fuse(onX(poly([[yH, zc], [yN, zc], [yN, zEar1], [yH, zEar1]]))) as Shape3D;
-  if (ce.w > Math.min(yc - yH, yN - yc)) {
-    const y0 = Math.min(yH, yc - ce.w), y1 = Math.max(yN, yc + ce.w);
-    ring = ring.fuse(onX(poly([[y0, zc], [y1, zc], [y1, zE], [y0, zE]]))) as Shape3D;
-  }
   // Steg: zwei Rippen an den Rändern der Schelle, bis unter den Übergang
   // Rippen vom Bett bis zum Übergang auf die Kupplung; die Ecke an der Schelle liegt im Ring (Rest fällt mit dem
   // Säulenloch weg), oben waagerecht: druckbar ohne Stützen
@@ -408,10 +406,10 @@ export function clampBody(g: SegLayout, lay: AnchorLayout, s: TrunkSpec, rIn: nu
   const tearHole = (r: number, ya: number, yb: number) =>
     (makeCylinder(r, yb - ya, [0, ya, zS], [0, 1, 0]) as unknown as Shape3D).fuse(poly([[-r * c45, zS + r * c45], [0, zS + r * Math.SQRT2], [r * c45, zS + r * c45]]).sketchOnPlane('XZ', -ya).extrude(-(yb - ya)) as Shape3D) as Shape3D;
   ring = ring.cut(tearHole(CLAMP.screwHole / 2, yH - 1, yN + 1)) as Shape3D;
-  ring = ring.cut(tearHole(CLAMP.headD / 2, yH - 1, yH + CLAMP.headDepth)) as Shape3D;
+  ring = ring.cut(tearHole(CLAMP.headD / 2, yH - 1, yHead + CLAMP.headDepth)) as Shape3D;
   // Mutter: Schlitz von oben, Ecke unten (Flanken 30°), so dick wie die Mutter, innen in der Lasche
   const hr = CLAMP.nutSW / Math.sqrt(3);
-  const yNut = yN - CLAMP.nutFar;
+  const yNut = yc + gap / 2 + earNut - CLAMP.nutFar;
   const nut = poly([[0, zS - hr], [CLAMP.nutSW / 2, zS - hr / 2], [CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zEar1 + 1], [-CLAMP.nutSW / 2, zS - hr / 2]]);
   ring = ring.cut(nut.sketchOnPlane('XZ', -yNut).extrude(-CLAMP.nutT) as Shape3D) as Shape3D;
   // Rohr innen frei halten
