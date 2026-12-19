@@ -33,7 +33,7 @@ interface Slot {
 }
 
 let nextId = 1;
-const pending = new Map<number, { resolve: (v: WorkerReply) => void; reject: (e: Error) => void; slot: Slot }>();
+const pending = new Map<number, { resolve: (v: WorkerReply) => void; reject: (e: Error) => void; slot: Slot; job?: Job }>();
 const baseUrl = new URL(import.meta.env.BASE_URL, location.href).href;
 
 /**
@@ -64,7 +64,16 @@ function startWorker(slot: Slot) {
     if (!p) return;
     pending.delete(m.id);
     slot.busy = false;
-    if (m.type === 'error') p.reject(new UserError(m.message));
+    if (m.type === 'error' && m.fatal) {
+      // WebAssembly-Speicher des Workers kaputt: Worker ersetzen und den Auftrag einmal auf einem frischen wiederholen
+      // (sonst scheiterte danach jede Berechnung in diesem Worker mit derselben Meldung)
+      w.terminate();
+      startWorker(slot);
+      if (p.job && !p.job.retried) {
+        p.job.retried = true;
+        queue.push(p.job);
+      } else p.reject(new UserError(m.message));
+    } else if (m.type === 'error') p.reject(new UserError(m.message));
     else p.resolve(m);
     pump();
   };
@@ -98,6 +107,8 @@ interface Job {
   key?: string;
   cost: number;
   gen: number;
+  /** schon einmal nach einem Absturz des Workers wiederholt */
+  retried?: boolean;
   resolve: (v: WorkerReply) => void;
   reject: (e: Error) => void;
 }
@@ -126,7 +137,7 @@ function pump() {
     const job = queue.splice(ji, 1)[0];
     slot.busy = true;
     if (job.key) slot.known.add(job.key);
-    pending.set(job.msg.id, { resolve: job.resolve, reject: job.reject, slot });
+    pending.set(job.msg.id, { resolve: job.resolve, reject: job.reject, slot, job });
     const s = slot;
     s.ready.then(() => {
       try {

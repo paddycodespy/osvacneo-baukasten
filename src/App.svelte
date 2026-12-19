@@ -316,9 +316,6 @@
       {/if}
       <button class="tool" onclick={() => viewer?.resetView()}>{t('Ansicht zurücksetzen', 'Reset view')}</button>
     </div>
-    {#if section}
-      <p class="section-note" role="status"><span>{t('Schnittansicht: nur hier aufgeschnitten, der Download ist vollständig.', 'Section view: only cut open here, the download is complete.')}</span> <button type="button" onclick={toggleSection}>{t('Ganz zeigen', 'Show whole')}</button></p>
-    {/if}
 
     <footer class="stage-foot">
       <dl class="dims">

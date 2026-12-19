@@ -851,6 +851,34 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Knickschutz abschaltbar (Kupplung ↔ Schlauch), nicht beim Stecker', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    const box = pg.getByLabel('Knickschutz am Schlauchende');
+    expect(await box.isChecked(), 'Knickschutz ist nicht Standard');
+    await ready(pg);
+    const h0 = await pg.locator('.dims dd').first().innerText();
+    await box.uncheck();
+    await pg.waitForTimeout(400);
+    await ready(pg);
+    const h1 = await pg.locator('.dims dd').first().innerText();
+    expect(h1 !== h0, `Höhe ohne Knickschutz unverändert (${h0})`);
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('ohne Knickschutz'), 'Download-Text ohne Hinweis auf Knickschutz');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename().includes('ohne Knickschutz'), 'Dateiname: ' + dl.suggestedFilename());
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Stecker ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    expect((await pg.getByLabel('Knickschutz am Schlauchende').count()) === 0, 'Knickschutz-Schalter beim Stecker ↔ Schlauch');
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Kupplung ↔ Schlauch/ }).click();
+    await step(pg, 'Größen');
+    await pg.getByLabel('Knickschutz am Schlauchende').check();
+    await ready(pg);
+  });
+
   await test('Schlauch ↔ Schlauch: zwei Gewinde, Kabelausgang abschaltbar', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Schlauch ↔ Schlauch/ }).click();
@@ -936,14 +964,14 @@ await withPreview(4180, async (url, browser) => {
     expect((await height()) === h0, 'Höhe nach dem Zurückstellen anders');
   });
 
-  await test('Schnittansicht: Hinweis und Version', pg, async () => {
+  await test('Version in der Kopfzeile, Schnitt ohne Hinweis', pg, async () => {
     expect(/^v\d+\.\d+\.\d+/.test(await pg.locator('.app-version').innerText()), 'Version fehlt in der Kopfzeile');
     const tool = pg.locator('button.tool', { hasText: 'Schnitt' });
-    expect((await pg.locator('.section-note').count()) === 0, 'Hinweis ohne Schnitt sichtbar');
     await tool.click();
-    expect((await pg.locator('.section-note').innerText()).includes('Schnittansicht'), 'Hinweis zum Schnitt fehlt');
-    await pg.getByRole('button', { name: 'Ganz zeigen' }).click();
-    expect((await tool.getAttribute('aria-pressed')) === 'false' && (await pg.locator('.section-note').count()) === 0, 'Schnitt lässt sich im Hinweis nicht ausschalten');
+    expect((await tool.getAttribute('aria-pressed')) === 'true', 'Schnitt lässt sich nicht einschalten');
+    expect((await pg.getByText('Schnittansicht').count()) === 0, 'Hinweis zum Schnitt wieder da');
+    await tool.click();
+    expect((await tool.getAttribute('aria-pressed')) === 'false', 'Schnitt lässt sich nicht ausschalten');
   });
 
   await test('Druckhilfe gilt je Verbindung', pg, async () => {

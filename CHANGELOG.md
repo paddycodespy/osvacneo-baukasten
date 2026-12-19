@@ -2,6 +2,13 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
+## Unveröffentlicht
+
+- **Schnittansicht ohne Hinweis:** Der Kasten „Schnittansicht: nur hier aufgeschnitten …“ ist wieder weg; ausgeschaltet wird der Schnitt wie bisher mit dem Knopf *Schnitt*.
+- **Vorschau passt sich wieder an:** Solange du die Ansicht nicht selbst gedreht oder gezoomt hast, wird sie bei jeder Änderung neu eingepasst (wie *Ansicht zurücksetzen*). Bisher blieb die Kamera vom ersten Modell stehen; ein größeres Modell oder ein größeres Druckbett wirkte dann herangezoomt. Hast du die Ansicht verändert, bleibt sie stehen, bis du *Ansicht zurücksetzen* drückst. Auch bei geänderter Fenstergröße wird neu eingepasst.
+- **Weniger Abbrüche bei langen Sitzungen:** Stürzt OpenCascade in einem Rechen-Worker mit einem Speicherfehler ab, wird der Worker jetzt ersetzt und das Teil einmal neu berechnet. Bisher scheiterte danach jede weitere Berechnung in diesem Worker mit „ließ sich mit diesen Maßen nicht berechnen“, bis die Seite neu geladen wurde.
+- **Knickschutz abschaltbar:** Bei *Kupplung ↔ Schlauch* und beim *Nebenluft-Regler* lässt sich der Trichter unter dem Schlauchgewinde abwählen (Schalter unter dem Schlauchfeld, Standard an). Ohne ihn wird der Adapter etwa 20 mm kürzer; die Gewinderippe endet unten wie bei *Stecker ↔ Schlauch* mit der senkrechten Schnittfläche des Originals. Dateiname mit „ohne Knickschutz“. *Stecker ↔ Schlauch* hat wie im Original keinen.
+
 ## 0.11.0
 
 - **Schlauch ↔ Schlauch:** neue Karte unter *An den Schlauch*. Der Verbinder nimmt zwei Schläuche auf, jede Seite mit eigenem Durchmesser, eigener Steigung und Links-/Rechtsgewinde. Mit dem abschaltbaren *Kabelausgang* (Kabel Ø5 bis 10 mm) läuft das Netzkabel einer Maschine innen im langen Schlauch und kommt am Verbinder schräg heraus; eine Schlauchschelle oder ein Kabelbinder in der Rille hält es fest. Einteilig, ohne Stützen, gedacht für TPU. Idee aus dem Forum, mit echtem Schlauch noch nicht getestet.

@@ -19,7 +19,7 @@ This manual shows step by step how it works and explains every setting. Use the 
 1. **The four steps.** Every adapter is made in four steps: *Connection* (what kind of adapter), *Sizes* or *Layout* (the dimensions), *Fit* (how tightly everything sits) and *Download*. You can click on a step at any time to jump back.
 2. **Settings.** The settings of the current step are on the right.
 3. **Adapter name.** At the top left is the name the file is saved under, e.g. *M32F32* for plug 32 to coupling 32. Below it is the type of adapter.
-4. **View.** *Section* cuts the model open in the middle so you can see inside. While it is on, a note is shown below; *Show whole* turns it off again. It has no effect on the download. *Print aid* shows or hides the small helper parts. *Reset view* turns the model back to its starting position. With the mouse you rotate the model (left button), move it (right button) and zoom (mouse wheel).
+4. **View.** *Section* cuts the model open in the middle so you can see inside. Click it again to turn it off. It has no effect on the download. *Print aid* shows or hides the small helper parts. *Reset view* turns the model back to its starting position. With the mouse you rotate the model (left button), move it (right button) and zoom (mouse wheel).
 5. **Calculation status.** Shows whether the app is calculating, whether the adapter is finished (*Ready to download*) or whether something is still missing.
 6. **Sizes and material.** Height, largest diameter and roughly how much filament (PETG) the print needs.
 7. **Next.** Takes you to the next step.
@@ -92,6 +92,7 @@ What happens next is described under [Download](#download).
 - **Left-hand or right-hand thread:** the default is *Left-hand thread* as in the original. Depending on the manufacturer, the wire spiral in the hose may also be wound the other way. Hold the hose upright and look at the spiral from outside: if it rises to the left, it is a left-hand thread; to the right, a right-hand thread. The choice also applies to the [air bleed valve](#air-bleed); with a right-hand thread, “Right-hand thread” appears in the file name.
 - **Pitch:** the distance from one turn of the spiral to the next. Best measured over ten turns and divided by ten. The default is 5 mm as in the original; you can set up to 16 mm. With a larger pitch the app makes the thread rib wider so that it fills the groove of the hose, and the hose part longer so that at least 2.5 turns engage (at 12.8 mm it is 16.5 mm longer). This choice, too, applies to the air bleed valve and appears in the file name.
 - **Thread:** below the hose field are the diameters of the thread. The thread is slightly conical, wider at the entry than at the back. The hose fits if its **outer diameter** is no larger than the *thread root at the entry*. Hoses with the same inner diameter often differ in thickness on the outside: if yours is too thick, set a slightly larger value for *Hose (H)*.
+- **Kink guard at the hose end** (coupling ↔ hose and air bleed valve): on by default; as in the original, a flared sleeve below the thread keeps the hose from kinking at the adapter so easily. Without it the adapter is about 20 mm shorter and the thread ends at the bottom as on *Plug ↔ hose* (which has no kink guard). The file name then gets “without kink guard”.
 
 ### Fit
 

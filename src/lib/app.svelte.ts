@@ -127,6 +127,8 @@ class AppState {
   hoseHand = $state<'left' | 'right'>('left');
   /** Steigung des Schlauchgewindes (FxxHyy, MxxHyy, Nebenluft-Regler) in mm: Standard 5 wie im Original */
   hosePitch = $state(THREAD.pitch);
+  /** Knickschutz-Trichter unter dem Schlauchteil (FxxHyy, Nebenluft-Regler): Standard an wie im Original */
+  skirt = $state(true);
   /** Schlauchverbinder: oberer Schlauch und Kabelausgang (unterer Schlauch: input.hoseDiameterInner, hoseHand, hosePitch) */
   link = $state<LinkSpec>({ ...DEFAULT_LINK });
   linkSize = $derived.by(() => {
@@ -380,6 +382,9 @@ class AppState {
   /** Schlauchgewinde mit Links/Rechts und Steigung (Schlauchadapter, Nebenluft-Regler, Schlauchverbinder) */
   hasHoseThread = $derived(this.kind.id === 'FH' || this.kind.id === 'MH' || this.kind.id === 'BLEED' || !!this.kind.link);
   hasSwivel = $derived(this.kind.id === 'FH' || this.kind.id === 'MH' || this.kind.id === 'BLEED');
+  /** Adapter mit Knickschutz am Schlauch (MxxHyy hat wie im Original keinen) */
+  hasSkirt = $derived(this.kind.id === 'FH' || this.kind.id === 'BLEED');
+  noSkirt = $derived(this.hasSkirt && !this.skirt);
   /** Beim Drehring an der Kupplung (FxxHyy) begrenzt die Geometrie des Originals das Spaltmaß (7 mm: 0,5, 9 mm: 0,35) */
   /** druckoptimierter Drehring gewählt (und wählbar) */
   /** Schlauchgewinde mit eigener Steigung (nicht 5 mm wie im Original) */
@@ -414,6 +419,7 @@ class AppState {
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
+    ...(this.noSkirt ? { skirt: false as const } : {}),
   });
   /** Schieber einzeln: abgeleitete Maße (kleinster Wandabstand, Lochabstand, …) */
   gateLay = $derived(gateLayout(this.gate));
@@ -454,6 +460,7 @@ class AppState {
     if (this.hasSwivel && this.hoseHand === 'right') extra.push(t('Rechtsgewinde', 'Right-hand thread'));
     if (this.ownPitch) extra.push(`${t('Steigung', 'Pitch')} ${fmt(this.hosePitch, 1)}`);
     if (this.hasSwivel && !this.swivelPrint) extra.push(t('Drehring wie Original', 'Swivel as original'));
+    if (this.noSkirt) extra.push(t('ohne Knickschutz', 'without kink guard'));
     if (this.hasSwivel && i.slipRingGapSize !== this.swivelDefault) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
     if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`${t('Wand', 'Wall')} ${fmt(i.generalMaterialWidth)} mm`);
     if (this.kind.machine && this.machine.ribs) extra.push(t('Rippen', 'Ribs'));
@@ -1167,7 +1174,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1195,7 +1202,7 @@ class AppState {
   }
   /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : [])]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1298,6 +1305,7 @@ class AppState {
       swivelStyle: this.swivelStyle,
       hoseHand: this.hoseHand,
       hosePitch: this.hosePitch,
+      skirt: this.skirt,
       // eigener Name: „sealSqueeze“ war die Pressung des verworfenen vollen Rings (Standard 0,3), nicht übernehmen
       sealLip: this.sealSqueeze,
       gate: this.gate,
@@ -1331,6 +1339,7 @@ class AppState {
     this.swivelStyle = SWIVEL_DEFAULT;
     this.hoseHand = 'left';
     this.hosePitch = THREAD.pitch;
+    this.skirt = true;
     this.fromKind = '';
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
@@ -1442,6 +1451,7 @@ class AppState {
       }
       if (s.swivelStyle === 'print' || s.swivelStyle === 'original') this.swivelStyle = s.swivelStyle;
       if (s.hoseHand === 'left' || s.hoseHand === 'right') this.hoseHand = s.hoseHand;
+      if (typeof s.skirt === 'boolean') this.skirt = s.skirt;
       if (num(s.hosePitch)) this.hosePitch = Math.min(PITCH_LIMITS[1], Math.max(PITCH_LIMITS[0], Math.round(s.hosePitch * 10) / 10));
       if (s.link && typeof s.link === 'object') {
         const z = s.link;

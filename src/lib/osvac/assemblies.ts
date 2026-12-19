@@ -101,6 +101,8 @@ export interface BuildOptions {
   hoseHand?: 'right';
   /** Steigung des Schlauchgewindes in mm, nur wenn sie vom Original (5 mm) abweicht (nicht für die Magnetplatte) */
   hosePitch?: number;
+  /** false: Schlauchteil ohne Knickschutz-Trichter (FxxHyy, Nebenluft-Regler); die Gewinderippe endet dann wie bei MxxHyy */
+  skirt?: false;
   /** Lippendichtungen aus TPU für die Dichtnuten der Kupplungen (eigener Download im Schritt Download) */
   sealRing?: SealRingSpec;
   /** Probestücke zum Einstellen der Passung (eigener Download im Schritt Download) */
@@ -264,6 +266,21 @@ export function partsMachineM(p: OsvacParams, o: BuildOptions = {}): Part[] {
   ];
 }
 
+/**
+ * Gewinderippe und Knickschutz am Schlauchteil (Oberkante bei z). Ohne Knickschutz (o.skirt === false) endet die Rippe
+ * unten mit der senkrechten Ebene wie bei MxxHyy (Variante 'plain'), das Schlauchteil steht dann mit seiner Unterkante
+ * auf dem Bett.
+ */
+function hoseEnd(p: OsvacParams, o: BuildOptions, z: number): Part[] {
+  const hd = hand(o);
+  const zk = z ? { z } : {};
+  if (o.skirt === false) return [part('Gewinde', 8, { ...dH(p), ...dP(p), ...zk, variant: 'plain', ...dHand(o) }, () => hoseThreadBody(p, false, hd).translate([0, 0, z]), { src: SRC_H })];
+  return [
+    part('Gewinde', 8, { ...dH(p), ...dP(p), ...zk, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, z]), { src: SRC_H }),
+    part('Knickschutz', 0.1, { ...dH(p), ...dP(p), ...zk }, () => hoseSkirt(p).translate([0, 0, z])),
+  ];
+}
+
 /** Hose (Schlauch) einzeln: Gewindekörper + Knickschutz. */
 export function partsHose(p0: OsvacParams, o: BuildOptions = {}): Part[] {
   const p = withPitch(p0, o.hosePitch);
@@ -272,8 +289,7 @@ export function partsHose(p0: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), variant: 'plain' }, () => hoseBody(p, 'plain')),
     ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), variant: 'plain' }, () => hoseKnurl(p, 'plain'), hoseKnurlOverlap(p, 'plain'), SRC_H),
     part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, variant: 'plain' }, () => hoseFields(p, 'plain', o), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), ...dP(p), variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd), { src: SRC_H }),
-    part('Knickschutz', 0.1, { ...dH(p), ...dP(p) }, () => hoseSkirt(p)),
+    ...hoseEnd(p, o, 0),
   ];
 }
 
@@ -320,8 +336,7 @@ export function partsFxxHyy(p0: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
     ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
     part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
-    part('Knickschutz', 0.1, { ...dH(p), ...dP(p), z: zH }, () => t(hoseSkirt(p), zH)),
+    ...hoseEnd(p, o, zH),
   ];
 }
 
@@ -566,8 +581,7 @@ export function partsBleed(p0: OsvacParams, o: BuildOptions = {}): Part[] {
     part('Schlauchteil', 0.5, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => t(hoseBody(p, 'plain'), zH)),
     ...knurlPart('Rändelung Schlauchteil', o, { ...dHK(p), ...dP(p), z: zH, variant: 'plain' }, () => hoseKnurl(p, 'plain').translate([0, 0, zH]), hoseKnurlOverlap(p, 'plain'), SRC_H),
     part('Textfeld Schlauchteil', 7, { ...dHK(p), ...dP(p), text: o.text, z: zH, variant: 'plain' }, () => hoseFields(p, 'plain', o).translate([0, 0, zH]), { volumeOffset: hoseFieldsOverlap(p, 'plain'), src: SRC_H }),
-    part('Gewinde', 8, { ...dH(p), ...dP(p), z: zH, variant: 'runout', ...dHand(o) }, () => hoseThreadBody(p, true, hd).translate([0, 0, zH]), { src: SRC_H }),
-    part('Knickschutz', 0.1, { ...dH(p), ...dP(p), z: zH }, () => t(hoseSkirt(p), zH)),
+    ...hoseEnd(p, o, zH),
   );
   return out;
 }

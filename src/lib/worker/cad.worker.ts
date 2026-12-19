@@ -218,6 +218,9 @@ async function getPart(r: PartRef) {
     if (e instanceof UserError) throw e;
     // z. B. WebAssembly.Exception aus OpenCascade: Ursache in die Konsole, in der Oberfläche der betroffene Teil
     console.error('[CAD-Worker]', q.name, e);
+    // Laufzeitfehler des WebAssembly-Moduls (z. B. Speicherzugriff außerhalb der Grenzen): der Speicher von
+    // OpenCascade kann danach kaputt sein, jede weitere Berechnung in diesem Worker scheitert dann auch
+    if (e instanceof WebAssembly.RuntimeError) broken = true;
     throw failed();
   }
   let volume = measureVolume(shape);
@@ -240,6 +243,9 @@ async function getPart(r: PartRef) {
   if (q.cost >= 0.5) void saveStored(storeKey(q), entry);
   return { q, ...entry };
 }
+
+/** WebAssembly-Laufzeitfehler aufgetreten: der Hauptthread ersetzt diesen Worker */
+let broken = false;
 
 const post = (msg: WorkerReply, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(msg, transfer);
 
@@ -298,6 +304,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     const id = 'id' in msg ? msg.id : -1;
     // technische Fehler (z. B. WebAssembly-Ausnahmen) nur in der Konsole, in der Oberfläche ein verständlicher Satz
     if (!(e instanceof UserError)) console.error('[CAD-Worker]', e);
-    post({ type: 'error', id, message: e instanceof UserError ? e.message : genericError(), user: e instanceof UserError });
+    if (e instanceof WebAssembly.RuntimeError) broken = true;
+    post({ type: 'error', id, message: e instanceof UserError ? e.message : genericError(), user: e instanceof UserError, fatal: broken });
   }
 };

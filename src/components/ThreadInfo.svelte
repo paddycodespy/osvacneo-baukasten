@@ -44,3 +44,9 @@
   </table>
   <p>{t('Der Schlauch passt, wenn sein Außendurchmesser höchstens so groß ist wie der Gewindegrund am Eingang.', 'The hose fits if its outer diameter is no larger than the thread root at the entry.')}</p>
 </div>
+{#if hand && !sideB && app.hasSkirt}
+<label class="inline-check skirt-check"><input type="checkbox" bind:checked={app.skirt} /> {t('Knickschutz am Schlauchende', 'Kink guard at the hose end')}</label>
+<p class="hint">{app.skirt
+  ? t('Trichter unter dem Gewinde wie im Original: Der Schlauch knickt am Adapter nicht so leicht ab.', 'Flared sleeve below the thread as in the original: the hose does not kink at the adapter so easily.')
+  : t('Ohne Trichter: Der Adapter wird etwa 20 mm kürzer, das Gewinde endet unten wie beim Stecker mit Schlauch.', 'Without the sleeve: the adapter gets about 20 mm shorter, the thread ends at the bottom as on the plug with hose.')}</p>
+{/if}

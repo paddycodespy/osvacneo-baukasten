@@ -93,6 +93,9 @@ const others: [string, string, object, RegExp, object?][] = [
   ['steigung-12.8-M32-H40', 'MH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8 }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 40 }],
   ['steigung-8-F32-H32-W9', 'FH', { swivel: 'print', hosePitch: 8 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 32, generalMaterialWidth: 9 }],
   ['steigung-16-nebenluft-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print', hosePitch: 16 }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  ['ohne-knickschutz-F32-H36', 'FH', { swivel: 'print', skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  ['ohne-knickschutz-steigung-12.8-F32-H40', 'FH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8, skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 40 }],
+  ['ohne-knickschutz-nebenluft-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print', skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
   // Schlauchverbinder: gleiche und sehr verschiedene Schläuche, mit und ohne Kabelausgang
   ['verbinder-36-27-kabel', 'HH', {}, /^Verbinder$/, { hoseDiameterInner: 36 }],
   ['verbinder-27-50-kabel10-W9', 'HH', { link: { ...DEFAULT_LINK, hoseB: 50, cableD: 10 } }, /^Verbinder$/, { hoseDiameterInner: 27, generalMaterialWidth: 9 }],

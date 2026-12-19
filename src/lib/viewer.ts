@@ -74,6 +74,8 @@ export class PartViewer {
   private ro: ResizeObserver;
   private disposed = false;
   private framed = false;
+  /** Ansicht seit dem letzten Einpassen von Hand gedreht/gezoomt: dann bleibt sie bei neuen Körpern stehen */
+  private userMoved = false;
   private needsRender = true;
   /** Schnitt je Körper (Freiform: Ebene durch die Mittellinie des Bausteins), sonst die gemeinsame Ebene */
   private planes: ((name: string) => { p: [number, number, number]; n: [number, number, number] } | null) | null = null;
@@ -96,6 +98,7 @@ export class PartViewer {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.96;
+    this.controls.addEventListener('start', () => (this.userMoved = true));
     this.controls.addEventListener('change', () => {
       this.needsRender = true;
       // Sichtbereich an den Abstand anpassen: beim Heranzoomen sonst zu wenig Tiefengenauigkeit (Flackern) bzw. abgeschnittene Teile
@@ -159,6 +162,11 @@ export class PartViewer {
     if (!this.framed && !this.model.children.length) {
       this.frame(new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 40)));
       this.framed = false;
+    } else if (this.framed && !this.userMoved) {
+      // Fenstergröße geändert, Ansicht unberührt: wieder passend einpassen
+      const box = new THREE.Box3().setFromObject(this.model);
+      box.translate(this.model.position.clone().negate());
+      this.frame(box);
     }
     this.needsRender = true;
   }
@@ -216,7 +224,9 @@ export class PartViewer {
     const all = box.getSize(new THREE.Vector3());
     this.bedScale = Math.max(1, (Math.max(all.x, all.y) + 24) / BED);
     this.bed.scale.set(this.bedScale, this.bedScale, 1);
-    if (!this.framed) this.frame(box);
+    // neu einpassen, solange die Ansicht nicht von Hand verändert wurde: sonst blieb die Kamera vom ersten (oft
+    // kleineren) Modell stehen, und ein größeres Modell oder Druckbett wirkte herangezoomt
+    if (!this.framed || !this.userMoved) this.frame(box);
     if (this.section) this.setSection(true);
     this.needsRender = true;
     return { height: size.z, diameter: 2 * rMax, width: Math.max(size.x, size.y) };
@@ -260,6 +270,7 @@ export class PartViewer {
     this.camera.far = dist * 20;
     this.camera.updateProjectionMatrix();
     this.framed = true;
+    this.userMoved = false;
   }
 
   resetView() {

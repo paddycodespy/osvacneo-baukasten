@@ -219,22 +219,6 @@ button:disabled { cursor: not-allowed; }
 /* auf dem blauen Hintergrund: leicht aufgehellt statt himmelblauem Rahmen */
 .tool:not(.on):hover { background: rgba(255, 255, 255, 0.18); border-color: #fff; }
 
-/* Hinweis unter den Werkzeugen, solange der Schnitt an ist */
-.section-note {
-  position: absolute;
-  top: 74px;
-  right: 28px;
-  max-width: min(330px, calc(100% - 56px));
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--graphite);
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-.section-note button { padding: 0; border: 0; background: none; color: var(--sky-d); font-weight: 600; cursor: pointer; white-space: nowrap; }
-
 .stage-foot {
   position: absolute;
   left: 36px;
@@ -567,7 +551,6 @@ legend.field-label { width: 100%; }
 @media (min-width: 861px) and (max-width: 1150px) {
   .stage-head { left: 24px; right: 20px; }
   .stage-tools { top: auto; bottom: 112px; right: 20px; }
-  .section-note { top: auto; bottom: 156px; right: 20px; }
   .stage-foot { left: 24px; right: 20px; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; }
   .stage-foot .status { order: -1; }
   .dims { gap: 20px; flex-basis: 100%; }
@@ -581,7 +564,6 @@ legend.field-label { width: 100%; }
   .panel { border-left: 0; border-top: 1px solid var(--line); }
   .stage-head { top: 16px; left: 18px; }
   .stage-tools { top: auto; bottom: 74px; right: 14px; }
-  .section-note { top: auto; bottom: 116px; right: 14px; }
   .stage-foot { left: 18px; right: 14px; bottom: 14px; }
   .dims { gap: 18px; }
   .dims dd { font-size: 22px; }
@@ -719,4 +701,5 @@ legend.field-label { width: 100%; }
 /* Kästen und Texte gehen über die volle Breite, nur das Zahlenfeld bleibt schmal (wie die Durchmesser) */
 .thread-pitch { margin-top: 14px; }
 .thread-pitch .num-in { align-self: flex-start; }
+.skirt-check { margin-top: 16px; }
 .thread-pitch .num-in input { width: 70px; }
