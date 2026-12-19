@@ -2,7 +2,7 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
-## Unveröffentlicht
+## 0.12.0
 
 - **Schnittansicht ohne Hinweis:** Der Kasten „Schnittansicht: nur hier aufgeschnitten …“ ist wieder weg; ausgeschaltet wird der Schnitt wie bisher mit dem Knopf *Schnitt*.
 - **Vorschau passt sich wieder an:** Solange du die Ansicht nicht selbst gedreht oder gezoomt hast, wird sie bei jeder Änderung neu eingepasst (wie *Ansicht zurücksetzen*). Bisher blieb die Kamera vom ersten Modell stehen; ein größeres Modell oder ein größeres Druckbett wirkte dann herangezoomt. Hast du die Ansicht verändert, bleibt sie stehen, bis du *Ansicht zurücksetzen* drückst. Auch bei geänderter Fenstergröße wird neu eingepasst.
