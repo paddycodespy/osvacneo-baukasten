@@ -27,7 +27,7 @@ import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout
 import { DEFAULT_MAGNET, MAGNET_LIMITS, MAGNET_SIZES, MAG, PORT_D, magnetLayout, magnetName, type MagnetSpec, type MagnetSize, type MagnetPort, type MagnetHose } from './osvac/magnet';
 import { DEFAULT_GATE, GATE_GAP, snapPlateGap, MOUNT_LABELS, ORIENT_LABELS, FLAP_D_MIN, WALL_MORE, gateLayout, gateName, type GateSpec, type GateMount, type GateOrient } from './osvac/gate';
 import { flapLayout, flapOpenRatio } from './osvac/flap';
-import { DEFAULT_TRUNK, TRUNK_LIMITS, TRUNK_B_LABELS, TRUNK_A_LABELS, segLayout, clampGapMin, clampScrew, funnelLayout, hoodLayout, areaRatio, type TrunkSpec } from './osvac/trunk';
+import { DEFAULT_TRUNK, TRUNK_LIMITS, TRUNK_B_LABELS, TRUNK_A_LABELS, segLayout, clampGapMin, clampScrew, funnelLayout, hoodLayout, halfHoodLayout, areaRatio, type TrunkSpec } from './osvac/trunk';
 import { trunkNozzle } from './osvac/assemblies';
 import { trunkName } from './osvac/catalog';
 
@@ -223,7 +223,7 @@ class AppState {
       );
     if (s.b === 'hood' || s.b === 'half')
       tips.push(t(`Bohrhaube: Das Loch (Ø${fmt(s.hole)}) muss mindestens 20 mm größer sein als der größte Bohrer und das Bohrfutter, sonst kann der drehende Bohrer die Haube am Rand erfassen. Die Haube vor dem Einschalten so einstellen, dass sie nirgends am Bohrer oder Futter anliegt.`, `Drill hood: the hole (Ø${fmt(s.hole)}) must be at least 20 mm larger than the largest drill bit and the chuck, otherwise the spinning bit can catch the hood at the edge. Before switching on, set the hood so that it doesn't touch the bit or chuck anywhere.`));
-    if ((s.b === 'hood' || s.b === 'half' || s.b === 'funnel') && s.brush)
+    if ((s.b === 'hood' || s.b === 'funnel') && s.brush)
       tips.push(t('In die Nut im Rand passt eine Streifenbürste mit etwa 2 mm breitem Rücken (Meterware). Rund biegen, mit Sekunden- oder Montagekleber einkleben. Mit Bürste kann die Haube auf dem Werkstück aufliegen: Weggeschleuderte Späne bleiben in der Haube, die Luft strömt durch die Borsten dicht am Werkstück. Die Saugkraft selbst wird dadurch nicht größer.', 'A strip brush with a back about 2 mm wide (sold by the metre) fits into the groove in the rim. Bend it round and glue it in with superglue or construction adhesive. With a brush the hood can rest on the workpiece: thrown chips stay inside the hood and the air flows through the bristles close to the work. The suction itself doesn\'t increase.'));
     else if (s.b === 'hood' || s.b === 'half' || s.b === 'funnel')
       tips.push(t('Die Haube so dicht wie möglich über dem Werkstück einstellen: Schon 1–2 cm Abstand kosten viel Saugkraft. Mit der Bürstennut (Option) kann sie aufliegen.', 'Set the hood as close as possible above the workpiece: even 1–2 cm of distance costs a lot of suction. With the brush groove (option) it can rest on the work.'));
@@ -290,13 +290,13 @@ class AppState {
     {
       const cell = 2 * this.trunkSeg.Rso + 6;
       const perBed = Math.floor(256 / cell) ** 2;
-      const big = (s.b === 'hood' ? 2 * hoodLayout(this.trunkSeg, s.hole).radius : s.b === 'half' ? hoodLayout(this.trunkSeg, s.hole).radius + 20 : s.b === 'funnel' ? 2 * funnelLayout(this.trunkSeg, s.funnelD).radius : 60) + (this.trunkClamp && s.column > 0 ? s.column + 40 : 60);
+      const big = (s.b === 'hood' ? 2 * hoodLayout(this.trunkSeg, s.hole).radius : s.b === 'half' ? halfHoodLayout(this.trunkSeg, s.hole).box[1] - halfHoodLayout(this.trunkSeg, s.hole).box[0] : s.b === 'funnel' ? 2 * funnelLayout(this.trunkSeg, s.funnelD).radius : 60) + (this.trunkClamp && s.column > 0 ? s.column + 40 : 60);
       const extra = Math.ceil((big * 90) / (cell * cell));
       const beds = Math.ceil((s.count + extra) / perBed);
       if (beds > 1) out.push({ level: 'warn', text: t(`Das passt nicht auf ein Druckbett: Du brauchst etwa ${beds} Durchgänge (auf ein Bett mit 250 × 250 mm passen bis zu ${perBed} Glieder). Der Slicer verteilt die Teile (z. B. „Anordnen“ in Bambu Studio oder Orca).`, `This doesn't fit on one print bed: you need about ${beds} runs (up to ${perBed} links fit on a 250 × 250 mm bed). The slicer spreads the parts (e.g. "Arrange" in Bambu Studio or Orca).`) });
     }
     // schwer: viele Glieder oder großes Endstück ganz vorne
-    const heavy = s.b === 'hood' ? hoodLayout(this.trunkSeg, s.hole).R > 70 : s.b === 'half' ? hoodLayout(this.trunkSeg, s.hole).R > 85 : s.b === 'funnel' ? s.funnelD > 110 : false;
+    const heavy = s.b === 'hood' ? hoodLayout(this.trunkSeg, s.hole).R > 70 : s.b === 'funnel' ? s.funnelD > 110 : false;
     if (s.count > 15 || (heavy && s.count > 8))
       out.push({
         level: 'warn',
@@ -311,7 +311,7 @@ class AppState {
     const a = s.a === 'female' ? `${TRUNK_A_LABELS.female} F${fmt(this.input.femaleDiameterInner)}` : s.a === 'male' ? `${TRUNK_A_LABELS.male} M${fmt(this.input.maleDiameterInner)}` : t(`Rohrteil für den Stutzen Ø${fmt(this.machine.dOpen)}`, `pipe section for the port Ø${fmt(this.machine.dOpen)}`);
     const b =
       s.b === 'funnel' ? t(`Trichter Ø${fmt(s.funnelD)}`, `funnel Ø${fmt(s.funnelD)}`)
-      : s.b === 'half' ? t(`halbe Haube Ø${fmt(2 * hoodLayout(g, s.hole).R)}, Ausschnitt Ø${fmt(s.hole)}`, `half hood Ø${fmt(2 * hoodLayout(g, s.hole).R)}, cut-out Ø${fmt(s.hole)}`)
+      : s.b === 'half' ? t(`halbe Haube, Ausschnitt Ø${fmt(s.hole)}`, `half hood, cut-out Ø${fmt(s.hole)}`)
       : s.b === 'hood' ? t(`Bohrhaube Ø${fmt(2 * hoodLayout(g, s.hole).R)} mit Loch Ø${fmt(s.hole)}`, `drill hood Ø${fmt(2 * hoodLayout(g, s.hole).R)} with hole Ø${fmt(s.hole)}`)
       : s.b === 'nozzle' ? `${NOZZLE_KINDS.find((k) => k.id === s.nozzleKind)?.title ?? ''}`
       : s.b === 'pipe' ? t(`Rohr ${fmt(s.pipeLen)} mm`, `pipe ${fmt(s.pipeLen)} mm`)

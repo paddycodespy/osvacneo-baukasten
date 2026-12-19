@@ -18,7 +18,7 @@
  * Rotationsprofile mit Ring-Querschnitt: Punktreihenfolge wie hier, umgekehrt entsteht ein umgestülpter Körper
  * (BRepCheck meldet ihn gültig, Booleans gehen aber schief).
  */
-import { draw, drawCircle, makeCylinder, makeBox, type Shape3D, type Drawing } from 'replicad';
+import { draw, drawCircle, makeCylinder, makeBox, loft, assembleWire, makeLine, type Shape3D, type Drawing } from 'replicad';
 import { t as tr } from '../i18n';
 import { revolveProfile, L, A, type Seg, type P2 } from './geom';
 import { textOnCylinder, engrave } from './text';
@@ -522,27 +522,21 @@ export function hoodLayout(g: SegLayout, hole: number) {
  * Bohrhaube: Ringhaube mit Loch in der Mitte (der Bohrer geht durch), Kragen mit runder Oberkante ums Loch, Kugel
  * seitlich auf einem senkrechten Stutzen am Rand. Rand unten auf dem Bett.
  */
-export function hood(g: SegLayout, hole: number, brush: boolean, half = false): Shape3D {
+export function hood(g: SegLayout, hole: number, brush: boolean): Shape3D {
   const { rh, R, H, xp, zB } = hoodLayout(g, hole);
   const ts = TS();
   const ct = HOOD.collarT, ch = HOOD.collarH;
-  // halbe Haube: Grundkörper voll (bis aufs Bett), der Raum darunter wird nur ab der Wanddicke ausgeschnitten; so bleiben
-  // die Endwände stehen, ohne dünne Wände anzufügen (das ging mit deckungsgleichen Flächen schief)
-  const start: P2 = half ? [rh, 0] : [R, 0];
-  let s = revolveProfile(start, [L(rh, H), L(rh, H + ts), L(rh + ts, H), L(R + ts - HOOD.brimH, HOOD.brimH), L(R + HOOD.brim, HOOD.brimH), L(R + HOOD.brim, 0)]);
-  const tabDeg = half ? 0 : 180;
+  let s = revolveProfile([R, 0], [L(rh, H), L(rh, H + ts), L(rh + ts, H), L(R + ts - HOOD.brimH, HOOD.brimH), L(R + HOOD.brim, HOOD.brimH), L(R + HOOD.brim, 0)]);
   // Kragen, oben rund
   const zc = H + ts + ch - ct / 2;
   s = s.fuse(revolveProfile([rh, H], [L(rh, zc), { t: 'M', p: [rh + ct, zc], m: [rh + ct / 2, zc + ct / 2] }, L(rh + ct, H)])) as Shape3D;
   // Stutzen mit Kugel (Naht des Rotationskörpers nicht in die Naht der Haube legen)
   s = s.fuse(ballSolid(g, neckR(g), 0.5, zB).rotate(90, [0, 0, 0], [0, 0, 1]).translate([xp, 0, 0])) as Shape3D;
-  s = s.fuse(tab(R + HOOD.brim, tabDeg)) as Shape3D;
+  s = s.fuse(tab(R + HOOD.brim, 180)) as Shape3D;
   const b = brush ? brushRim(R) : null;
   if (b) s = s.fuse(b.add) as Shape3D;
   // innen frei: Raum unter der Haube, Bohrung des Stutzens, Loch
-  const under = revolveProfile([rh, -1], [L(R + 0.01, -1), L(R + 0.01, 0), L(rh, R - rh)]);
-  const big = R + HOOD.brim + 40;
-  s = s.cut(half ? (under.intersect(makeBox([HOOD.wall, -big, -2], [big, big, big]) as unknown as Shape3D) as Shape3D) : under) as Shape3D;
+  s = s.cut(revolveProfile([rh, -1], [L(R + 0.01, -1), L(R + 0.01, 0), L(rh, R - rh)])) as Shape3D;
   s = s.cut(cylZ(g.r0, -1, zB + g.Rb + 5, xp, 0)) as Shape3D;
   s = s.cut(cylZ(rh, -1, H + ts + ch + 5)) as Shape3D;
   if (b) s = s.cut(b.cut) as Shape3D;
@@ -550,14 +544,91 @@ export function hood(g: SegLayout, hole: number, brush: boolean, half = false): 
 }
 
 /**
- * Halbe Haube: die Bohrhaube halbiert (Hälfte mit dem Stutzen), die beiden Schnittflächen mit einer Wand geschlossen.
- * Sie steht neben dem Bohrer, die offene Seite (halbes Loch mit Kragen) zeigt zum Bohrer; gesaugt wird unten und von
- * der Bohrerseite. „Loch“ ist der Abstand zum Bohrer (Durchmesser des Halbkreises).
+ * Halbe Haube als schlanker Saugschuh: die Öffnung unten ist eine Sichel um den Bohrer (Innenradius = halber Ausschnitt,
+ * 120°, Enden rund), so tief, dass ihre Fläche etwa das 2,5-Fache des Durchgangs hat: die Luft wird an der Öffnung
+ * kaum langsamer als im Rüssel. Von der Sichel geht die Wand ohne Kanten (Regelfläche) auf den runden Hals hinter der
+ * Sichel über, nirgends flacher als 45° (druckbar), oben die Kugel. Unten eine schmale Krempe (Halt auf dem Bett).
  */
-export function halfHood(g: SegLayout, hole: number, brush: boolean): Shape3D {
-  const { R } = hoodLayout(g, hole);
-  const big = R + HOOD.brim + 40;
-  return hood(g, hole, brush, true).intersect(makeBox([0, -big, -1], [big, big, big]) as unknown as Shape3D) as Shape3D;
+export const HALF = { angle: 120, wall: 1.6, flange: 3, flangeH: 1.6, n: 96, areaFactor: 2.5 };
+
+export function halfLayout(g: SegLayout, hole: number) {
+  const rh = hole / 2;
+  const th = rad(HALF.angle);
+  // Tiefe der Sichel: (θ/2)·(ro² − rh²) = Faktor · π r0², dazu die Fläche der runden Enden ≈ vernachlässigt
+  const ro = Math.sqrt(rh * rh + (2 * HALF.areaFactor * Math.PI * g.r0 * g.r0) / th);
+  const t = ro - rh;
+  const xc = rh + t / 2 + 2; // Mitte des Halses: über der Mitte der Sichel, etwas nach hinten
+  return { rh, ro, t, th, xc };
+}
+
+/** Umriss der Sichel (gegen den Uhrzeigersinn, Start hinten bei Winkel 0), um d nach außen versetzt, n Punkte */
+function crescent(rh: number, ro: number, th: number, d: number, n: number): P2[] {
+  const rc = (ro - rh) / 2 + d, rm = (rh + ro) / 2; // runde Enden
+  const a2 = th / 2;
+  const segs: { len: number; at: (u: number) => P2 }[] = [];
+  const arc = (r: number, a0: number, a1: number) => ({ len: Math.abs(a1 - a0) * r, at: (u: number): P2 => [r * Math.cos(a0 + (a1 - a0) * u), r * Math.sin(a0 + (a1 - a0) * u)] });
+  const cap = (aC: number, b0: number, b1: number) => ({ len: Math.abs(b1 - b0) * rc, at: (u: number): P2 => [rm * Math.cos(aC) + rc * Math.cos(b0 + (b1 - b0) * u), rm * Math.sin(aC) + rc * Math.sin(b0 + (b1 - b0) * u)] });
+  segs.push(arc(ro + d, 0, a2));
+  segs.push(cap(a2, a2, a2 + Math.PI));
+  segs.push(arc(rh - d, a2, -a2));
+  segs.push(cap(-a2, -a2 + Math.PI, -a2 + 2 * Math.PI));
+  segs.push(arc(ro + d, -a2, 0));
+  const total = segs.reduce((x, q) => x + q.len, 0);
+  const pts: P2[] = [];
+  for (let i = 0; i < n; i++) {
+    let L0 = (i / n) * total;
+    for (const q of segs) {
+      if (L0 <= q.len + 1e-9) { pts.push(q.at(q.len ? L0 / q.len : 0)); break; }
+      L0 -= q.len;
+    }
+  }
+  return pts;
+}
+
+/** Kreis um (xc, 0), gegen den Uhrzeigersinn, Start bei Winkel 0 (nach hinten), n Punkte (je Punkt der Sichel einer) */
+const circlePts = (xc: number, r: number, n: number): P2[] => Array.from({ length: n }, (_, i) => [xc + r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)] as P2);
+
+function polyWire(pts: P2[], z: number) {
+  const p3 = pts.map(([x, y]) => [x, y, z] as [number, number, number]);
+  return assembleWire(p3.map((p, i) => makeLine(p, p3[(i + 1) % p3.length])));
+}
+
+/** Höhe des Übergangs: größter waagerechter Weg eines Punkts von der Sichel zum Kreis (45°) + 2 mm */
+function halfRise(g: SegLayout, hole: number) {
+  const L = halfLayout(g, hole);
+  const a = crescent(L.rh, L.ro, L.th, HALF.wall, HALF.n), b = circlePts(L.xc, neckR(g), HALF.n);
+  return Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]))) + 2;
+}
+
+export function halfHoodLayout(g: SegLayout, hole: number) {
+  const L = halfLayout(g, hole);
+  const H = halfRise(g, hole);
+  const zB = H + 3 + ballBelow(g, neckR(g));
+  const f = crescent(L.rh, L.ro, L.th, HALF.wall + HALF.flange, 48);
+  const xs = f.map((p) => p[0]), ys = f.map((p) => p[1]);
+  return { ...L, H, zB, height: zB + ballAbove(g), box: [Math.min(...xs), Math.max(...xs, L.xc + g.Rb), Math.min(...ys), Math.max(...ys)] as [number, number, number, number] };
+}
+
+export function halfHood(g: SegLayout, hole: number): Shape3D {
+  const L = halfHoodLayout(g, hole);
+  const n = HALF.n, H = L.H;
+  const rn = neckR(g);
+  const outer = loft([polyWire(crescent(L.rh, L.ro, L.th, HALF.wall, n), 0), polyWire(circlePts(L.xc, rn, n), H)], { ruled: true }) as unknown as Shape3D;
+  // innen: über das Bett hinaus und bis über den Hals verlängert (gleiche Neigung), damit keine Flächen zusammenfallen
+  const ci = crescent(L.rh, L.ro, L.th, 0, n), ki = circlePts(L.xc, g.r0, n);
+  const ext = (k: number) => ci.map((p, i): P2 => [p[0] + (ki[i][0] - p[0]) * k, p[1] + (ki[i][1] - p[1]) * k]);
+  const inner = loft([polyWire(ext(-1 / H), -1), polyWire(ext(1 + 1 / H), H + 1)], { ruled: true }) as unknown as Shape3D;
+  // Krempe: Ring um die Sichel, unten auf dem Bett, überlappt die Wand
+  const fo = crescent(L.rh, L.ro, L.th, HALF.wall + HALF.flange, n), fi = crescent(L.rh, L.ro, L.th, HALF.wall / 2, n);
+  const polyD = (pts: P2[]) => {
+    let d = draw(pts[0]);
+    for (const p of pts.slice(1)) d = d.lineTo(p);
+    return d.close();
+  };
+  const flange = polyD(fo).cut(polyD(fi)).sketchOnPlane('XY').extrude(HALF.flangeH) as Shape3D;
+  let s = outer.fuse(flange).fuse(ballSolid(g, rn, H - 0.01, L.zB).translate([L.xc, 0, 0])) as Shape3D;
+  s = s.cut(inner).cut(cylZ(g.r0, H - 1, L.zB + g.Rb + 1, L.xc, 0)) as Shape3D;
+  return s;
 }
 
 /** Offenes Rohr: Rohrende unten auf dem Bett, Kugel oben. */
