@@ -91,7 +91,7 @@ export function trunkName(s: TrunkSpec, p: OsvacParams, pipe?: asm.BuildOptions[
     : s.b === 'female' ? `F${n(s.bD)}`
     : t('Düse', 'Nozzle');
   const clamp = s.clamp && s.column > 0 && s.a !== 'machine' ? ` ${t('Schelle', 'Clamp')} ${n(s.column)}` : '';
-  const brush = s.brush && (s.b === 'funnel' || s.b === 'hood') ? ` ${t('Bürste', 'Brush')}` : '';
+  const brush = s.brush && (s.b === 'funnel' || s.b === 'hood' || s.b === 'half') ? ` ${t('Bürste', 'Brush')}` : '';
   return {
     code: `${a} · ${s.count} × Ø${n(s.d)}`,
     sub: `${t('Saugrüssel', 'Suction arm')} · ${b}${clamp}`,

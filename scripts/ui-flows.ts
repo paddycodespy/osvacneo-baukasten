@@ -918,6 +918,8 @@ await withPreview(4180, async (url, browser) => {
     await pg.getByRole('radio', { name: 'Halbe Haube' }).click();
     expect(await pg.getByLabel('Durchmesser des Ausschnitts', { exact: true }).count(), 'Feld Ausschnitt fehlt');
     expect((await pg.locator('.kind-line').innerText()).includes('Halbe Haube 60'), 'Zeile halbe Haube: ' + (await pg.locator('.kind-line').innerText()));
+    // die Vorschau muss fertig werden (die erste neue Fassung rechnete im Browser minutenlang)
+    await ready(pg);
     await pg.getByRole('radio', { name: 'Bohrhaube' }).click();
     // Engstelle mit Vorschlag
     const neck = pg.locator('.tk-issues li', { hasText: 'Engstelle' });

@@ -26,7 +26,7 @@ import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread
 import { UserError } from '../errors';
 import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
 import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
-import { DEFAULT_TRUNK, segLayout, segment, anchorLayout, anchorBody, clampBody, clampExtent, socketUp, socketUpLayout, invertedBall, invertedBallLayout, ballOnPort, nozzleBall, halfHood, halfHoodLayout, ballSupport, ballSupportR, segLabel, funnel, funnelLayout, hood, hoodLayout, openPipe, type TrunkSpec } from './trunk';
+import { DEFAULT_TRUNK, segLayout, segment, anchorLayout, anchorBody, clampBody, clampExtent, socketUp, socketUpLayout, invertedBall, invertedBallLayout, ballOnPort, nozzleBall, halfHood, ballSupport, ballSupportR, segLabel, funnel, funnelLayout, hood, hoodLayout, openPipe, type TrunkSpec } from './trunk';
 import { nozzleToFree, NOZZLE_KINDS, DEFAULT_NOZZLE, type NozzleSpec } from './nozzle';
 
 export interface Body {
@@ -882,9 +882,9 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
       out.push(part('Endstück', 1, { ...base, b: 'funnel', D: s.funnelD, brush: s.brush }, () => funnel(g, s.funnelD, s.brush)));
       box = [-L.radius, L.radius + L.tab, -L.radius, L.radius];
     } else if (s.b === 'half') {
-      const L = halfHoodLayout(g, s.hole);
-      out.push(part('Endstück', 1, { ...base, b: 'half', hole: s.hole, v: 2 }, () => halfHood(g, s.hole)));
-      box = L.box;
+      const L = hoodLayout(g, s.hole);
+      out.push(part('Endstück', 1, { ...base, b: 'half', hole: s.hole, brush: s.brush }, () => halfHood(g, s.hole, s.brush)));
+      box = [-1, L.radius + L.tab, -L.radius, L.radius];
     } else if (s.b === 'hood') {
       const L = hoodLayout(g, s.hole);
       out.push(part('Endstück', 1, { ...base, b: 'hood', hole: s.hole, brush: s.brush }, () => hood(g, s.hole, s.brush)));
