@@ -2,7 +2,7 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
-## Unveröffentlicht
+## 0.12.1
 
 - **Knickschutz je Adapter:** Der Schalter *Knickschutz am Schlauchende* gilt jetzt für *Kupplung ↔ Schlauch* und den *Nebenluft-Regler* getrennt. In 0.12.0 schaltete er bei beiden zugleich um.
 
