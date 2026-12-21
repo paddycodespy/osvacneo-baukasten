@@ -87,6 +87,7 @@
       app.probeGrams = {};
       if (shownKind && shownKind !== kindId) {
         v.setDimmed(true);
+        v.refit(); // anderer Typ: wieder in der normalen Größe beginnen
         app.dims = null; // Maße gehören zum alten Typ
       }
       const quick = await build(app.quickSpec());

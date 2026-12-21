@@ -385,6 +385,7 @@ const scenes: Scene[] = [
       await pg.getByRole('radio', { name: 'Zwei Anschlüsse' }).click();
       await pg.getByRole('radio', { name: 'Stecker (M)' }).nth(1).click();
       await pg.locator('label.cap input').first().check();
+      await pg.locator('label.eye input').first().check();
       await ready(pg);
       await shotPanel(pg, 'magnet-anschluss', pg.locator('h3.sub', { hasText: 'Anschlüsse' }), pg.locator('.port').last());
       await shotApp(pg, 'magnet-anschluss-vorschau');

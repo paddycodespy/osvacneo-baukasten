@@ -566,6 +566,24 @@ const makeBoxZ = (x0: number, x1: number, y0: number, y1: number, z0: number, z1
 
 // ---------------------------------------------------------------- Verschlusskappe
 
+/** breiteste Stelle einer Verschlusskappe (Radius): Stopfen mit Bajonettnasen bzw. Kappe mit Rändelung */
+export const capWidest = (pq: OsvacParams, t: 'F' | 'M', d: number) => (t === 'F' ? pq.maleDiameterOuter / 2 + 2.5 : d / 2 + pq.generalMaterialWidth + 2);
+
+/**
+ * Flache Öse auf dem Druckbett, so dick wie der Kappenboden: Steg vom Boden (Achse bei x/y) in Richtung `ang` (Grad,
+ * 0 = +x), Ring mit Loch außerhalb der breitesten Stelle `rWide`.
+ */
+function capEyeShape(x: number, y: number, ang: number, rWide: number, floorR: number): Shape3D {
+  const e = CAP_EYE, rr = e.hole / 2 + e.ring;
+  const yc = -(rWide + e.gap + e.hole / 2);
+  // erst entlang −y bauen, dann um die Achse in die gewünschte Richtung drehen
+  const ring = cylZ(rr, 0, PLATE.wall, 0, yc).fuse(makeBoxZ(-rr, rr, yc, -floorR + 1, 0, PLATE.wall)) as Shape3D;
+  const eye = ring.cut(cylZ(e.hole / 2, -1, PLATE.wall + 1, 0, yc)).cut(cylZ(floorR - 0.5, -1, PLATE.wall + 1, 0, 0)) as Shape3D;
+  return eye.rotate(ang + 90, [0, 0, 0], [0, 0, 1]).translate([x, y, 0]) as Shape3D;
+}
+const capEyePart = (x: number, y: number, ang: number, rWide: number, floorR: number, d: number, t: 'F' | 'M', extra: Partial<Part>): Part =>
+  part('Öse', 0.1, { kind: 'capEye', d, t, rWide, floorR, x, y, ang }, () => capEyeShape(x, y, ang, rWide, floorR), extra);
+
 /**
  * Verschlusskappe wie bei der Magnetplatte, nur einzeln: Stopfen = Stecker (Spitze oben) mit Übergang und Boden, Kappe =
  * Kupplung mit Übergang und Boden; beide stehen mit dem Boden auf dem Bett, ohne Druckhilfe. Wahlweise eine flache Öse am
@@ -577,7 +595,7 @@ export function capLayout(p: OsvacParams, s: CapSpec) {
     const d = t === 'F' ? p.femaleDiameterInner : p.maleDiameterInner;
     const pq = portParams(p, d);
     // breiteste Stelle: Stecker mit Nasen bzw. Kupplung mit Rändelung
-    const r = t === 'F' ? pq.maleDiameterOuter / 2 + 2.5 : d / 2 + W + 2;
+    const r = capWidest(pq, t, d);
     const h = (t === 'F' ? pq.maleHeight : pq.femaleHeight) + OSVAC_TRANSITION + PLATE.wall;
     return { t, d, pq, r, h, floorR: d / 2 + PLATE.wall };
   };
@@ -606,17 +624,7 @@ export function partsCap(p: OsvacParams, o: BuildOptions = {}): Part[] {
         ? [part('Male', 9, { ...dM(pq, noSupport), rot: 'flip' }, () => flippedMale(pq, noSupport), mP(pq)), part('Übergang', 0.1, { kind: 'magnetM', ...dAll(pq) }, () => pipeTransition(pq.maleDiameterInner / 2, pq.maleDiameterOuter / 2, pipeFor(d)).translate([0, 0, -pq.maleHeight])), floor]
         : [...female(pq, noSupport), part('Übergang', 0.1, { kind: 'magnetF', ...dAll(pq) }, () => pipeTransition(d / 2, d / 2 + W, pipeFor(d)).translate([0, 0, -pq.femaleHeight])), floor];
     out.push(...body.map(mv));
-    if (s.eye) {
-      // flache Öse auf dem Bett, so dick wie der Boden: Steg vom Boden nach −y, Ring mit Loch außerhalb der breitesten Stelle
-      const e = CAP_EYE, rr = e.hole / 2 + e.ring;
-      const yc = -(c.r + e.gap + e.hole / 2);
-      out.push(
-        part('Öse', 0.1, { kind: 'capEye', d, t: c.t, r: c.r, x }, () => {
-          const ring = cylZ(rr, 0, PLATE.wall, x, yc).fuse(makeBoxZ(x - rr, x + rr, yc, -c.floorR + 1, 0, PLATE.wall)) as Shape3D;
-          return ring.cut(cylZ(e.hole / 2, -1, PLATE.wall + 1, x, yc)).cut(cylZ(c.floorR - 0.5, -1, PLATE.wall + 1, x, 0)) as Shape3D;
-        }, obj),
-      );
-    }
+    if (s.eye) out.push(capEyePart(x, 0, -90, c.r, c.floorR, d, c.t, obj));
   });
   return out;
 }
@@ -681,7 +689,7 @@ export function portEnvelope(W: number, t: 'F' | 'M' | 'H', d: number): number {
 
 /** Anschlüsse der Magnetplatte und ihre Lage (x), mit Prüfung, ob sie mit genug Abstand auf den Flansch passen */
 export function magnetPortLayout(W: number, s: MagnetSpec, osvac: boolean) {
-  const list: { t: 'F' | 'M' | 'H'; d: number; cap: boolean; hand: 'left' | 'right' }[] = osvac
+  const list: { t: 'F' | 'M' | 'H'; d: number; cap: boolean; eye?: boolean; hand: 'left' | 'right' }[] = osvac
     ? s.ports.map((q) => ({ ...q, hand: 'left' as const }))
     : s.hoses.map((h) => ({ t: 'H' as const, d: h.d, cap: false, hand: h.hand }));
   const env = list.map((q) => portEnvelope(W, q.t, q.d));
@@ -819,10 +827,13 @@ function platePartsAll(p: OsvacParams, s: MagnetSpec, osvac: boolean, bed: Retur
     const v: [number, number, number] = [c[0], c[1], h + PLATE.wall];
     const mv = (r: Part): Part => ({ ...r, name: `${r.name} Kappe${caps.length > 1 ? ` ${i + 1}` : ''}`, key: JSON.stringify([JSON.parse(r.key), v]), make: () => r.make().translate(v) as Shape3D, ...capObj, cut: { p: c, n: [0, 1, 0] }, ...(r.seal ? { seal: { ...r.seal, cap: true } } : {}) });
     const floor = part('Kappenboden', 0.1, { kind: 'magnetCap', d: q.d, W, t: q.t }, () => capFloor(q.d / 2 + PLATE.wall, -h - PLATE.wall));
+    // Öse nach außen, weg von Platte und Adapter
+    const m0 = s.adapter ? [0, 0] : [at[0], at[1]];
+    const eye = q.eye && q.t !== 'H' ? [capEyePart(c[0], c[1], (Math.atan2(c[1] - m0[1], c[0] - m0[0]) * 180) / Math.PI, capWidest(pq, q.t, q.d), q.d / 2 + PLATE.wall, q.d, q.t, { ...capObj, cut: { p: c, n: [0, 1, 0] } })] : [];
     if (q.t === 'F')
-      out.push(...[part('Male', 9, { ...dM(pq, noSupport), rot: 'flip' }, () => flippedMale(pq, noSupport), mP(pq)), part('Übergang', 0.1, { kind: 'magnetM', ...dAll(pq) }, () => pipeTransition(pq.maleDiameterInner / 2, pq.maleDiameterOuter / 2, pipeFor(q.d)).translate([0, 0, -pq.maleHeight])), floor].map(mv));
+      out.push(...[part('Male', 9, { ...dM(pq, noSupport), rot: 'flip' }, () => flippedMale(pq, noSupport), mP(pq)), part('Übergang', 0.1, { kind: 'magnetM', ...dAll(pq) }, () => pipeTransition(pq.maleDiameterInner / 2, pq.maleDiameterOuter / 2, pipeFor(q.d)).translate([0, 0, -pq.maleHeight])), floor].map(mv), ...eye);
     else
-      out.push(...[...female(pq, noSupport), part('Übergang', 0.1, { kind: 'magnetF', ...dAll(pq) }, () => pipeTransition(q.d / 2, q.d / 2 + W, pipeFor(q.d)).translate([0, 0, -pq.femaleHeight])), floor].map(mv));
+      out.push(...[...female(pq, noSupport), part('Übergang', 0.1, { kind: 'magnetF', ...dAll(pq) }, () => pipeTransition(q.d / 2, q.d / 2 + W, pipeFor(q.d)).translate([0, 0, -pq.femaleHeight])), floor].map(mv), ...eye);
   });
   return out;
 }

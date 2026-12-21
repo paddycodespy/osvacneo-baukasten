@@ -482,7 +482,7 @@ A flat **port plate** with one or two osVAC neo connections. For each connection
 ![Settings for two connections](anleitung/en/magnet-anschluss.webp){klein}
 
 - Two connections need room between the attached parts so you can grip and turn them: 15 mm, with two plugs 12 mm between the attached couplings. Possible are e.g. 32 + 32, F32 + F36, 25 + 40 or 2 × M36; the app blocks combinations that are too large.
-- **Add a cap:** for a coupling there is a stopper (a closed plug), for a plug a cap (a closed coupling). It lies next to it as a separate part and closes a connection that has no hose attached at the moment – otherwise it draws in leakage air.
+- **Add a cap:** for a coupling there is a stopper (a closed plug), for a plug a cap (a closed coupling). It lies next to it as a separate part and closes a connection that has no hose attached at the moment – otherwise it draws in leakage air. With **Eye for a cord on the cap** it gets a flat eye for a cord or cable tie up to 5 mm, pointing outwards.
 - Under *Fit* you set the **clearance between plug and coupling**, as for the other osVAC neo parts.
 
 The adapter is tightened with a screw clamp: a socket head cap screw M5 × 25 (ISO 4762) and a self-locking nut M5 (DIN 985). The nut sits in a hex pocket so it can't turn.

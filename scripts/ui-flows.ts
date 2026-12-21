@@ -615,6 +615,22 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Magnetkupplung: Öse an der Verschlusskappe', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /^Gerät ↔ Kupplung/ }).click();
+    await ready(pg);
+    await step(pg, 'Teile');
+    expect((await pg.locator('label.eye').count()) === 0, 'Öse ohne Verschlusskappe angeboten');
+    await pg.locator('label.cap input').first().check();
+    await pg.locator('label.eye input').first().check();
+    await ready(pg);
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Stopfen für F32 mit Öse'), 'Download-Text: ' + (await pg.locator('.lead').first().innerText()));
+    await step(pg, 'Teile');
+    await pg.locator('label.cap input').first().uncheck();
+    await ready(pg);
+  });
+
   await test('Docks und Halter: Arten, Anzahl, Kopfzeile, Hinweise', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Docks und Halter/ }).click();

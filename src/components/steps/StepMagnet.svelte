@@ -81,6 +81,9 @@
         <NumberField value={q.d} min={PORT_D[0]} max={PORT_D[1]} step={0.1} label={t(`Innendurchmesser von Anschluss ${i + 1}`, `Inner diameter of connection ${i + 1}`)} oncommit={(v) => (q.d = clampD(v))} />
       </div>
       <label class="inline-check cap"><input type="checkbox" bind:checked={q.cap} /> {t(`Verschlusskappe dazu (${q.t === 'F' ? `Stopfen für die Kupplung F${fmt(q.d)}` : `Kappe für den Stecker M${fmt(q.d)}`})`, `Add a cap (${q.t === 'F' ? `stopper for the coupling F${fmt(q.d)}` : `cap for the plug M${fmt(q.d)}`})`)}</label>
+      {#if q.cap}
+        <label class="inline-check eye"><input type="checkbox" bind:checked={q.eye} /> {t('Öse für ein Band an der Kappe', 'Eye for a cord on the cap')}</label>
+      {/if}
     </fieldset>
   {/each}
   <p class="hint">{t(`Fest auf der Platte, ohne Drehring: Die Schläuche drehen sich in ihren eigenen Schlauchadaptern von osVAC neo. Zwei Anschlüsse brauchen Luft zwischen den aufgesteckten Teilen, damit man sie greifen und drehen kann: ${PLATE.gapBayonet} mm, bei zwei Steckern ${PLATE.gapMale} mm zwischen den aufgesteckten Kupplungen. Zu große Kombinationen gehen nicht.`, `Fixed on the plate, without swivel ring: the hoses turn in their own osVAC neo hose adapters. Two connections need room between the attached parts so you can grip and turn them: ${PLATE.gapBayonet} mm, with two plugs ${PLATE.gapMale} mm between the attached couplings. Combinations that are too large don't work.`)}</p>
@@ -135,7 +138,7 @@
 {#if g.coupling && app.magnetIssue}<p class="print-note error" role="alert">{app.magnetIssue}</p>{/if}
 
 <p class="hint sum">
-  {g.adapter ? t(`Adapter ${fmt(app.magnetLay.heightA)} mm hoch`, `Adapter ${fmt(app.magnetLay.heightA)} mm high`) : ''}{g.adapter && g.coupling ? ', ' : ''}{g.coupling ? (P ? t(`${osvac ? 'Anschlussplatte' : 'Schlauchplatte'} ${fmt(P.height, 0)} mm hoch`, `${osvac ? 'port plate' : 'hose plate'} ${fmt(P.height, 0)} mm high`) : t(`Kupplung ${fmt(app.magnetLay.zC)} mm hoch`, `coupling ${fmt(app.magnetLay.zC)} mm high`)) : ''}{t(`, Flansch Ø${fmt(2 * app.magnetLay.lugOut, 0)} mm über die Nasen. Druckpause zum Einlegen der {t('Magnete', 'Magnets')}, Höhen im Download.`, `, flange Ø${fmt(2 * app.magnetLay.lugOut, 0)} mm across the lugs. Print pause to insert the magnets, heights in the download.`)}
+  {g.adapter ? t(`Adapter ${fmt(app.magnetLay.heightA)} mm hoch`, `Adapter ${fmt(app.magnetLay.heightA)} mm high`) : ''}{g.adapter && g.coupling ? ', ' : ''}{g.coupling ? (P ? t(`${osvac ? 'Anschlussplatte' : 'Schlauchplatte'} ${fmt(P.height, 0)} mm hoch`, `${osvac ? 'port plate' : 'hose plate'} ${fmt(P.height, 0)} mm high`) : t(`Kupplung ${fmt(app.magnetLay.zC)} mm hoch`, `coupling ${fmt(app.magnetLay.zC)} mm high`)) : ''}{t(`, Flansch Ø${fmt(2 * app.magnetLay.lugOut, 0)} mm über die Nasen. Druckpause zum Einlegen der Magnete, Höhen im Download.`, `, flange Ø${fmt(2 * app.magnetLay.lugOut, 0)} mm across the lugs. Print pause to insert the magnets, heights in the download.`)}
 </p>
 
 {#if printNote}<p class="print-note {printNote.level}" role="status">{printNote.text}</p>{/if}
@@ -149,6 +152,7 @@
   .port { margin-top: 14px; }
   .port .seg { margin-top: 4px; }
   .cap { margin-top: 10px; }
+  .eye { margin-top: 6px; margin-left: 26px; }
   .hand { margin-top: 10px; }
   .print-note { margin: 14px 0 0; padding: 8px 12px; border-radius: 4px; font-size: 14px; border-left: 4px solid var(--sky); background: var(--sky-l); }
   .print-note.warn { border-left-color: var(--signal); background: var(--warn-bg); }

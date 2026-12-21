@@ -118,6 +118,8 @@ const others: [string, string, object, RegExp, object?][] = [
   ['magnet-schlauch-50-W9', 'MAGNET', { magnet: { ...DEFAULT_MAGNET, adapter: false, hoseMode: 'small', hoses: [{ d: 50, hand: 'left' }] } as MagnetSpec }, /^$/, { generalMaterialWidth: 9, slipRingGapSize: 0.5 }],
   ['magnet-osvac-F32-kappe', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-F32-M25-kappen', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 25, cap: true }] } as MagnetSpec }, /^$/],
+  ['magnet-osvac-F32-M25-kappen-oese', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true, eye: true }, { t: 'M', d: 25, cap: true, eye: true }] } as MagnetSpec }, /^$/],
+  ['magnet-osvac-ohne-adapter-oese', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, adapter: false, ports: [{ t: 'F', d: 32, cap: true, eye: true }, { t: 'M', d: 25, cap: true, eye: true }] } as MagnetSpec }, /^$/],
   ['magnet-osvac-M36-M36', 'MAGNET_OSVAC', { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'M', d: 36, cap: true }, { t: 'M', d: 36, cap: false }] } as MagnetSpec }, /^$/],
   // Docks und Halter
   ['halter-dock-F32x2', 'HOLDER', { holder: { ...DEFAULT_HOLDER, type: 'female', count: 2 } }, /^$/],

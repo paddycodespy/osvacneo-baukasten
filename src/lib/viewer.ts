@@ -76,6 +76,7 @@ export class PartViewer {
   private framed = false;
   /** Ansicht seit dem letzten Einpassen von Hand gedreht/gezoomt: dann bleibt sie bei neuen Körpern stehen */
   private userMoved = false;
+  private dragging = false;
   private needsRender = true;
   /** Schnitt je Körper (Freiform: Ebene durch die Mittellinie des Bausteins), sonst die gemeinsame Ebene */
   private planes: ((name: string) => { p: [number, number, number]; n: [number, number, number] } | null) | null = null;
@@ -98,8 +99,12 @@ export class PartViewer {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.96;
-    this.controls.addEventListener('start', () => (this.userMoved = true));
+    // nur echtes Drehen, Schieben oder Zoomen zählt: ein bloßer Klick ins Bild löste 'start' aus und hielt danach die alte
+    // Kamera fest (ein größeres Modell oder Druckbett wirkte dann herangezoomt)
+    this.controls.addEventListener('start', () => (this.dragging = true));
+    this.controls.addEventListener('end', () => (this.dragging = false));
     this.controls.addEventListener('change', () => {
+      if (this.dragging) this.userMoved = true;
       this.needsRender = true;
       // Sichtbereich an den Abstand anpassen: beim Heranzoomen sonst zu wenig Tiefengenauigkeit (Flackern) bzw. abgeschnittene Teile
       const d = this.camera.position.distanceTo(this.controls.target);
@@ -270,6 +275,11 @@ export class PartViewer {
     this.camera.far = dist * 20;
     this.camera.updateProjectionMatrix();
     this.framed = true;
+    this.userMoved = false;
+  }
+
+  /** Neuer Bauteiltyp: Ansicht beim nächsten Modell wieder einpassen, auch wenn sie vorher von Hand verändert wurde. */
+  refit() {
     this.userMoved = false;
   }
 

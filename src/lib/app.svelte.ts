@@ -273,7 +273,7 @@ class AppState {
   /** Magnetplatte: zweiten Anschluss bzw. Schlauch an- oder abwählen (übernimmt Art und Größe des ersten) */
   setMagnetCount(n: 1 | 2) {
     const m = this.magnet;
-    if (this.kind.magnetOsvac) m.ports = n === 1 ? [m.ports[0]] : [m.ports[0], m.ports[1] ?? { ...m.ports[0], cap: false }];
+    if (this.kind.magnetOsvac) m.ports = n === 1 ? [m.ports[0]] : [m.ports[0], m.ports[1] ?? { t: m.ports[0].t, d: m.ports[0].d, cap: false }];
     else m.hoses = n === 1 ? [m.hoses[0]] : [m.hoses[0], m.hoses[1] ?? { ...m.hoses[0] }];
   }
   /** aufgeklappte Erklärungen (Passung, Download) */
@@ -1467,7 +1467,7 @@ class AppState {
         const hoseOf = (h: unknown) => (dOk(h) ? { d: h, hand: mg.hand } : h && typeof h === 'object' && dOk((h as MagnetHose).d) ? { d: (h as MagnetHose).d, hand: (h as MagnetHose).hand === 'right' ? ('right' as const) : ('left' as const) } : null);
         if (Array.isArray(z.hoses) && (z.hoses.length === 1 || z.hoses.length === 2) && z.hoses.every((h: unknown) => hoseOf(h))) mg.hoses = z.hoses.map((h: unknown) => hoseOf(h)!);
         if (Array.isArray(z.ports) && (z.ports.length === 1 || z.ports.length === 2) && z.ports.every((q: Partial<MagnetPort>) => q && (q.t === 'F' || q.t === 'M') && dOk(q.d)))
-          mg.ports = z.ports.map((q: MagnetPort) => ({ t: q.t, d: q.d, cap: q.cap === true }));
+          mg.ports = z.ports.map((q: MagnetPort) => ({ t: q.t, d: q.d, cap: q.cap === true, ...(q.cap === true && q.eye === true ? { eye: true } : {}) }));
         for (const k of Object.keys(MAGNET_LIMITS) as (keyof typeof MAGNET_LIMITS)[]) if (num(z[k])) mg[k] = Math.min(MAGNET_LIMITS[k][1], Math.max(MAGNET_LIMITS[k][0], z[k]));
       }
       if (s.fromKind === 'NOZZLE') this.fromKind = s.fromKind;

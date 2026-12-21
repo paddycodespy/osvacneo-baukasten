@@ -63,6 +63,8 @@ export interface MagnetPort {
   d: number;
   /** Verschlusskappe dazu: Stopfen (geschlossener Stecker) für eine Kupplung, Kappe (geschlossene Kupplung) für einen Stecker */
   cap: boolean;
+  /** Öse an der Verschlusskappe für ein Band */
+  eye?: boolean;
 }
 
 export const DEFAULT_MAGNET: MagnetSpec = {
@@ -379,7 +381,7 @@ export function magnetName(s: MagnetSpec, osvac = false): { code: string; file: 
     `Mag${mag}`,
   ].filter(Boolean).join(' ');
   const portWord = (q: MagnetPort) => `${q.t === 'F' ? tr('Kupplung', 'coupling') : tr('Stecker', 'plug')} ${q.t}${f(q.d)}`;
-  const capWord = (q: MagnetPort) => (q.t === 'F' ? tr(`Stopfen für ${q.t}${f(q.d)}`, `stopper for ${q.t}${f(q.d)}`) : tr(`Kappe für ${q.t}${f(q.d)}`, `cap for ${q.t}${f(q.d)}`));
+  const capWord = (q: MagnetPort) => (q.t === 'F' ? tr(`Stopfen für ${q.t}${f(q.d)}`, `stopper for ${q.t}${f(q.d)}`) : tr(`Kappe für ${q.t}${f(q.d)}`, `cap for ${q.t}${f(q.d)}`)) + (q.eye ? tr(' mit Öse', ' with eye') : '');
   const and = tr(' und ', ' and ');
   const hand = (r: boolean) => (r ? tr('Rechtsgewinde', 'right-hand thread') : tr('Linksgewinde', 'left-hand thread'));
   const long = [

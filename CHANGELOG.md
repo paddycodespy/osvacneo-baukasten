@@ -5,6 +5,9 @@
 ## Unveröffentlicht
 
 - **Verschlusskappe (neu, Zubehör):** Stopfen für eine Kupplung und/oder Kappe für einen Stecker, Größen wie gewohnt, wahlweise mit flacher Öse für ein Band. Beide stehen beim Druck auf ihrem Boden, ohne Stützen; die Kappe hat die Nut für die Lippendichtung. Bisher gab es Verschlusskappen nur an der Magnet-Schnellkupplung.
+- **Magnet-Schnellkupplung:** Die Verschlusskappe an der Anschlussplatte gibt es jetzt auch mit Öse, nach außen gerichtet.
+- **Vorschau:** Nach dem Wechsel des Bauteiltyps startet die Ansicht wieder in der normalen Größe. Ein bloßer Klick ins Bild hielt vorher die alte Kamera fest, und ein größeres Modell wirkte herangezoomt.
+- **Magnet-Schnellkupplung:** Im Hinweis unter den Teilen stand „{t('Magnete', 'Magnets')}“ statt „Magnete“.
 
 ## 0.12.1
 
