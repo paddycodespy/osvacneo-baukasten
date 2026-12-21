@@ -152,7 +152,7 @@
   .port { margin-top: 14px; }
   .port .seg { margin-top: 4px; }
   .cap { margin-top: 10px; }
-  .eye { margin-top: 6px; margin-left: 26px; }
+  .eye { margin-top: 6px; }
   .hand { margin-top: 10px; }
   .print-note { margin: 14px 0 0; padding: 8px 12px; border-radius: 4px; font-size: 14px; border-left: 4px solid var(--sky); background: var(--sky-l); }
   .print-note.warn { border-left-color: var(--signal); background: var(--warn-bg); }
