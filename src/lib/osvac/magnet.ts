@@ -377,7 +377,7 @@ export function magnetName(s: MagnetSpec, osvac = false): { code: string; file: 
     s.adapter && s.coupling ? '' : s.adapter ? 'Adapter' : osvac ? 'osVAC' : tr('Schlauch', 'Hose'),
     s.adapter ? `S${f(s.stutzen)}` : '',
     s.coupling ? (osvac || small ? portCode : `H${f(s.hose)}${s.hand === 'right' ? 'R' : 'L'}${f(s.pitch)}`) : '',
-    s.coupling && caps.length ? tr('mit Kappe', 'with cap') : '',
+    s.coupling && caps.length ? (caps.some((q) => q.eye) ? tr('mit Kappe und Oese', 'with cap and eye') : tr('mit Kappe', 'with cap')) : '',
     `Mag${mag}`,
   ].filter(Boolean).join(' ');
   const portWord = (q: MagnetPort) => `${q.t === 'F' ? tr('Kupplung', 'coupling') : tr('Stecker', 'plug')} ${q.t}${f(q.d)}`;
