@@ -80,6 +80,9 @@ const others: [string, string, object, RegExp, object?][] = [
   ['klappe-32-wandhalter', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 32, mount: 'clip' } as GateSpec }, COUNTED_GATE],
   ['klappe-60-schluessel-quer', 'GATE', { gate: { ...DEFAULT_GATE, style: 'flap', d: 60, mount: 'keyhole', orient: 'turned' } as GateSpec }, COUNTED_GATE],
   ['loesehilfe-32', 'HELPER', {}, /^Lösehilfe/],
+  ['kappe-32', 'CAP', {}, /^$/],
+  ['kappe-F25-M50-W9-ohne-oese', 'CAP', { cap: { forF: true, forM: true, eye: false } }, /^$/, { femaleDiameterInner: 25, maleDiameterInner: 50, generalMaterialWidth: 9 }],
+  ['kappe-nur-stopfen-50', 'CAP', { cap: { forF: true, forM: false, eye: true } }, /^$/, { femaleDiameterInner: 50 }],
   // wie beim ersten Öffnen der App (Nebenluft-Ring 0,35, Drehring 0,35)
   ['nebenluft-F32-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 } }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36, slipRingGapSize: 0.35 }],
   ['nebenluft-M32-H27-W9', 'BLEED', { bleed: { top: 'male', gap: 0.3 } }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 27, generalMaterialWidth: 9 }],

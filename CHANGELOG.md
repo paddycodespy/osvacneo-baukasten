@@ -2,6 +2,10 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
+## Unveröffentlicht
+
+- **Verschlusskappe (neu, Zubehör):** Stopfen für eine Kupplung und/oder Kappe für einen Stecker, Größen wie gewohnt, wahlweise mit flacher Öse für ein Band. Beide stehen beim Druck auf ihrem Boden, ohne Stützen; die Kappe hat die Nut für die Lippendichtung. Bisher gab es Verschlusskappen nur an der Magnet-Schnellkupplung.
+
 ## 0.12.1
 
 - **Knickschutz je Adapter:** Der Schalter *Knickschutz am Schlauchende* gilt jetzt für *Kupplung ↔ Schlauch* und den *Nebenluft-Regler* getrennt. In 0.12.0 schaltete er bei beiden zugleich um.

@@ -592,6 +592,29 @@ await withPreview(4180, async (url, browser) => {
     expect((await pg.locator('.stage-head .code').innerText()).includes('F32'), 'Stecker-Halter fehlt in der Kopfzeile');
   });
 
+  await test('Verschlusskappe: Stopfen, Kappe, Öse', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /^Verschlusskappe/ }).click();
+    await step(pg, 'Größen');
+    expect((await pg.locator('fieldset.dia').count()) === 2, 'Kupplung und Stecker sollten abgefragt werden');
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'F32 · M32', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
+    await pg.getByLabel(/Kappe für einen Stecker/).uncheck();
+    expect((await pg.locator('fieldset.dia').count()) === 1, 'Stecker-Größe bleibt sichtbar');
+    expect(await pg.getByLabel(/Stopfen für eine Kupplung/).isDisabled(), 'letztes Teil abwählbar');
+    await pg.getByLabel('Öse für ein Band').uncheck();
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'F32', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Stopfen für die Kupplung F32'), 'Download-Text');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename() === 'osVAC neo Verschlusskappe Stopfen F32 ohne Oese.3mf', 'Dateiname: ' + dl.suggestedFilename());
+    await step(pg, 'Größen');
+    await pg.getByLabel(/Kappe für einen Stecker/).check();
+    await pg.getByLabel('Öse für ein Band').check();
+    await ready(pg);
+  });
+
   await test('Docks und Halter: Arten, Anzahl, Kopfzeile, Hinweise', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Docks und Halter/ }).click();

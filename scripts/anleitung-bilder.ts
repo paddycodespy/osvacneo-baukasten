@@ -322,6 +322,15 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'kappe',
+    run: async (pg) => {
+      await kind(pg, /^Verschlusskappe/);
+      await step(pg, 'Größen');
+      await shotPanel(pg, 'kappe');
+      await shotApp(pg, 'kappe-vorschau');
+    },
+  },
+  {
     name: 'halter',
     run: async (pg) => {
       await kind(pg, /Docks und Halter/);

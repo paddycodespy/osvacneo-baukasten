@@ -42,6 +42,8 @@ export interface AdapterKind {
   bleed?: boolean;
   /** Drehring-Lösehilfe: Halter für Kupplung und/oder Stecker */
   helper?: boolean;
+  /** Verschlusskappe: Stopfen für Kupplungen und/oder Kappe für Stecker */
+  cap?: boolean;
   /** Magnet-Schnellkupplung Ø100: eigenes System mit eingedruckten Neodym-Magneten */
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
@@ -64,7 +66,7 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'magnet' | 'magnet-plate' | 'holder';
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -279,6 +281,24 @@ export const KINDS: AdapterKind[] = [
       const both = s.forF === s.forM;
       // wie die Beschriftung: Halter für Kupplungen = Stecker (M), für Stecker = Kupplung (F)
       return `osVAC neo ${t('Loesehilfe', 'Release tool')}${both || s.forF ? ` M${n(p.femaleDiameterInner)}` : ''}${both || s.forM ? ` F${n(p.maleDiameterInner)}` : ''}`;
+    },
+  },
+  {
+    id: 'CAP',
+    group: 'accessory',
+    get code() { return t('Kappe', 'Cap'); },
+    get title() { return t('Verschlusskappe', 'Closing cap'); },
+    get description() { return t('Verschließt eine freie Kupplung oder einen freien Stecker, z. B. am Abzweig oder beim Transport.', 'Closes an unused coupling or plug, e.g. on a branch or for transport.'); },
+    ends: { top: 'cap', bottom: null },
+    diameters: ['femaleDiameterInner', 'maleDiameterInner'],
+    cap: true,
+    available: true,
+    build: asm.buildCap,
+    parts: asm.partsCap,
+    fileName: (p, o) => {
+      const s = { ...asm.DEFAULT_CAP, ...o?.cap };
+      const both = s.forF === s.forM;
+      return `osVAC neo ${t('Verschlusskappe', 'Closing cap')}${both || s.forF ? ` ${t('Stopfen', 'stopper')} F${n(p.femaleDiameterInner)}` : ''}${both || s.forM ? ` ${t('Kappe', 'cap')} M${n(p.maleDiameterInner)}` : ''}${s.eye ? '' : t(' ohne Oese', ' without eye')}`;
     },
   },
   {

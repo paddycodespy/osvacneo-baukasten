@@ -169,6 +169,13 @@
     <label><input type="checkbox" checked={app.helper.forF} disabled={app.helper.forF && !app.helper.forM} onchange={() => app.toggleHelper('forF')} /> {t('Für Kupplungen (FxxHyy): Block mit Stutzen', 'For couplings (FxxHyy): block with spigot')}</label>
     <label><input type="checkbox" checked={app.helper.forM} disabled={app.helper.forM && !app.helper.forF} onchange={() => app.toggleHelper('forM')} /> {t('Für Stecker (MxxHyy): Block mit Bohrung', 'For plugs (MxxHyy): block with bore')}</label>
   </div>
+{:else if app.kind.cap}
+  <p class="lead">{t('Der Stopfen verschließt eine Kupplung, die Kappe einen Stecker. Die Zahl ist der Innendurchmesser in Millimetern.', 'The stopper closes a coupling, the cap closes a plug. The number is the inner diameter in millimetres.')}</p>
+  <div class="checks helper-parts">
+    <label><input type="checkbox" checked={app.cap.forF} disabled={app.cap.forF && !app.cap.forM} onchange={() => app.toggleCap('forF')} /> {t('Stopfen für eine Kupplung (F)', 'Stopper for a coupling (F)')}</label>
+    <label><input type="checkbox" checked={app.cap.forM} disabled={app.cap.forM && !app.cap.forF} onchange={() => app.toggleCap('forM')} /> {t('Kappe für einen Stecker (M)', 'Cap for a plug (M)')}</label>
+    <label><input type="checkbox" bind:checked={app.cap.eye} /> {t('Öse für ein Band', 'Eye for a cord')}</label>
+  </div>
 {:else}
 <p class="lead">{t('Die Zahl ist der Innendurchmesser in Millimetern. Die meisten Geräte und Schläuche nutzen 32.', 'The number is the inner diameter in millimetres. Most devices and hoses use 32.')}</p>
 {/if}

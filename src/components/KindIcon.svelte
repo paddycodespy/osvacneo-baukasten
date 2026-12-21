@@ -54,6 +54,14 @@
         <rect x="27" y="34" width="10" height="20" rx="1.5" class="m" />
         <rect x="25" y="45" width="14" height="4" rx="1" class="m" />
       {/if}
+    {:else if s === 'cap'}
+      <!-- Kappe (Kupplung mit Boden, gerippt) und Stopfen (Stecker mit Boden), unten je eine Öse -->
+      <rect x="3" y="12" width="17" height="30" rx="2" class="f" />
+      {#each [7, 11.5, 16] as x}<line x1={x} x2={x} y1="16" y2="34" class="rib" />{/each}
+      <rect x="27" y="12" width="12" height="30" rx="1.5" class="m" />
+      <rect x="25" y="36" width="16" height="6" rx="1" class="m" />
+      <circle cx="11.5" cy="49" r="4" class="h" />
+      <circle cx="33" cy="49" r="4" class="h" />
     {:else if s === 'helper'}
       <!-- Block mit Stutzen und Rippe -->
       <rect x="13" y="2" width="18" height="27" rx="1.5" class="m" />

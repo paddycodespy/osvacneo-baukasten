@@ -50,7 +50,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
-- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool) and [Docks and holders](#holders).
+- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
 Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
@@ -405,6 +405,20 @@ If the swivel ring of a [hose adapter](#hose) is stuck after printing, this tool
 - Below that you choose the sizes. The blocks are labelled as in the original: the holder for couplings is itself a plug and carries “M”, the one for plugs carries “F”.
 
 How it works: push the adapter on, hold the block (e.g. in a vice) and turn the hose part until the ring runs freely.
+
+## Closing cap {#cap}
+
+Closes an unused coupling or plug, for example the unused leg of a branch, the hose end during transport or the vacuum side, so that no dust falls out.
+
+![Closing cap in the preview](anleitung/en/kappe-vorschau.webp)
+
+![Closing cap settings](anleitung/en/kappe.webp){klein}
+
+- **Stopper for a coupling (F):** a closed plug; it goes into the coupling like a plug and is turned.
+- **Cap for a plug (M):** a closed coupling; it goes onto the plug like a coupling and is turned.
+- **Eye for a cord:** flat eye at the base for a cord or cable tie up to 5 mm, so the cap doesn't get lost.
+
+Both stand on their base when printed and need no supports. Like every coupling, the cap has the groove for the lip seal; with the seal it closes airtight.
 
 ## Docks and holders {#holders}
 

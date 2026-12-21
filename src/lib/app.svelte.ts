@@ -20,7 +20,7 @@ import { estimateFilament } from './filament';
 import { userMessage } from './errors';
 import { TEMPLATES, planFree, freeSummary, withFreshIds, specKey, flangeExtent, BRIM_FROM, AUTO_HOLE_D, type FreeSpec } from './osvac/freeform';
 import { clipperReady, clipperLoaded } from './osvac/contour';
-import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, type HelperSpec } from './osvac/assemblies';
+import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, type HelperSpec, type CapSpec } from './osvac/assemblies';
 import { BLEED } from './osvac/bleed';
 import { DEFAULT_LINK, LINK_LIMITS, linkLayout, linkParamsB, type LinkSpec } from './osvac/link';
 import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout, nozzleToFree, type NozzleSpec } from './osvac/nozzle';
@@ -201,6 +201,14 @@ class AppState {
     const o = k === 'forF' ? 'forM' : 'forF';
     if (this.helper[k] && !this.helper[o]) return;
     this.helper[k] = !this.helper[k];
+  }
+  /** Verschlusskappe: Stopfen und/oder Kappe, Öse */
+  cap = $state<CapSpec>({ ...DEFAULT_CAP });
+  /** Verschlusskappe: Stopfen oder Kappe an- oder abwählen (eins bleibt immer) */
+  toggleCap(k: 'forF' | 'forM') {
+    const o = k === 'forF' ? 'forM' : 'forF';
+    if (this.cap[k] && !this.cap[o]) return;
+    this.cap[k] = !this.cap[k];
   }
   /** Docks und Halter */
   holder = $state<HolderSpec>({ ...DEFAULT_HOLDER });
@@ -424,7 +432,7 @@ class AppState {
     { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
@@ -489,6 +497,7 @@ class AppState {
     if (k.bleed) return this.baseName.replace(/^osVAC neo (Kit )?(Nebenluft|Air bleed) /, '');
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
+    if (k.cap) return [this.cap.forF ? `F${fmt(this.input.femaleDiameterInner)}` : '', this.cap.forM ? `M${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
     return this.baseName.replace(/^osVAC neo (Kit )?/, '');
   });
@@ -555,6 +564,7 @@ class AppState {
   sizeKeys = $derived.by((): DiameterKey[] => {
     if (this.kind.bleed) return [this.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner', 'hoseDiameterInner'];
     if (this.kind.helper) return [...(this.helper.forF ? (['femaleDiameterInner'] as const) : []), ...(this.helper.forM ? (['maleDiameterInner'] as const) : [])];
+    if (this.kind.cap) return [...(this.cap.forF ? (['femaleDiameterInner'] as const) : []), ...(this.cap.forM ? (['maleDiameterInner'] as const) : [])];
     if (this.kind.holder) return this.holder.type === 'female' ? ['femaleDiameterInner'] : this.holder.type === 'male' ? ['maleDiameterInner'] : [];
     return this.kind.diameters;
   });
@@ -1035,6 +1045,11 @@ class AppState {
     if (this.kind.gate) tips.push(...this.gateTips);
     if (this.kind.holder) tips.push(...this.holderTips);
     if (this.kind.magnet) tips.push(...this.magnetTips);
+    if (this.kind.cap)
+      tips.push(
+        t('Der Stopfen wird wie ein Stecker in die Kupplung gesteckt und gedreht, die Kappe wie eine Kupplung auf den Stecker. Gedruckt stehen beide auf ihrem Boden, ohne Stützen.', 'The stopper goes into the coupling like a plug and is turned; the cap goes onto the plug like a coupling. Both are printed standing on their base, without supports.'),
+        ...(this.cap.eye ? [t('Durch die Öse passt eine Schnur oder ein Kabelbinder bis 5 mm, damit die Kappe am Schlauch oder Abzweig hängen bleibt.', 'A cord or cable tie up to 5 mm fits through the eye so the cap stays attached to the hose or branch.')] : []),
+      );
     if (this.kind.helper)
       tips.push(
         t(
@@ -1183,7 +1198,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1211,7 +1226,7 @@ class AppState {
   }
   /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1319,6 +1334,7 @@ class AppState {
       sealLip: this.sealSqueeze,
       gate: this.gate,
       helper: this.helper,
+      cap: this.cap,
       magnet: this.magnet,
       holder: this.holder,
       link: this.link,
@@ -1352,6 +1368,7 @@ class AppState {
     this.fromKind = '';
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
+    this.cap = { ...DEFAULT_CAP };
     this.holder = { ...DEFAULT_HOLDER };
     this.link = { ...DEFAULT_LINK };
     this.magnet = freshMagnet();
@@ -1429,6 +1446,8 @@ class AppState {
       }
       if (s.helper && typeof s.helper === 'object' && typeof s.helper.forF === 'boolean' && typeof s.helper.forM === 'boolean' && (s.helper.forF || s.helper.forM))
         this.helper = { forF: s.helper.forF, forM: s.helper.forM };
+      if (s.cap && typeof s.cap === 'object' && typeof s.cap.forF === 'boolean' && typeof s.cap.forM === 'boolean' && (s.cap.forF || s.cap.forM))
+        this.cap = { forF: s.cap.forF, forM: s.cap.forM, eye: s.cap.eye !== false };
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
         if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;

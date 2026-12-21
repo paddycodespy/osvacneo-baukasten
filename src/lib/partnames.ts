@@ -41,6 +41,7 @@ const WORDS: [string, string][] = [
   ['Stopfen', 'Stopper'],
   ['Knickschutz', 'Kink guard'],
   ['Kappenboden', 'Cap bottom'],
+  ['Öse', 'Eye'],
   ['Wandplatte', 'Wall plate'],
   ['Wandhalter', 'Wall clip'],
   ['Druckhilfe', 'Print aid'],

@@ -22,6 +22,8 @@ import { flapLayout, flapHousing, flapDisc, flapShaft, flapClip, flapBed } from 
 import type { SectionCut } from '../worker/protocol';
 import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
+import { cylZ } from './gate';
+import { makeBox } from 'replicad';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
 import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
@@ -89,6 +91,7 @@ export interface BuildOptions {
   gate?: GateSpec;
   /** Drehring-Lösehilfe: welche Halter */
   helper?: HelperSpec;
+  cap?: CapSpec;
   /** Nebenluft-Regler: Anschluss oben, Spiel am Drehring */
   bleed?: BleedSpec;
   /** Magnet-Schnellkupplung Ø100 */
@@ -132,6 +135,17 @@ export interface HelperSpec {
   forM: boolean;
 }
 export const DEFAULT_HELPER: HelperSpec = { forF: true, forM: true };
+
+/** Verschlusskappe: Stopfen für eine Kupplung (Größe = Kupplung) und/oder Kappe für einen Stecker (Größe = Stecker) */
+export interface CapSpec {
+  forF: boolean;
+  forM: boolean;
+  /** Öse am Boden für ein Band (Kappe am Schlauch oder Abzweig festbinden) */
+  eye: boolean;
+}
+export const DEFAULT_CAP: CapSpec = { forF: true, forM: true, eye: true };
+/** Öse: Loch für Schnur oder Kabelbinder, Ring außen, Abstand vom Boden */
+export const CAP_EYE = { hole: 5, ring: 4, gap: 2 };
 
 /** Übergangskonus Female-Unterseite → Male-Oberseite (MxxFyyTransitionCone). */
 export function transitionConeMF(p: OsvacParams): Shape3D {
@@ -547,6 +561,66 @@ export function partsHelper(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return out;
 }
 
+/** Quader zwischen x0…x1, y0…y1, z0…z1 */
+const makeBoxZ = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => makeBox([x0, Math.min(y0, y1), z0], [x1, Math.max(y0, y1), z1]) as unknown as Shape3D;
+
+// ---------------------------------------------------------------- Verschlusskappe
+
+/**
+ * Verschlusskappe wie bei der Magnetplatte, nur einzeln: Stopfen = Stecker (Spitze oben) mit Übergang und Boden, Kappe =
+ * Kupplung mit Übergang und Boden; beide stehen mit dem Boden auf dem Bett, ohne Druckhilfe. Wahlweise eine flache Öse am
+ * Boden (Richtung −y) für ein Band. Stopfen links, Kappe rechts, je ein Objekt im 3MF.
+ */
+export function capLayout(p: OsvacParams, s: CapSpec) {
+  const W = p.generalMaterialWidth;
+  const one = (t: 'F' | 'M') => {
+    const d = t === 'F' ? p.femaleDiameterInner : p.maleDiameterInner;
+    const pq = portParams(p, d);
+    // breiteste Stelle: Stecker mit Nasen bzw. Kupplung mit Rändelung
+    const r = t === 'F' ? pq.maleDiameterOuter / 2 + 2.5 : d / 2 + W + 2;
+    const h = (t === 'F' ? pq.maleHeight : pq.femaleHeight) + OSVAC_TRANSITION + PLATE.wall;
+    return { t, d, pq, r, h, floorR: d / 2 + PLATE.wall };
+  };
+  const list = [...(s.forF ? [one('F')] : []), ...(s.forM ? [one('M')] : [])];
+  const xs = list.length === 2 ? [-(list[0].r + 4), list[1].r + 4] : [0];
+  return { list, xs };
+}
+
+export function partsCap(p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const s = { ...DEFAULT_CAP, ...o.cap };
+  if (!s.forF && !s.forM) s.forF = s.forM = true;
+  const W = p.generalMaterialWidth;
+  const lay = capLayout(p, s);
+  const noSupport: BuildOptions = { text: o.text, knurl: o.knurl, supports: false };
+  const pipeFor = (d: number): PipeSpec => ({ d1Inner: d, d2Inner: d, length: 0, wall: PLATE.wall, transition: OSVAC_TRANSITION, screwHoles: false });
+  const out: Part[] = [];
+  lay.list.forEach((c, i) => {
+    const x = lay.xs[i], pq = c.pq, d = c.d;
+    const name = c.t === 'F' ? 'Stopfen' : 'Kappe';
+    const v: [number, number, number] = [x, 0, c.h];
+    const obj = { object: name, cut: { p: [x, 0, 0] as V3, n: [0, 1, 0] as V3 } };
+    const mv = (r: Part): Part => ({ ...r, name: `${r.name} ${name}`, key: JSON.stringify([JSON.parse(r.key), 'cap', v]), make: () => r.make().translate(v) as Shape3D, ...obj, ...(r.seal ? { seal: { ...r.seal, cap: true } } : {}) });
+    const floor = part('Kappenboden', 0.1, { kind: 'magnetCap', d, W, t: c.t }, () => capFloor(c.floorR, -c.h));
+    const body =
+      c.t === 'F'
+        ? [part('Male', 9, { ...dM(pq, noSupport), rot: 'flip' }, () => flippedMale(pq, noSupport), mP(pq)), part('Übergang', 0.1, { kind: 'magnetM', ...dAll(pq) }, () => pipeTransition(pq.maleDiameterInner / 2, pq.maleDiameterOuter / 2, pipeFor(d)).translate([0, 0, -pq.maleHeight])), floor]
+        : [...female(pq, noSupport), part('Übergang', 0.1, { kind: 'magnetF', ...dAll(pq) }, () => pipeTransition(d / 2, d / 2 + W, pipeFor(d)).translate([0, 0, -pq.femaleHeight])), floor];
+    out.push(...body.map(mv));
+    if (s.eye) {
+      // flache Öse auf dem Bett, so dick wie der Boden: Steg vom Boden nach −y, Ring mit Loch außerhalb der breitesten Stelle
+      const e = CAP_EYE, rr = e.hole / 2 + e.ring;
+      const yc = -(c.r + e.gap + e.hole / 2);
+      out.push(
+        part('Öse', 0.1, { kind: 'capEye', d, t: c.t, r: c.r, x }, () => {
+          const ring = cylZ(rr, 0, PLATE.wall, x, yc).fuse(makeBoxZ(x - rr, x + rr, yc, -c.floorR + 1, 0, PLATE.wall)) as Shape3D;
+          return ring.cut(cylZ(e.hole / 2, -1, PLATE.wall + 1, x, yc)).cut(cylZ(c.floorR - 0.5, -1, PLATE.wall + 1, x, 0)) as Shape3D;
+        }, obj),
+      );
+    }
+  });
+  return out;
+}
+
 // ---------------------------------------------------------------- Nebenluft-Regler
 
 /**
@@ -824,6 +898,7 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
 
 // Kompatible Bau-Funktionen (alle Körper sofort)
 export const buildFemale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFemale(p, o));
+export const buildCap = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsCap(p, o));
 export const buildMale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMale(p, o));
 export const buildMxxFyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMxxFyy(p, o));
 export const buildMachineF = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMachineF(p, o));

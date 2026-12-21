@@ -51,7 +51,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe) und [Docks und Halter](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -406,6 +406,20 @@ Sitzt der Drehring eines [Schlauchadapters](#schlauch) nach dem Druck fest, hilf
 - Darunter wählst du die Größen. Die Blöcke sind beschriftet wie im Original: Der Halter für Kupplungen ist selbst ein Stecker und trägt „M“, der für Stecker trägt „F“.
 
 So geht's: Adapter aufstecken, den Block festhalten (z. B. im Schraubstock) und den Schlauchteil drehen, bis der Ring frei läuft.
+
+## Verschlusskappe {#kappe}
+
+Verschließt eine freie Kupplung oder einen freien Stecker, zum Beispiel den unbenutzten Ast am Abzweig, das Schlauchende beim Transport oder die Saugerseite, damit kein Staub herausfällt.
+
+![Verschlusskappe in der Vorschau](anleitung/kappe-vorschau.webp)
+
+![Einstellungen der Verschlusskappe](anleitung/kappe.webp){klein}
+
+- **Stopfen für eine Kupplung (F):** ein geschlossener Stecker, wird wie ein Stecker in die Kupplung gesteckt und gedreht.
+- **Kappe für einen Stecker (M):** eine geschlossene Kupplung, wird wie eine Kupplung auf den Stecker gesteckt und gedreht.
+- **Öse für ein Band:** flache Öse am Boden für eine Schnur oder einen Kabelbinder bis 5 mm, damit die Kappe nicht verloren geht.
+
+Beide stehen beim Druck auf ihrem Boden und brauchen keine Stützen. Die Kappe hat wie jede Kupplung die Nut für die Lippendichtung; mit Dichtung schließt sie dicht.
 
 ## Docks und Halter {#halter}
 
