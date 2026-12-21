@@ -182,7 +182,7 @@
   <Field label={t('Loch für den Bohrer (Ø mm)', 'Hole for the drill bit (Ø mm)')} help={t('Etwa 4–6 mm größer als der dickste Bohrer, den du nutzt. Durch den Spalt um den Bohrer strömt die Luft hinein und nimmt den Staub mit; ist er viel größer, saugt der Fänger schwächer.', 'About 4–6 mm larger than the thickest bit you use. Air flows in through the gap around the bit and carries the dust away; if it is much larger, the catcher draws less.')}>
     <NumberField bind:value={app.drill.hole} min={DRILL.holeMin} max={DRILL.holeMax} step={0.5} label={t('Ø des Lochs', 'Hole Ø')} />
   </Field>
-  <p class="hint">{t(`Der Schlauch geht unter ${90 - g.lay.beta}° zur Wand vom Bohrloch weg, so bleibt das Bohrfutter frei. Der Rand hat eine Nut, in die du bei Bedarf eine Dichtung einlegen kannst, z. B. eine Moosgummi-Rundschnur Ø4 mm. Fuß ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`, `The hose leaves at ${90 - g.lay.beta}° to the wall, away from the drill hole, so the chuck stays clear. The rim has a groove where you can add a seal if needed, e.g. a Ø4 mm foam rubber cord. Foot ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`)}</p>
+  <p class="hint drill-sum">{t(`Der Schlauch geht unter ${90 - g.lay.beta}° zur Wand vom Bohrloch weg, so bleibt das Bohrfutter frei. Der Rand hat eine Nut, in die du bei Bedarf eine Dichtung einlegen kannst, z. B. eine Moosgummi-Rundschnur Ø4 mm. Fuß ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`, `The hose leaves at ${90 - g.lay.beta}° to the wall, away from the drill hole, so the chuck stays clear. The rim has a groove where you can add a seal if needed, e.g. a Ø4 mm foam rubber cord. Foot ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`)}</p>
 {:else if app.kind.cap}
   <p class="lead">{t('Der Stopfen verschließt eine Kupplung, die Kappe einen Stecker. Die Zahl ist der Innendurchmesser in Millimetern.', 'The stopper closes a coupling, the cap closes a plug. The number is the inner diameter in millimetres.')}</p>
   <div class="checks helper-parts">
@@ -292,6 +292,8 @@
 {/if}
 
 <style>
+  /* wie .lead vor den Größen: Abstand zur Überschrift darunter */
+  .drill-sum { margin-bottom: 22px; }
   /* fünf Arten in zwei Reihen (2 + 3), sonst passt „Schlauchhaken“ nicht */
   .holder-type { flex-wrap: wrap; }
   .holder-type button { flex: 1 1 50%; }
