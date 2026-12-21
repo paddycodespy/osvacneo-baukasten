@@ -20,7 +20,8 @@ import { estimateFilament } from './filament';
 import { userMessage } from './errors';
 import { TEMPLATES, planFree, freeSummary, withFreshIds, specKey, flangeExtent, BRIM_FROM, AUTO_HOLE_D, type FreeSpec } from './osvac/freeform';
 import { clipperReady, clipperLoaded } from './osvac/contour';
-import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, type HelperSpec, type CapSpec } from './osvac/assemblies';
+import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, drillDims, type HelperSpec, type CapSpec } from './osvac/assemblies';
+import { DEFAULT_DRILL, DRILL, type DrillSpec } from './osvac/drill';
 import { BLEED } from './osvac/bleed';
 import { DEFAULT_LINK, LINK_LIMITS, linkLayout, linkParamsB, type LinkSpec } from './osvac/link';
 import { DEFAULT_NOZZLE, NOZZLE_KINDS, NOZZLE_LIMITS, nozzleIssues, nozzleLayout, nozzleToFree, type NozzleSpec } from './osvac/nozzle';
@@ -204,6 +205,26 @@ class AppState {
   }
   /** Verschlusskappe: Stopfen und/oder Kappe, Öse */
   cap = $state<CapSpec>({ ...DEFAULT_CAP });
+  /** Bohrstaubfänger: Anschluss und Bohrloch */
+  drill = $state<DrillSpec>({ ...DEFAULT_DRILL });
+  /** Maße des Bohrstaubfängers (Abstand Bohrloch ↔ Anschluss, Höhe) */
+  get drillDims() {
+    return drillDims(deriveParams($state.snapshot(this.input)), $state.snapshot(this.drill));
+  }
+  get drillTips(): string[] {
+    const g = this.drillDims;
+    return [
+      t(
+        `Gedruckt mit dem Anschluss unten auf dem Bett${g.s.port === 'male' ? ' (Stecker auf der Druckhilfe)' : ''}, der Fuß liegt oben schräg. So wird die Dichtfläche sauber, und es braucht keine Stützen.`,
+        `Printed with the connection at the bottom on the bed${g.s.port === 'male' ? ' (plug on the print aid)' : ''}; the foot sits on top at an angle. That way the sealing face comes out clean and no supports are needed.`,
+      ),
+      t(
+        `In die Nut im Rand kommt eine Moosgummi-Rundschnur Ø4 mm (oder ein schmales Dichtband), sie dichtet auch auf rauem Putz. Zum Bohren den Sauger einschalten und den Fänger mit dem Loch auf die markierte Stelle halten, der Sog hält ihn fest. Der Bohrer geht durch das Loch (Ø${fmt(g.s.hole)} mm, für Bohrer bis etwa Ø${fmt(Math.max(4, g.s.hole - 4))} mm), die Luft strömt am Bohrer vorbei hinein und nimmt den Staub mit. Der Fuß ist am Loch etwa ${fmt(g.lay.Ro - g.lay.hr + 2, 0)} mm dick (mit Dichtschnur), so viel Bohrtiefe geht verloren.`,
+        `A Ø4 mm foam rubber cord (or a narrow sealing tape) goes into the groove in the rim; it seals even on rough plaster. To drill, switch on the vacuum and hold the catcher with the hole over the marked spot; the suction holds it in place. The bit goes through the hole (Ø${fmt(g.s.hole)} mm, for bits up to about Ø${fmt(Math.max(4, g.s.hole - 4))} mm); the air flows in past the bit and carries the dust away. At the hole the foot is about ${fmt(g.lay.Ro - g.lay.hr + 2, 0)} mm thick (with the sealing cord); that much drilling depth is lost.`,
+      ),
+    ];
+  }
+
   /** Verschlusskappe: Stopfen oder Kappe an- oder abwählen (eins bleibt immer) */
   toggleCap(k: 'forF' | 'forM') {
     const o = k === 'forF' ? 'forM' : 'forF';
@@ -432,7 +453,7 @@ class AppState {
     { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.drill ? { drill: $state.snapshot(this.drill) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
@@ -497,6 +518,7 @@ class AppState {
     if (k.bleed) return this.baseName.replace(/^osVAC neo (Kit )?(Nebenluft|Air bleed) /, '');
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
+    if (k.drill) return `${this.drill.port === 'female' ? 'F' : 'M'}${fmt(this.input[this.drill.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'])} · ${t('Loch', 'hole')} ${fmt(this.drill.hole)}`;
     if (k.cap) return [this.cap.forF ? `F${fmt(this.input.femaleDiameterInner)}` : '', this.cap.forM ? `M${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
     return this.baseName.replace(/^osVAC neo (Kit )?/, '');
@@ -564,6 +586,7 @@ class AppState {
   sizeKeys = $derived.by((): DiameterKey[] => {
     if (this.kind.bleed) return [this.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner', 'hoseDiameterInner'];
     if (this.kind.helper) return [...(this.helper.forF ? (['femaleDiameterInner'] as const) : []), ...(this.helper.forM ? (['maleDiameterInner'] as const) : [])];
+    if (this.kind.drill) return [this.drill.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'];
     if (this.kind.cap) return [...(this.cap.forF ? (['femaleDiameterInner'] as const) : []), ...(this.cap.forM ? (['maleDiameterInner'] as const) : [])];
     if (this.kind.holder) return this.holder.type === 'female' ? ['femaleDiameterInner'] : this.holder.type === 'male' ? ['maleDiameterInner'] : [];
     return this.kind.diameters;
@@ -1045,6 +1068,7 @@ class AppState {
     if (this.kind.gate) tips.push(...this.gateTips);
     if (this.kind.holder) tips.push(...this.holderTips);
     if (this.kind.magnet) tips.push(...this.magnetTips);
+    if (this.kind.drill) tips.push(...this.drillTips);
     if (this.kind.cap)
       tips.push(
         t('Der Stopfen wird wie ein Stecker in die Kupplung gesteckt und gedreht, die Kappe wie eine Kupplung auf den Stecker. Gedruckt stehen beide auf ihrem Boden, ohne Stützen.', 'The stopper goes into the coupling like a plug and is turned; the cap goes onto the plug like a coupling. Both are printed standing on their base, without supports.'),
@@ -1198,7 +1222,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.drill ? this.drill : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1226,7 +1250,7 @@ class AppState {
   }
   /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), ...(this.kind.drill ? [$state.snapshot(this.drill)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1335,6 +1359,7 @@ class AppState {
       gate: this.gate,
       helper: this.helper,
       cap: this.cap,
+      drill: this.drill,
       magnet: this.magnet,
       holder: this.holder,
       link: this.link,
@@ -1369,6 +1394,7 @@ class AppState {
     this.gate = { ...DEFAULT_GATE };
     this.helper = { ...DEFAULT_HELPER };
     this.cap = { ...DEFAULT_CAP };
+    this.drill = { ...DEFAULT_DRILL };
     this.holder = { ...DEFAULT_HOLDER };
     this.link = { ...DEFAULT_LINK };
     this.magnet = freshMagnet();
@@ -1448,6 +1474,8 @@ class AppState {
         this.helper = { forF: s.helper.forF, forM: s.helper.forM };
       if (s.cap && typeof s.cap === 'object' && typeof s.cap.forF === 'boolean' && typeof s.cap.forM === 'boolean' && (s.cap.forF || s.cap.forM))
         this.cap = { forF: s.cap.forF, forM: s.cap.forM, eye: s.cap.eye !== false };
+      if (s.drill && typeof s.drill === 'object' && (s.drill.port === 'female' || s.drill.port === 'male') && num(s.drill.hole))
+        this.drill = { port: s.drill.port, hole: Math.min(DRILL.holeMax, Math.max(DRILL.holeMin, Math.round(s.drill.hole * 10) / 10)) };
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
         if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;

@@ -42,6 +42,8 @@ const WORDS: [string, string][] = [
   ['Knickschutz', 'Kink guard'],
   ['Kappenboden', 'Cap bottom'],
   ['Öse', 'Eye'],
+  ['Bohrstaubfänger', 'Drill dust catcher'],
+  ['Fuß', 'Foot'],
   ['Wandplatte', 'Wall plate'],
   ['Wandhalter', 'Wall clip'],
   ['Druckhilfe', 'Print aid'],

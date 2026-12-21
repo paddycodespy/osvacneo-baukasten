@@ -99,6 +99,11 @@
     if (k.gate) return t(`Schieber einzeln: ${gateName(app.gate).long}.`, `Blast gate on its own: ${gateName(app.gate).long}.`);
     if (k.magnet) return t(`Magnet-Schnellkupplung Ø100: ${magnetName(app.magnet, !!k.magnetOsvac).long}.`, `Magnetic quick coupling Ø100: ${magnetName(app.magnet, !!k.magnetOsvac).long}.`);
     if (k.holder) return `${HOLDER_LABELS[app.holder.type]}: ${holderName(app.holder, app.holder.type === 'male' ? app.input.maleDiameterInner : app.input.femaleDiameterInner).long}.`;
+    if (k.drill)
+      return t(
+        `Bohrstaubfänger mit ${app.drill.port === 'female' ? `Kupplung F${fmt(app.input.femaleDiameterInner)}` : `Stecker M${fmt(app.input.maleDiameterInner)}`}, Loch Ø${fmt(app.drill.hole)} mm.`,
+        `Drill dust catcher with ${app.drill.port === 'female' ? `coupling F${fmt(app.input.femaleDiameterInner)}` : `plug M${fmt(app.input.maleDiameterInner)}`}, hole Ø${fmt(app.drill.hole)} mm.`,
+      );
     if (k.cap)
       return t(
         `Verschlusskappe: ${[app.cap.forF ? `Stopfen für die Kupplung F${fmt(app.input.femaleDiameterInner)}` : '', app.cap.forM ? `Kappe für den Stecker M${fmt(app.input.maleDiameterInner)}` : ''].filter(Boolean).join(' und ')}${app.cap.eye ? ', mit Öse' : ''}.`,

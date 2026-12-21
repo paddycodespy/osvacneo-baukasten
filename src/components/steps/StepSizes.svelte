@@ -13,6 +13,7 @@
   import ThreadInfo from '../ThreadInfo.svelte';
   import { MOUNT_LABELS, ORIENT_LABELS, STYLE_LABELS, FLAP_D_MIN, type GateMount, type GateOrient, type GateStyle } from '../../lib/osvac/gate';
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
+  import { DRILL } from '../../lib/osvac/drill';
 
   /** Erklärung je Halter */
   const HOLDER_HINTS: Record<HolderType, () => string> = {
@@ -169,6 +170,19 @@
     <label><input type="checkbox" checked={app.helper.forF} disabled={app.helper.forF && !app.helper.forM} onchange={() => app.toggleHelper('forF')} /> {t('Für Kupplungen (FxxHyy): Block mit Stutzen', 'For couplings (FxxHyy): block with spigot')}</label>
     <label><input type="checkbox" checked={app.helper.forM} disabled={app.helper.forM && !app.helper.forF} onchange={() => app.toggleHelper('forM')} /> {t('Für Stecker (MxxHyy): Block mit Bohrung', 'For plugs (MxxHyy): block with bore')}</label>
   </div>
+{:else if app.kind.drill}
+  {@const g = app.drillDims}
+  <p class="lead">{t('Der Bohrstaubfänger liegt beim Bohren flach an der Wand, der Bohrer geht durch das Loch. Der Sauger hält ihn fest und saugt den Staub direkt am Bohrloch ab. Die Zahl ist der Innendurchmesser des Anschlusses in Millimetern.', 'The drill dust catcher lies flat against the wall while drilling, and the bit goes through the hole. The vacuum holds it in place and draws the dust away right at the hole. The number is the inner diameter of the connection in millimetres.')}</p>
+  <Field label={t('Anschluss', 'Connection')} help={t('Kupplung (F): der Schlauch kommt mit seinem Stecker hinein. Stecker (M): kommt in die Kupplung am Schlauch.', 'Coupling (F): the hose goes in with its plug. Plug (M): goes into the coupling on the hose.')}>
+    <div class="seg wide" role="radiogroup" aria-label={t('Anschluss', 'Connection')}>
+      <button type="button" role="radio" aria-checked={app.drill.port === 'female'} class:sel={app.drill.port === 'female'} onclick={() => (app.drill.port = 'female')}>{t('Kupplung (F)', 'Coupling (F)')}</button>
+      <button type="button" role="radio" aria-checked={app.drill.port === 'male'} class:sel={app.drill.port === 'male'} onclick={() => (app.drill.port = 'male')}>{t('Stecker (M)', 'Plug (M)')}</button>
+    </div>
+  </Field>
+  <Field label={t('Loch für den Bohrer (Ø mm)', 'Hole for the drill bit (Ø mm)')} help={t('Etwa 4–6 mm größer als der dickste Bohrer, den du nutzt. Durch den Spalt um den Bohrer strömt die Luft hinein und nimmt den Staub mit; ist er viel größer, saugt der Fänger schwächer.', 'About 4–6 mm larger than the thickest bit you use. Air flows in through the gap around the bit and carries the dust away; if it is much larger, the catcher draws less.')}>
+    <NumberField bind:value={app.drill.hole} min={DRILL.holeMin} max={DRILL.holeMax} step={0.5} label={t('Ø des Lochs', 'Hole Ø')} />
+  </Field>
+  <p class="hint">{t(`Der Schlauch geht unter ${90 - g.lay.beta}° zur Wand vom Bohrloch weg, so bleibt das Bohrfutter frei. In der Nut im Rand liegt eine Moosgummi-Rundschnur Ø4 mm als Dichtung. Fuß ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`, `The hose leaves at ${90 - g.lay.beta}° to the wall, away from the drill hole, so the chuck stays clear. A Ø4 mm foam rubber cord in the groove of the rim acts as the seal. Foot ${fmt(2 * g.lay.Rf, 0)} × ${fmt(g.lay.Xe + 2 * g.lay.Rf, 0)} mm.`)}</p>
 {:else if app.kind.cap}
   <p class="lead">{t('Der Stopfen verschließt eine Kupplung, die Kappe einen Stecker. Die Zahl ist der Innendurchmesser in Millimetern.', 'The stopper closes a coupling, the cap closes a plug. The number is the inner diameter in millimetres.')}</p>
   <div class="checks helper-parts">

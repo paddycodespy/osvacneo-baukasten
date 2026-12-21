@@ -615,6 +615,28 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Bohrstaubfänger: Anschluss, Loch, Dateiname', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /^Bohrstaubfänger/ }).click();
+    await step(pg, 'Größen');
+    expect((await pg.locator('fieldset.dia').count()) === 1, 'eine Größe (Kupplung) erwartet');
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'F32 · Loch 16', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
+    await pg.getByRole('radio', { name: 'Stecker (M)' }).click();
+    await fill(pg, 'Ø des Lochs', '12');
+    await ready(pg);
+    expect((await pg.locator('.stage-head .code').innerText()).trim() === 'M32 · Loch 12', 'Kopfzeile: ' + (await pg.locator('.stage-head .code').innerText()));
+    expect(!(await pg.locator('.status').innerText()).includes('nicht'), 'Status: ' + (await pg.locator('.status').innerText()));
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Bohrstaubfänger mit Stecker M32, Loch Ø12 mm'), 'Download-Text: ' + (await pg.locator('.lead').first().innerText()));
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename() === 'osVAC neo Bohrstaubfaenger M32 Loch 12.3mf', 'Dateiname: ' + dl.suggestedFilename());
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Kupplung (F)' }).click();
+    await fill(pg, 'Ø des Lochs', '16');
+    await ready(pg);
+  });
+
   await test('Magnetkupplung: Öse an der Verschlusskappe', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /^Gerät ↔ Kupplung/ }).click();

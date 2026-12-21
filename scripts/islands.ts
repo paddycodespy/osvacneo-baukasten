@@ -83,6 +83,10 @@ const others: [string, string, object, RegExp, object?][] = [
   ['kappe-32', 'CAP', {}, /^$/],
   ['kappe-F25-M50-W9-ohne-oese', 'CAP', { cap: { forF: true, forM: true, eye: false } }, /^$/, { femaleDiameterInner: 25, maleDiameterInner: 50, generalMaterialWidth: 9 }],
   ['kappe-nur-stopfen-50', 'CAP', { cap: { forF: true, forM: false, eye: true } }, /^$/, { femaleDiameterInner: 50 }],
+  ['bohrstaub-F32', 'DRILL', {}, /^Fuß$/],
+  ['bohrstaub-M32-loch30', 'DRILL', { drill: { port: 'male', hole: 30 } }, /^Fuß$/],
+  ['bohrstaub-F50-loch8-W9', 'DRILL', { drill: { port: 'female', hole: 8 } }, /^Fuß$/, { femaleDiameterInner: 50, generalMaterialWidth: 9 }],
+  ['bohrstaub-M25', 'DRILL', { drill: { port: 'male', hole: 16 } }, /^Fuß$/, { maleDiameterInner: 25 }],
   // wie beim ersten Öffnen der App (Nebenluft-Ring 0,35, Drehring 0,35)
   ['nebenluft-F32-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 } }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36, slipRingGapSize: 0.35 }],
   ['nebenluft-M32-H27-W9', 'BLEED', { bleed: { top: 'male', gap: 0.3 } }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 27, generalMaterialWidth: 9 }],

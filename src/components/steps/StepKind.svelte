@@ -26,7 +26,7 @@
         <strong>{k.title}</strong>
         <small>{k.available ? k.description : t('Folgt in der nächsten Version.', 'Coming in the next version.')}</small>
       </span>
-      {#if !k.freeform && !k.gate && !k.helper && !k.cap && !k.bleed && !k.magnet && !k.holder}
+      {#if !k.freeform && !k.gate && !k.helper && !k.cap && !k.drill && !k.bleed && !k.magnet && !k.holder}
         <span class="kind-code" aria-label={k.code}>
           {#each codeParts(k.code) as part}
             {#if part.key}<b class="ck">{part.t}</b>{:else}<span class="cx">{part.t}</span>{/if}

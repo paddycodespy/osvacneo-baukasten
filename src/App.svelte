@@ -321,7 +321,7 @@
     <footer class="stage-foot">
       <dl class="dims">
         <div><dt>{t('Höhe', 'Height')}</dt><dd>{app.dims ? fmt(app.dims.height) : '–'}<span>mm</span></dd></div>
-        {#if app.kind.freeform || app.kind.gate || app.kind.holder || app.kind.cap || (app.kind.link && app.link.cable) || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
+        {#if app.kind.freeform || app.kind.gate || app.kind.holder || app.kind.cap || app.kind.drill || (app.kind.link && app.link.cable) || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
           <div><dt>{t('Breite', 'Width')}</dt><dd>{app.dims ? fmt(app.dims.width) : '–'}<span>mm</span></dd></div>
         {:else}
           <div><dt>{t('Größter Ø', 'Largest Ø')}</dt><dd>{app.dims ? fmt(app.dims.diameter) : '–'}<span>mm</span></dd></div>

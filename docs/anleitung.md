@@ -51,7 +51,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe) und [Docks und Halter](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe), [Bohrstaubfänger](#bohrstaub) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -420,6 +420,21 @@ Verschließt eine freie Kupplung oder einen freien Stecker, zum Beispiel den unb
 - **Öse für ein Band:** flache Öse am Boden für eine Schnur oder einen Kabelbinder bis 5 mm, damit die Kappe nicht verloren geht.
 
 Beide stehen beim Druck auf ihrem Boden und brauchen keine Stützen. Die Kappe hat wie jede Kupplung die Nut für die Lippendichtung; mit Dichtung schließt sie dicht.
+
+## Bohrstaubfänger {#bohrstaub}
+
+Fängt den Staub beim Bohren in Wand oder Decke direkt am Bohrloch ab. Der Fuß liegt flach an der Wand, der Bohrer geht durch das Loch im Fuß. Der Sauger hält den Fänger fest und zieht die Luft durch den Spalt um den Bohrer hinein, unter dem Fuß entlang und durch den schrägen Hals in den Schlauch.
+
+![Bohrstaubfänger in der Vorschau](anleitung/bohrstaub-vorschau.webp)
+
+![Einstellungen des Bohrstaubfängers](anleitung/bohrstaub.webp){klein}
+
+- **Anschluss:** Kupplung (F) oder Stecker (M), Größe wie gewohnt.
+- **Loch für den Bohrer:** Ø 8–30 mm, Standard 16. Etwa 4–6 mm größer als der dickste Bohrer, den du nutzt. Ist es viel größer, saugt der Fänger schwächer und hält schlechter.
+
+Der Hals steht 35° zur Wand und neigt sich vom Bohrloch weg, so bleibt das Bohrfutter frei. Im Rand des Fußes liegt eine Nut für eine Moosgummi-Rundschnur Ø4 mm (oder ein schmales Dichtband), sie dichtet auch auf rauem Putz. Am Loch ist der Fuß mit Dichtschnur etwa 15 mm dick, so viel Bohrtiefe geht verloren.
+
+Gedruckt wird er mit dem Anschluss unten auf dem Bett, der Stecker steht dabei auf seiner Druckhilfe. Der Fuß liegt oben schräg, so wird die Dichtfläche sauber, und es braucht keine Stützen. Bei F32 ist er im Druck etwa 15 cm hoch.
 
 ## Docks und Halter {#halter}
 

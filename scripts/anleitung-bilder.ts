@@ -331,6 +331,15 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'bohrstaub',
+    run: async (pg) => {
+      await kind(pg, /^Bohrstaubfänger/);
+      await step(pg, 'Größen');
+      await shotPanel(pg, 'bohrstaub');
+      await shotApp(pg, 'bohrstaub-vorschau');
+    },
+  },
+  {
     name: 'halter',
     run: async (pg) => {
       await kind(pg, /Docks und Halter/);

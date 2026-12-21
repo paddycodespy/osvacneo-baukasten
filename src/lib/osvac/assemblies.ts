@@ -23,6 +23,7 @@ import type { SectionCut } from '../worker/protocol';
 import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
 import { cylZ } from './gate';
+import { DEFAULT_DRILL, DRILL, drillFoot, drillLayout, type DrillSpec } from './drill';
 import { makeBox } from 'replicad';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
@@ -92,6 +93,7 @@ export interface BuildOptions {
   /** Drehring-Lösehilfe: welche Halter */
   helper?: HelperSpec;
   cap?: CapSpec;
+  drill?: DrillSpec;
   /** Nebenluft-Regler: Anschluss oben, Spiel am Drehring */
   bleed?: BleedSpec;
   /** Magnet-Schnellkupplung Ø100 */
@@ -910,6 +912,49 @@ export function partsHolder(p: OsvacParams, o: BuildOptions = {}): Part[] {
 // Kompatible Bau-Funktionen (alle Körper sofort)
 export const buildFemale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsFemale(p, o));
 export const buildCap = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsCap(p, o));
+
+// ---------------------------------------------------------------- Bohrstaubfänger
+
+/** Maße des Bohrstaubfängers: Anschluss (Ø, Parameter, breiteste Stelle) und Fuß mit Hals (drill.ts) */
+export function drillDims(p: OsvacParams, s0: Partial<DrillSpec> = {}) {
+  const s = { ...DEFAULT_DRILL, ...s0 };
+  const hole = Math.min(DRILL.holeMax, Math.max(DRILL.holeMin, s.hole));
+  const d = s.port === 'female' ? p.femaleDiameterInner : p.maleDiameterInner;
+  const pq = portParams(p, d);
+  // breiteste Stelle des Anschlusses: Kupplung mit Rändelung bzw. Stecker mit Nasen
+  const rWide = capWidest(pq, s.port === 'female' ? 'M' : 'F', d);
+  // im Druck unten: Stecker steht auf seiner Druckhilfe (1 mm darunter), Kupplung mit der Öffnung auf dem Bett
+  const z0 = s.port === 'male' ? 1 : 0;
+  const zT = z0 + (s.port === 'female' ? pq.femaleHeight : pq.maleHeight) + OSVAC_TRANSITION;
+  const lay = drillLayout(d, rWide, hole, zT, PLATE.wall);
+  return { s: { ...s, hole }, d, pq, rWide, z0, lay };
+}
+
+/**
+ * Bohrstaubfänger, gedruckt mit dem Anschluss unten (wie Ende A der Freiform auf dem Bett): Kupplung mit der Öffnung
+ * nach unten bzw. Stecker mit der Spitze auf der Druckhilfe, darüber Übergang, schräger Hals und Fuß (drill.ts). Ein Objekt.
+ */
+export function partsDrill(p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const { s, d, pq, z0, lay } = drillDims(p, o.drill);
+  const W = pq.generalMaterialWidth;
+  const opt: BuildOptions = { text: o.text, knurl: o.knurl, supports: false };
+  const pipeFor: PipeSpec = { d1Inner: d, d2Inner: d, length: 0, wall: PLATE.wall, transition: OSVAC_TRANSITION, screwHoles: false };
+  const obj = { object: 'Bohrstaubfänger', cut: { p: [0, 0, 0] as V3, n: [0, 1, 0] as V3 } };
+  // Anschluss wie bei der Verschlusskappe gebaut (Öffnung bzw. Spitze oben bei z = 0), dann umgedreht aufs Bett
+  const flip = (r: Part): Part => ({ ...r, key: JSON.stringify([JSON.parse(r.key), 'drill', z0]), make: () => r.make().rotate(180, [0, 0, 0], [1, 0, 0]).translate([0, 0, z0]) as Shape3D, ...obj });
+  const port =
+    s.port === 'male'
+      ? [
+          part('Male', 9, { ...dM(pq, opt), rot: 'flip' }, () => flippedMale(pq, opt), mP(pq)),
+          ...(o.supports !== false ? [part('Druckhilfe', 1, { ...dS(pq), rot: 'flip' }, () => maleSupport(pq).rotate(180, [0, 0, 0], [1, 0, 0]).rotate(180, [0, 0, 0], [0, 0, 1]).translate([0, 0, -pq.maleHeight]), { helper: true, src: SRC_M })] : []),
+          part('Übergang', 0.1, { kind: 'magnetM', ...dAll(pq) }, () => pipeTransition(pq.maleDiameterInner / 2, pq.maleDiameterOuter / 2, pipeFor).translate([0, 0, -pq.maleHeight])),
+        ]
+      : [...female(pq, opt), part('Übergang', 0.1, { kind: 'magnetF', ...dAll(pq) }, () => pipeTransition(d / 2, d / 2 + W, pipeFor).translate([0, 0, -pq.femaleHeight]))];
+  const foot = part('Fuß', 0.5, { kind: 'drillFoot', d, lay, v: 4 }, () => drillFoot(lay, d), obj);
+  return [...port.map(flip), foot];
+}
+
+export const buildDrill = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsDrill(p, o));
 export const buildMale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMale(p, o));
 export const buildMxxFyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMxxFyy(p, o));
 export const buildMachineF = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMachineF(p, o));

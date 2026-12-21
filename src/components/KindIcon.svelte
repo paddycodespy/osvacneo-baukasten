@@ -54,6 +54,13 @@
         <rect x="27" y="34" width="10" height="20" rx="1.5" class="m" />
         <rect x="25" y="45" width="14" height="4" rx="1" class="m" />
       {/if}
+    {:else if s === 'drill'}
+      <!-- Bohrstaubfänger von der Seite: flacher Fuß an der Wand (unten), rechts der Anschluss, links der Bohrer durchs Loch -->
+      <path d="M2 50 H42 V47.5 H38 L34 40 H10 L6 47.5 H2 Z" class="m" />
+      <rect x="24" y="14" width="15" height="26" rx="1.5" class="f" />
+      {#each [28, 31.5, 35] as x}<line x1={x} x2={x} y1="18" y2="34" class="rib" />{/each}
+      <rect x="11" y="3" width="4" height="47" rx="1" class="h" />
+      {#each [8, 14, 20, 26, 32] as y}<line x1="11" x2="15" y1={y + 3} y2={y} class="rib" />{/each}
     {:else if s === 'cap'}
       <!-- Kappe (Kupplung mit Boden, gerippt) und Stopfen (Stecker mit Boden), unten je eine Öse -->
       <rect x="3" y="12" width="17" height="30" rx="2" class="f" />

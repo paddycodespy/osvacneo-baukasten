@@ -50,7 +50,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
-- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap) and [Docks and holders](#holders).
+- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap), [Drill dust catcher](#drill-dust) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
 Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
@@ -419,6 +419,21 @@ Closes an unused coupling or plug, for example the unused leg of a branch, the h
 - **Eye for a cord:** flat eye at the base for a cord or cable tie up to 5 mm, so the cap doesn't get lost.
 
 Both stand on their base when printed and need no supports. Like every coupling, the cap has the groove for the lip seal; with the seal it closes airtight.
+
+## Drill dust catcher {#drill-dust}
+
+Catches the dust right at the hole when drilling into a wall or ceiling. The foot lies flat against the wall and the bit goes through the hole in the foot. The vacuum holds the catcher in place and draws air in through the gap around the bit, along under the foot and through the angled neck into the hose.
+
+![Drill dust catcher in the preview](anleitung/en/bohrstaub-vorschau.webp)
+
+![Settings of the drill dust catcher](anleitung/en/bohrstaub.webp){klein}
+
+- **Connection:** coupling (F) or plug (M), sizes as usual.
+- **Hole for the drill bit:** Ø 8–30 mm, default 16. About 4–6 mm larger than the thickest bit you use. If it is much larger, the catcher draws less and holds less firmly.
+
+The neck stands at 35° to the wall and leans away from the drill hole, so the chuck stays clear. The rim of the foot has a groove for a Ø4 mm foam rubber cord (or a narrow sealing tape); it seals even on rough plaster. At the hole the foot is about 15 mm thick including the cord; that much drilling depth is lost.
+
+It is printed with the connection at the bottom on the bed; the plug stands on its print aid. The foot sits on top at an angle, so the sealing face comes out clean and no supports are needed. At F32 it is about 15 cm tall as printed.
 
 ## Docks and holders {#holders}
 

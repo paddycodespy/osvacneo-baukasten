@@ -12,6 +12,7 @@ import { DEFAULT_MAGNET, magnetName } from './magnet';
 import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
 import { DEFAULT_LINK } from './link';
+import { DEFAULT_DRILL } from './drill';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -44,6 +45,8 @@ export interface AdapterKind {
   helper?: boolean;
   /** Verschlusskappe: Stopfen für Kupplungen und/oder Kappe für Stecker */
   cap?: boolean;
+  /** Bohrstaubfänger */
+  drill?: boolean;
   /** Magnet-Schnellkupplung Ø100: eigenes System mit eingedruckten Neodym-Magneten */
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
@@ -66,7 +69,7 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'drill' | 'magnet' | 'magnet-plate' | 'holder';
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -299,6 +302,23 @@ export const KINDS: AdapterKind[] = [
       const s = { ...asm.DEFAULT_CAP, ...o?.cap };
       const both = s.forF === s.forM;
       return `osVAC neo ${t('Verschlusskappe', 'Closing cap')}${both || s.forF ? ` ${t('Stopfen', 'stopper')} F${n(p.femaleDiameterInner)}` : ''}${both || s.forM ? ` ${t('Kappe', 'cap')} M${n(p.maleDiameterInner)}` : ''}${s.eye ? '' : t(' ohne Oese', ' without eye')}`;
+    },
+  },
+  {
+    id: 'DRILL',
+    group: 'accessory',
+    get code() { return t('Bohren', 'Drill'); },
+    get title() { return t('Bohrstaubfänger', 'Drill dust catcher'); },
+    get description() { return t('Liegt beim Bohren an der Wand: der Sauger hält ihn fest und saugt den Bohrstaub direkt am Bohrloch ab. Anschluss Kupplung oder Stecker.', 'Sits against the wall while drilling: the vacuum holds it in place and draws the dust away right at the hole. Connection coupling or plug.'); },
+    ends: { top: 'drill', bottom: null },
+    diameters: [],
+    drill: true,
+    available: true,
+    build: asm.buildDrill,
+    parts: asm.partsDrill,
+    fileName: (p, o) => {
+      const s = { ...DEFAULT_DRILL, ...o?.drill };
+      return `osVAC neo ${t('Bohrstaubfaenger', 'Drill dust catcher')} ${s.port === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`} ${t('Loch', 'hole')} ${n(s.hole)}`;
     },
   },
   {
