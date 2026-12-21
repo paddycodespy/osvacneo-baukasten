@@ -431,7 +431,7 @@ Catches the dust right at the hole when drilling into a wall or ceiling. The foo
 - **Connection:** coupling (F) or plug (M), sizes as usual.
 - **Hole for the drill bit:** Ø 8–30 mm, default 16. About 4–6 mm larger than the thickest bit you use. If it is much larger, the catcher draws less and holds less firmly.
 
-The neck stands at 35° to the wall and leans away from the drill hole, so the chuck stays clear. The rim of the foot has a groove for a Ø4 mm foam rubber cord (or a narrow sealing tape); it seals even on rough plaster. At the hole the foot is about 15 mm thick including the cord; that much drilling depth is lost.
+The neck stands at 35° to the wall and leans away from the drill hole, so the chuck stays clear. The rim of the foot has a groove where you can add a seal if needed, e.g. a Ø4 mm foam rubber cord or a narrow sealing tape. That way it seals even on rough plaster. At the hole the foot is about 15 mm thick including the cord; that much drilling depth is lost.
 
 It is printed with the connection at the bottom on the bed; the plug stands on its print aid. The foot sits on top at an angle, so the sealing face comes out clean and no supports are needed. At F32 it is about 15 cm tall as printed.
 

@@ -432,7 +432,7 @@ Fängt den Staub beim Bohren in Wand oder Decke direkt am Bohrloch ab. Der Fuß 
 - **Anschluss:** Kupplung (F) oder Stecker (M), Größe wie gewohnt.
 - **Loch für den Bohrer:** Ø 8–30 mm, Standard 16. Etwa 4–6 mm größer als der dickste Bohrer, den du nutzt. Ist es viel größer, saugt der Fänger schwächer und hält schlechter.
 
-Der Hals steht 35° zur Wand und neigt sich vom Bohrloch weg, so bleibt das Bohrfutter frei. Im Rand des Fußes liegt eine Nut für eine Moosgummi-Rundschnur Ø4 mm (oder ein schmales Dichtband), sie dichtet auch auf rauem Putz. Am Loch ist der Fuß mit Dichtschnur etwa 15 mm dick, so viel Bohrtiefe geht verloren.
+Der Hals steht 35° zur Wand und neigt sich vom Bohrloch weg, so bleibt das Bohrfutter frei. Der Rand des Fußes hat eine Nut, in die du bei Bedarf eine Dichtung einlegen kannst, z. B. eine Moosgummi-Rundschnur Ø4 mm oder ein schmales Dichtband. Damit dichtet er auch auf rauem Putz. Am Loch ist der Fuß mit Dichtschnur etwa 15 mm dick, so viel Bohrtiefe geht verloren.
 
 Gedruckt wird er mit dem Anschluss unten auf dem Bett, der Stecker steht dabei auf seiner Druckhilfe. Der Fuß liegt oben schräg, so wird die Dichtfläche sauber, und es braucht keine Stützen. Bei F32 ist er im Druck etwa 15 cm hoch.
 

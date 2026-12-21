@@ -4,7 +4,7 @@
 
 ## Unveröffentlicht
 
-- **Bohrstaubfänger (neu, Zubehör):** liegt beim Bohren an der Wand, der Sauger hält ihn fest und saugt den Staub direkt am Bohrloch ab. Anschluss Kupplung oder Stecker, Loch für den Bohrer Ø8–30 mm. Schräger Hals (35° zur Wand, vom Bohrloch weg), Nut im Rand für eine Moosgummi-Rundschnur Ø4 mm. Gedruckt mit dem Anschluss unten und dem Fuß schräg oben, ohne Stützen: Decke innen als 45°-Satteldach, Bohrloch als Tropfen, Nut mit 45°-Flanken, unter dem Fuß ein Kegel am Hals.
+- **Bohrstaubfänger (neu, Zubehör):** liegt beim Bohren an der Wand, der Sauger hält ihn fest und saugt den Staub direkt am Bohrloch ab. Anschluss Kupplung oder Stecker, Loch für den Bohrer Ø8–30 mm. Schräger Hals (35° zur Wand, vom Bohrloch weg), Nut im Rand für eine Dichtung nach Wahl (z. B. Moosgummi-Rundschnur Ø4 mm). Gedruckt mit dem Anschluss unten und dem Fuß schräg oben, ohne Stützen: Decke innen als 45°-Satteldach, Bohrloch als Tropfen, Nut mit 45°-Flanken, unter dem Fuß ein Kegel am Hals.
 
 ## 0.13.0
 
