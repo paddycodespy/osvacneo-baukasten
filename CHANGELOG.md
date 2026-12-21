@@ -2,7 +2,7 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
-## Unveröffentlicht
+## 0.13.0
 
 - **Verschlusskappe (neu, Zubehör):** Stopfen für eine Kupplung und/oder Kappe für einen Stecker, Größen wie gewohnt, wahlweise mit flacher Öse für ein Band. Beide stehen beim Druck auf ihrem Boden, ohne Stützen; die Kappe hat die Nut für die Lippendichtung. Bisher gab es Verschlusskappen nur an der Magnet-Schnellkupplung.
 - **Magnet-Schnellkupplung:** Die Verschlusskappe an der Anschlussplatte gibt es jetzt auch mit Öse, nach außen gerichtet; der Dateiname sagt dann „mit Kappe und Oese“.
