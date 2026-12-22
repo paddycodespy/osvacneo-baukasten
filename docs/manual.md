@@ -50,7 +50,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
-- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap), [Drill dust catcher](#drill-dust) and [Docks and holders](#holders).
+- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap), [Drill dust catcher](#drill-dust), [Suction arm](#suction-arm) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
 Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
@@ -434,6 +434,33 @@ Catches the dust right at the hole when drilling into a wall or ceiling. The foo
 The neck stands at 35° to the wall and leans away from the drill hole, so the chuck stays clear. The rim of the foot has a groove where you can add a seal if needed, e.g. a Ø4 mm foam rubber cord or a narrow sealing tape. That way it seals even on rough plaster. At the hole the foot is about 15 mm thick including the cord; that much drilling depth is lost.
 
 It is printed with the connection at the bottom on the bed; the plug stands on its print aid. The foot sits on top at an angle, so the sealing face comes out clean and no supports are needed. At F32 it is about 15 cm tall as printed.
+
+## Suction arm {#suction-arm}
+
+A flexible arm made of ball joints, for example for the pillar drill. It stays the way you bend it. A two-part clamp holds it on the column, the hose connects at the back, and a hood or nozzle sits at the front.
+
+![Suction arm in the preview](anleitung/en/ruessel-vorschau.webp)
+
+![Settings of the suction arm](anleitung/en/ruessel.webp){klein}
+
+- **Clamp:** enter the diameter of the column (30–150 mm); the download is locked without it. *More distance* moves the arm further away from the column. Without the clamp ticked you only get the connection, links and front end.
+- **Front end:** the *ring hood* and *crescent hood* lie flat on the workpiece. The bit goes through the hole; the crescent hood is open at the front. The *funnel* and *flat nozzle* are for everything else.
+- **Hole for the bit:** at least 20 mm larger than the bit and the chuck. With F32 and hole 60 the hood is 14 mm high at the bit. If the chuck fits through the hole, practically no drilling depth is lost.
+- **Number of links:** each joint swivels up to 20°. With 10 links at F32, the hole of the hood is calculated to reach about 12 to 34 cm from the centre of the column.
+- **Connection:** coupling (F) or plug (M), 20 to 50 mm. The whole arm is as wide inside as the connection.
+
+**Print two links as a test first.** The download step offers the test piece *Ball joint* for this. You must be able to push the links together by hand, and they must then hold their position. If the arm doesn't hold, increase the grip in *Fit*. If the links hardly go together, decrease it.
+
+**What you need for the clamp:** 2 socket head screws M5 × 30, 1 socket head screw M5 × 35, 3 M5 lock nuts (DIN 985), a strip of rubber (1 mm thick, 24 mm wide) and a 4 mm hex key.
+
+1. Put the rubber inside both halves of the clamp. Without rubber it can slip on the smooth column.
+2. Press the nuts into the hexagonal pockets, place both halves around the column and tighten the screws alternately.
+3. Slide the fork of the connection over the tongue of the clamp and join them with the long screw. The arm can be swung sideways there.
+4. Push on the links one after the other, the front end last.
+
+Everything prints without supports. The hoods stand upright on a narrow face and need a brim. For the clamp, 4 walls and 60 % infill make sense.
+
+**In use:** only move the hood and arm while the machine is stopped, and turn the chuck once by hand before switching on. If the hole is too small, the bit can catch the hood. Don't draw hot metal chips into a vacuum containing wood dust; it can catch fire.
 
 ## Docks and holders {#holders}
 

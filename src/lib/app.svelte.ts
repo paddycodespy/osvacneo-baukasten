@@ -20,7 +20,8 @@ import { estimateFilament } from './filament';
 import { userMessage } from './errors';
 import { TEMPLATES, planFree, freeSummary, withFreshIds, specKey, flangeExtent, BRIM_FROM, AUTO_HOLE_D, type FreeSpec } from './osvac/freeform';
 import { clipperReady, clipperLoaded } from './osvac/contour';
-import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, drillDims, type HelperSpec, type CapSpec } from './osvac/assemblies';
+import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, drillDims, trunkDims, type HelperSpec, type CapSpec } from './osvac/assemblies';
+import { DEFAULT_TRUNK, TRUNK_D, TRUNK_LIMITS, type TrunkSpec } from './osvac/trunk';
 import { DEFAULT_DRILL, DRILL, type DrillSpec } from './osvac/drill';
 import { BLEED } from './osvac/bleed';
 import { DEFAULT_LINK, LINK_LIMITS, linkLayout, linkParamsB, type LinkSpec } from './osvac/link';
@@ -225,6 +226,50 @@ class AppState {
     ];
   }
 
+  /** Saugrüssel: Anschluss, Schelle, Glieder, Endstück */
+  trunk = $state<TrunkSpec>({ ...DEFAULT_TRUNK });
+  get trunkDims() {
+    return trunkDims(deriveParams($state.snapshot(this.input)), $state.snapshot(this.trunk));
+  }
+  /** Größe des Anschlusses am Rüssel (= Durchgang) */
+  get trunkD() {
+    return this.input[this.trunk.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'];
+  }
+  /** Fehler und Hinweise zum Saugrüssel */
+  trunkIssues = $derived.by(() => {
+    const w: { level: 'error' | 'warn'; text: string }[] = [];
+    if (!this.kind.trunk) return w;
+    const s = this.trunk, d = this.trunkD;
+    if (s.clamp && !(s.column > 0))
+      w.push({ level: 'error', text: t('Bitte den Durchmesser der Säule eintragen. Am besten mit dem Messschieber messen.', 'Please enter the diameter of the column. Best measured with calipers.') });
+    if (!(d >= TRUNK_D[0] && d <= TRUNK_D[1]))
+      w.push({ level: 'error', text: t(`Den Saugrüssel gibt es für Anschlüsse von ${TRUNK_D[0]} bis ${TRUNK_D[1]} mm.`, `The suction arm is available for connections from ${TRUNK_D[0]} to ${TRUNK_D[1]} mm.`) });
+    if (s.links > 12)
+      w.push({ level: 'warn', text: t('Ein langer Rüssel zieht stark an den oberen Gelenken und sinkt eher ab. Nimm nur so viele Glieder, wie du brauchst.', 'A long arm pulls hard on the upper joints and is more likely to sag. Use only as many links as you need.') });
+    const b = this.trunkDims.bed;
+    if (b.width > 246 || b.depth > 246)
+      w.push({ level: 'warn', text: t(`Alle Teile zusammen brauchen ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm. Passt das nicht auf dein Druckbett, im Slicer neu anordnen oder auf mehrere Platten verteilen. Jedes Teil ist ein eigenes Objekt.`, `All parts together need ${fmt(b.width, 0)} × ${fmt(b.depth, 0)} mm. If that doesn't fit your print bed, rearrange them in the slicer or spread them over several plates. Every part is its own object.`) });
+    return w;
+  });
+  get trunkTips(): string[] {
+    const { s, hood } = this.trunkDims;
+    return [
+      t(`Zuerst nur das Probestück mit zwei Gliedern drucken (unten auf dieser Seite). Die Glieder müssen sich von Hand zusammendrücken lassen und die Stellung halten. Wenn nicht, in „Passung“ die Klemmung ändern.`, `Print only the test piece with two links first (further down this page). You must be able to push the links together by hand and they must hold their position. If not, change the grip in "Fit".`),
+      t('PETG, 0,2 mm Schichthöhe, 4 Wände. Die Schelle mit 60 % Füllung drucken, der Rest kommt mit 15 % aus.', 'PETG, 0.2 mm layer height, 4 walls. Print the clamp with 60 % infill; 15 % is enough for the rest.'),
+      ...(hood ? [t('Die Haube steht hochkant auf einer schmalen Fläche: für sie im Slicer einen Brim einschalten.', 'The hood stands upright on a narrow face: turn on a brim for it in the slicer.')] : []),
+      ...(s.clamp
+        ? [
+            t('Für die Schelle brauchst du 2 Zylinderschrauben M5 × 30, für den Rüssel 1 Zylinderschraube M5 × 35, dazu 3 selbstsichernde Muttern M5 (DIN 985) und einen Streifen Gummi, 1 mm dick und 24 mm breit.', 'For the clamp you need 2 socket head screws M5 × 30, for the arm 1 socket head screw M5 × 35, plus 3 M5 lock nuts (DIN 985) and a strip of rubber, 1 mm thick and 24 mm wide.'),
+            t('Das Gummi innen in die Schelle legen, sonst kann sie auf der glatten Säule rutschen. Beide Hälften um die Säule legen und die Schrauben abwechselnd anziehen, bis die Schelle fest sitzt. Dann die Gabel des Anschlusses über die Zunge schieben und verschrauben.', 'Put the rubber inside the clamp, otherwise it can slip on the smooth column. Place both halves around the column and tighten the screws alternately until the clamp sits firmly. Then slide the fork of the connection over the tongue and bolt it on.'),
+          ]
+        : []),
+      ...(hood
+        ? [t(`Das Loch (Ø${fmt(s.hole)} mm) muss mindestens 20 mm größer sein als Bohrer und Bohrfutter, sonst kann der Bohrer die Haube mitreißen. Haube nur bei stehender Maschine verstellen und das Futter vor dem Einschalten einmal von Hand durchdrehen.`, `The hole (Ø${fmt(s.hole)} mm) must be at least 20 mm larger than the bit and the chuck, otherwise the bit can catch the hood. Only move the hood while the machine is stopped, and turn the chuck once by hand before switching on.`)]
+        : [t('Den Rüssel nur bei stehender Maschine verstellen und Abstand zu Bohrer und Futter lassen.', 'Only move the arm while the machine is stopped, and keep it clear of the bit and chuck.')]),
+      t('Keine heißen Metallspäne in einen Sauger mit Holzstaub saugen, das kann brennen.', 'Don\'t draw hot metal chips into a vacuum containing wood dust; it can catch fire.'),
+    ];
+  }
+
   /** Verschlusskappe: Stopfen oder Kappe an- oder abwählen (eins bleibt immer) */
   toggleCap(k: 'forF' | 'forM') {
     const o = k === 'forF' ? 'forM' : 'forF';
@@ -361,7 +406,9 @@ class AppState {
       const m = await measureObjects(makeBuild(PROBE_KIND.id, $state.snapshot(this.input), { text: true, probe: { items: missing } }));
       const next = { ...this.probeGrams };
       for (const r of missing) {
-        const v = m.get(`Probestück ${probeCode(r)}`);
+        const name = `Probestück ${probeCode(r)}`, one = m.get(`${name} Glied 1`);
+        // Kugelgelenk: zwei gleiche Glieder als eigene Objekte
+        const v = one ? { volume: 2 * one.volume, area: 2 * one.area } : m.get(name);
         if (!v) continue;
         const f = estimateFilament(v.volume, v.area);
         next[probeKey(r)] = [f.gramsMin, f.gramsMax];
@@ -414,7 +461,7 @@ class AppState {
       : t('Der Anschluss ist zu groß für die Platte. Bitte einen kleineren Durchmesser wählen.', 'The connection is too large for the plate. Please choose a smaller diameter.');
   });
   /** Download gesperrt, solange der Adapter einen Fehler hat (Berechnung gescheitert oder Aufbau fehlerhaft) */
-  blocked = $derived(this.status === 'error' || this.freeIssues.some((x) => x.level === 'error') || this.nozzleIssues.some((x) => x.level === 'error') || !!this.layoutError || (this.kind.magnet && !!this.magnetIssue));
+  blocked = $derived(this.status === 'error' || this.freeIssues.some((x) => x.level === 'error') || this.nozzleIssues.some((x) => x.level === 'error') || !!this.layoutError || (this.kind.magnet && !!this.magnetIssue) || this.trunkIssues.some((x) => x.level === 'error'));
   /** Druckhilfe gibt es nur, wenn der Stecker mit der Spitze nach unten gedruckt wird */
   hasSupport = $derived(this.kind.id === 'M' || this.kind.id === 'MF' || (!!this.kind.freeform && freeMaleOnBed(this.free)));
   /** Schlauchgewinde mit Links/Rechts und Steigung (Schlauchadapter, Nebenluft-Regler, Schlauchverbinder) */
@@ -453,7 +500,7 @@ class AppState {
     { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.drill ? { drill: $state.snapshot(this.drill) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.drill ? { drill: $state.snapshot(this.drill) } : this.kind.trunk ? { trunk: $state.snapshot(this.trunk) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
     ...(this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
@@ -519,6 +566,7 @@ class AppState {
     if (k.holder) return holderName(this.holder, this.holder.type === 'male' ? this.input.maleDiameterInner : this.input.femaleDiameterInner).code;
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.drill) return `${this.drill.port === 'female' ? 'F' : 'M'}${fmt(this.input[this.drill.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'])} · ${t('Loch', 'hole')} ${fmt(this.drill.hole)}`;
+    if (k.trunk) return `${this.trunk.port === 'female' ? 'F' : 'M'}${fmt(this.trunkD)} · ${this.trunk.end === 'funnel' ? `Ø${fmt(this.trunk.funnelD)}` : this.trunk.end === 'flat' ? `${fmt(this.trunk.flatW)} mm` : `${t('Loch', 'hole')} ${fmt(this.trunk.hole)}`}`;
     if (k.cap) return [this.cap.forF ? `F${fmt(this.input.femaleDiameterInner)}` : '', this.cap.forM ? `M${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
     return this.baseName.replace(/^osVAC neo (Kit )?/, '');
@@ -587,6 +635,7 @@ class AppState {
     if (this.kind.bleed) return [this.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner', 'hoseDiameterInner'];
     if (this.kind.helper) return [...(this.helper.forF ? (['femaleDiameterInner'] as const) : []), ...(this.helper.forM ? (['maleDiameterInner'] as const) : [])];
     if (this.kind.drill) return [this.drill.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'];
+    if (this.kind.trunk) return [this.trunk.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'];
     if (this.kind.cap) return [...(this.cap.forF ? (['femaleDiameterInner'] as const) : []), ...(this.cap.forM ? (['maleDiameterInner'] as const) : [])];
     if (this.kind.holder) return this.holder.type === 'female' ? ['femaleDiameterInner'] : this.holder.type === 'male' ? ['maleDiameterInner'] : [];
     return this.kind.diameters;
@@ -610,6 +659,7 @@ class AppState {
     for (const x of this.sizeWarnings) sizes(x);
     for (const x of this.machineWarnings) sizes(x.text);
     if (this.kind.nozzle) for (const x of this.nozzleIssues) sizes(x.text);
+    for (const x of this.trunkIssues) sizes(x.text);
     if (this.kind.freeform) {
       for (const x of this.freeIssues) if (!x.todo) sizes(x.text);
       for (const x of this.buildNotes) sizes(x);
@@ -626,7 +676,7 @@ class AppState {
           ),
         );
     }
-    if (this.dims && !clips && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
+    if (this.dims && !clips && !this.kind.trunk && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
       sizes(
         t(
           `${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`,
@@ -1069,6 +1119,7 @@ class AppState {
     if (this.kind.holder) tips.push(...this.holderTips);
     if (this.kind.magnet) tips.push(...this.magnetTips);
     if (this.kind.drill) tips.push(...this.drillTips);
+    if (this.kind.trunk) tips.push(...this.trunkTips);
     if (this.kind.cap)
       tips.push(
         t('Der Stopfen wird wie ein Stecker in die Kupplung gesteckt und gedreht, die Kappe wie eine Kupplung auf den Stecker. Gedruckt stehen beide auf ihrem Boden, ohne Stützen.', 'The stopper goes into the coupling like a plug and is turned; the cap goes onto the plug like a coupling. Both are printed standing on their base, without supports.'),
@@ -1222,7 +1273,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.drill ? this.drill : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.drill ? this.drill : null, this.kind.trunk ? this.trunk : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1250,7 +1301,7 @@ class AppState {
   }
   /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), ...(this.kind.drill ? [$state.snapshot(this.drill)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), ...(this.kind.drill ? [$state.snapshot(this.drill)] : []), ...(this.kind.trunk ? [$state.snapshot(this.trunk)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1360,6 +1411,7 @@ class AppState {
       helper: this.helper,
       cap: this.cap,
       drill: this.drill,
+      trunk: this.trunk,
       magnet: this.magnet,
       holder: this.holder,
       link: this.link,
@@ -1395,6 +1447,7 @@ class AppState {
     this.helper = { ...DEFAULT_HELPER };
     this.cap = { ...DEFAULT_CAP };
     this.drill = { ...DEFAULT_DRILL };
+    this.trunk = { ...DEFAULT_TRUNK };
     this.holder = { ...DEFAULT_HOLDER };
     this.link = { ...DEFAULT_LINK };
     this.magnet = freshMagnet();
@@ -1476,6 +1529,14 @@ class AppState {
         this.cap = { forF: s.cap.forF, forM: s.cap.forM, eye: s.cap.eye !== false };
       if (s.drill && typeof s.drill === 'object' && (s.drill.port === 'female' || s.drill.port === 'male') && num(s.drill.hole))
         this.drill = { port: s.drill.port, hole: Math.min(DRILL.holeMax, Math.max(DRILL.holeMin, Math.round(s.drill.hole * 10) / 10)) };
+      if (s.trunk && typeof s.trunk === 'object') {
+        const z = s.trunk, k = this.trunk;
+        if (z.port === 'female' || z.port === 'male') k.port = z.port;
+        if (typeof z.clamp === 'boolean') k.clamp = z.clamp;
+        if (['ring', 'crescent', 'funnel', 'flat'].includes(z.end)) k.end = z.end;
+        for (const q of Object.keys(TRUNK_LIMITS) as (keyof typeof TRUNK_LIMITS)[]) if (num(z[q]) && (q !== 'column' || z[q] > 0)) k[q] = Math.min(TRUNK_LIMITS[q][1], Math.max(TRUNK_LIMITS[q][0], z[q]));
+        k.links = Math.round(k.links);
+      }
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
         if (typeof z.type === 'string' && z.type in HOLDER_LABELS) h.type = z.type as HolderType;

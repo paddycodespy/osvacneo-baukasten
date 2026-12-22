@@ -13,6 +13,7 @@ import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
 import { DEFAULT_LINK } from './link';
 import { DEFAULT_DRILL } from './drill';
+import { DEFAULT_TRUNK, type TrunkSpec } from './trunk';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
 
@@ -47,6 +48,8 @@ export interface AdapterKind {
   cap?: boolean;
   /** Bohrstaubfänger */
   drill?: boolean;
+  /** Saugrüssel aus Kugelgliedern mit Schelle für eine Säule */
+  trunk?: boolean;
   /** Magnet-Schnellkupplung Ø100: eigenes System mit eingedruckten Neodym-Magneten */
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
@@ -69,7 +72,14 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'drill' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'drill' | 'trunk' | 'magnet' | 'magnet-plate' | 'holder';
+
+/** Endstück des Saugrüssels mit Maß, z. B. „Ringhaube 60“ */
+export function trunkEndName(s: TrunkSpec): string {
+  if (s.end === 'funnel') return `${t('Trichter', 'Funnel')} ${n(s.funnelD)}`;
+  if (s.end === 'flat') return `${t('Flachdüse', 'Flat nozzle')} ${n(s.flatW)}`;
+  return `${s.end === 'ring' ? t('Ringhaube', 'Ring hood') : t('Sichelhaube', 'Crescent hood')} ${n(s.hole)}`;
+}
 
 function pipeName(o?: asm.BuildOptions): string {
   const s = o?.pipe;
@@ -319,6 +329,23 @@ export const KINDS: AdapterKind[] = [
     fileName: (p, o) => {
       const s = { ...DEFAULT_DRILL, ...o?.drill };
       return `osVAC neo ${t('Bohrstaubfaenger', 'Drill dust catcher')} ${s.port === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`} ${t('Loch', 'hole')} ${n(s.hole)}`;
+    },
+  },
+  {
+    id: 'TRUNK',
+    group: 'accessory',
+    get code() { return t('Rüssel', 'Arm'); },
+    get title() { return t('Saugrüssel', 'Suction arm'); },
+    get description() { return t('Beweglicher Rüssel aus Kugelgliedern, z. B. für die Säulenbohrmaschine. Mit Schelle für die Säule, Kupplung oder Stecker und flacher Haube, Trichter oder Düse.', 'Flexible arm made of ball joints, e.g. for the pillar drill. With a clamp for the column, coupling or plug, and a low hood, funnel or nozzle.'); },
+    ends: { top: 'trunk', bottom: null },
+    diameters: [],
+    trunk: true,
+    available: true,
+    build: asm.buildTrunk,
+    parts: asm.partsTrunk,
+    fileName: (p, o) => {
+      const s = { ...DEFAULT_TRUNK, ...o?.trunk };
+      return `osVAC neo ${t('Saugruessel', 'Suction arm')} ${s.port === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`} ${s.links}x ${exportName(trunkEndName(s))}${s.clamp && s.column > 0 ? ` ${t('Saeule', 'column')} ${n(s.column)}` : ''}`;
     },
   },
   {

@@ -18,6 +18,7 @@ import { deriveParams } from '../src/lib/osvac/params';
 import { KINDS, PROBE_KIND } from '../src/lib/osvac/catalog';
 import { partsFree } from '../src/lib/osvac/assemblies';
 import { TEMPLATES } from '../src/lib/osvac/freeform';
+import { DEFAULT_TRUNK, type TrunkEnd } from '../src/lib/osvac/trunk';
 import { DEFAULT_HOLDER, type HolderType } from '../src/lib/osvac/holder';
 import { DEFAULT_MAGNET } from '../src/lib/osvac/magnet';
 import { DEFAULT_PIPE } from '../src/lib/osvac/machine';
@@ -160,8 +161,9 @@ await test('Teilenamen im Export englisch', async () => {
         { magnet: { ...DEFAULT_MAGNET, hoseMode: 'small', hoses: [{ d: 32, hand: 'left' }, { d: 32, hand: 'right' }] } },
         { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 32, cap: true }] } },
       );
+    if (k.trunk) for (const end of ['ring', 'crescent', 'funnel', 'flat'] as TrunkEnd[]) v.push({ trunk: { ...DEFAULT_TRUNK, column: 65, links: 2, end } });
     if (k === PROBE_KIND)
-      v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }] } } as Opts);
+      v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }, { t: 'R', d: 32, grip: 0.15 }] } } as Opts);
     for (const o of v) for (const q of k.parts(p, { text: true, knurl: true, ...o })) names.add(q.name);
   }
   for (const tp of TEMPLATES) for (const q of partsFree(p, { text: true, knurl: true, supports: true, free: tp.make() })) names.add(q.name);
@@ -257,7 +259,16 @@ await withPreview(4181, async (url, browser) => {
             await freeformCards(pg, `${where}, Vorlage ${i + 1}`);
           }
         }
+        // Saugrüssel: ohne Säule ist der Download gesperrt, für die Texte dort die Säule eintragen
+        const col = pg.getByRole('textbox', { name: 'Ø of the column' });
+        if (await col.count()) {
+          await col.fill('65');
+          await col.press('Enter');
+        }
         await exercise(pg, '.step-body', where);
+        // das Durchklicken schaltet die Schelle aus: wieder einschalten
+        const clamp = pg.getByLabel('With clamp for a round column');
+        if ((await clamp.count()) && !(await clamp.isChecked())) await clamp.check();
       }
     }
     console.log(`${scans} Zustände geprüft`);

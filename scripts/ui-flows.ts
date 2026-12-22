@@ -637,6 +637,48 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Saugrüssel: Säule Pflicht, Endstücke, Klemmung, Dateiname, Probestück', pg, async () => {
+    const code = async () => (await pg.locator('.stage-head .code').innerText()).trim();
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /^Saugrüssel/ }).click();
+    await step(pg, 'Größen');
+    await ready(pg);
+    expect((await code()) === 'F32 · Loch 60', 'Kopfzeile: ' + (await code()));
+    expect((await pg.locator('.trunk-issues .error').innerText()).includes('Durchmesser der Säule'), 'Fehler für fehlende Säule erwartet');
+    await step(pg, 'Passung');
+    expect(await pg.locator('.step-nav .next').isDisabled(), 'Download muss ohne Säule gesperrt sein');
+    await step(pg, 'Größen');
+    await fill(pg, 'Ø der Säule', '65');
+    await fill(pg, 'Anzahl der Glieder', '3');
+    await ready(pg);
+    expect(!(await pg.locator('.trunk-issues').count()), 'keine Meldung mehr erwartet');
+    expect(!(await pg.locator('.status').innerText()).includes('nicht'), 'Status: ' + (await pg.locator('.status').innerText()));
+    for (const [name, c] of [['Sichelhaube', 'Loch 60'], ['Trichter', 'Ø100'], ['Flachdüse', '80 mm']]) {
+      await pg.getByRole('radio', { name, exact: true }).click();
+      await ready(pg);
+      expect((await code()) === 'F32 · ' + c, 'Kopfzeile: ' + (await code()));
+    }
+    await pg.getByRole('radio', { name: 'Stecker (M)' }).click();
+    await pg.getByRole('radio', { name: 'Ringhaube', exact: true }).click();
+    await ready(pg);
+    await step(pg, 'Passung');
+    expect((await pg.locator('.panel, main').last().innerText()).includes('Klemmung der Kugelgelenke'), 'Klemmung fehlt in Passung');
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Saugrüssel mit Stecker M32, 3 Gliedern und Endstück Ringhaube 60, Schelle für Säule Ø65 mm'), 'Download-Text: ' + (await pg.locator('.lead').first().innerText()));
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename() === 'osVAC neo Saugruessel M32 3x Ringhaube 60 Saeule 65.3mf', 'Dateiname: ' + dl.suggestedFilename());
+    await pg.locator('details.probe summary').click();
+    expect((await pg.locator('details.probe').innerText()).includes('Kugelgelenk Ø32: zwei Glieder mit 0,15'), 'Probestück Kugelgelenk fehlt');
+    await pg.locator('details.probe summary').click();
+    // ohne Schelle: keine Säule nötig
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Kupplung (F)' }).click();
+    await pg.getByLabel('Mit Schelle für eine runde Säule').uncheck();
+    await ready(pg);
+    expect(!(await pg.locator('.trunk-issues').count()), 'ohne Schelle keine Meldung erwartet');
+    await pg.getByLabel('Mit Schelle für eine runde Säule').check();
+  });
+
   await test('Magnetkupplung: Öse an der Verschlusskappe', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /^Gerät ↔ Kupplung/ }).click();

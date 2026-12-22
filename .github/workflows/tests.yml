@@ -125,6 +125,9 @@ jobs:
       - name: Nebenluft-Ring
         run: npm run test:bleed
 
+      - name: Saugrüssel (Teile, Gelenke, Schelle)
+        run: npm run test:ruessel
+
   # Anleitungsbilder: Sind sie noch aktuell? Chrome zeichnet auf GitHub minimal anders als lokal (Kantenglättung, Schrift),
   # ein Vergleich mit public/anleitung/ meldet deshalb fast jedes Bild. Stattdessen werden auf GitHub zwei Stände
   # aufgenommen: der aktuelle und der, bei dem public/anleitung/ zuletzt geändert wurde. Unterscheiden sich die beiden,

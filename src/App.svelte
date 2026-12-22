@@ -14,7 +14,7 @@
   import { t } from './lib/i18n';
   import Flag from './components/Flag.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
-  import { overhangArea, belowBedEnd, COUNTED, COUNTED_MACHINE, COUNTED_GATE } from './lib/overhang';
+  import { overhangArea, belowBedEnd, COUNTED, COUNTED_MACHINE, COUNTED_GATE, COUNTED_TRUNK } from './lib/overhang';
   import { freeSummary, sectionPlanes, inPart2, tiltedEnds } from './lib/osvac/freeform';
   import { gateBed } from './lib/osvac/gate';
   import { app, fmt } from './lib/app.svelte';
@@ -125,6 +125,8 @@
         ? overhangArea(full.bodies, COUNTED_MACHINE, 25)
         : app.kind.gate
         ? overhangArea(full.bodies, COUNTED_GATE, 25)
+        : app.kind.trunk
+        ? overhangArea(full.bodies, COUNTED_TRUNK, 25)
         : 0;
       app.buildNotes = full.notes;
       const plan = app.kind.freeform ? app.freePlan : null;
@@ -321,7 +323,7 @@
     <footer class="stage-foot">
       <dl class="dims">
         <div><dt>{t('Höhe', 'Height')}</dt><dd>{app.dims ? fmt(app.dims.height) : '–'}<span>mm</span></dd></div>
-        {#if app.kind.freeform || app.kind.gate || app.kind.holder || app.kind.cap || app.kind.drill || (app.kind.link && app.link.cable) || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
+        {#if app.kind.freeform || app.kind.gate || app.kind.holder || app.kind.cap || app.kind.drill || app.kind.trunk || (app.kind.link && app.link.cable) || (app.kind.magnet && app.magnet.adapter && app.magnet.coupling)}
           <div><dt>{t('Breite', 'Width')}</dt><dd>{app.dims ? fmt(app.dims.width) : '–'}<span>mm</span></dd></div>
         {:else}
           <div><dt>{t('Größter Ø', 'Largest Ø')}</dt><dd>{app.dims ? fmt(app.dims.diameter) : '–'}<span>mm</span></dd></div>

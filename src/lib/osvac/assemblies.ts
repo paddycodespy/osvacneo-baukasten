@@ -24,6 +24,7 @@ import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
 import { cylZ } from './gate';
 import { DEFAULT_DRILL, DRILL, drillFoot, drillLayout, type DrillSpec } from './drill';
+import { DEFAULT_TRUNK, TRUNK_D, TRUNK_LIMITS, jointDims, socketDims, trunkBed, trunkClamp, trunkFlat, trunkFunnel, trunkHood, trunkLink, trunkSocket, hoodDims, type TrunkSpec } from './trunk';
 import { makeBox } from 'replicad';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
@@ -94,6 +95,8 @@ export interface BuildOptions {
   helper?: HelperSpec;
   cap?: CapSpec;
   drill?: DrillSpec;
+  /** Saugrüssel */
+  trunk?: TrunkSpec;
   /** Nebenluft-Regler: Anschluss oben, Spiel am Drehring */
   bleed?: BleedSpec;
   /** Magnet-Schnellkupplung Ø100 */
@@ -954,6 +957,57 @@ export function partsDrill(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return [...port.map(flip), foot];
 }
 
+// ---------------------------------------------------------------- Saugrüssel
+
+/** Maße des Saugrüssels; Durchgang = Innen-Ø des Anschlusses, alles auf die erlaubten Bereiche begrenzt */
+export function trunkDims(p: OsvacParams, s0: Partial<TrunkSpec> = {}) {
+  const s: TrunkSpec = { ...DEFAULT_TRUNK, ...s0 };
+  for (const k of Object.keys(TRUNK_LIMITS) as (keyof typeof TRUNK_LIMITS)[]) if (k !== 'column' || s.column > 0) s[k] = Math.min(TRUNK_LIMITS[k][1], Math.max(TRUNK_LIMITS[k][0], s[k]));
+  s.links = Math.round(s.links);
+  const d = Math.min(TRUNK_D[1], Math.max(TRUNK_D[0], s.port === 'female' ? p.femaleDiameterInner : p.maleDiameterInner));
+  const pq = portParams(p, d);
+  const j = jointDims(d, s.grip);
+  const rPort = d / 2 + pq.generalMaterialWidth;
+  const hood = s.end === 'ring' || s.end === 'crescent' ? hoodDims(j, s.hole, s.end === 'crescent') : null;
+  return { s, d, pq, j, rPort, hood, bed: trunkBed(s, j, rPort), length: s.links * j.pitch };
+}
+
+/**
+ * Saugrüssel, alle Teile einzeln in Drucklage auf dem Bett (trunk.ts), je Teil ein Objekt: Anschluss (Kupplung oder Stecker
+ * wie im Original, oben auf dem Napf), Schelle vorne und hinten, Endstück und die Glieder.
+ */
+export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const { s, d, pq, j, rPort, bed } = trunkDims(p, o.trunk);
+  const { zk } = socketDims(j, s.port, rPort, s.clamp);
+  const opt: BuildOptions = { text: o.text, knurl: o.knurl, supports: false };
+  const cut = (q: { x: number; y: number }, x = false) => ({ p: [q.x, q.y, 0] as V3, n: (x ? [1, 0, 0] : [0, 1, 0]) as V3 });
+  const mv = (sh: Shape3D, q: { x: number; y: number }) => sh.translate([q.x, q.y, 0]) as Shape3D;
+  const zTop = zk + (s.port === 'female' ? pq.femaleHeight : pq.maleHeight);
+  const obj = { object: 'Rüssel-Anschluss', cut: cut(bed.at.socket) };
+  // um 90° gedreht: die Gabel (bei 90°) liegt zwischen den beiden Textfeldern
+  const up = (r: Part): Part => ({ ...r, key: JSON.stringify([JSON.parse(r.key), 'trunk', zTop]), make: () => r.make().rotate(90, [0, 0, 0], [0, 0, 1]).translate([0, 0, zTop]) as Shape3D, ...obj });
+  const port = s.port === 'female' ? female(pq, opt) : [part('Male', 9, { ...dM(pq, opt), rot: 'flip' }, () => flippedMale(pq, opt), mP(pq))];
+  const rTop = s.port === 'female' ? rPort : pq.maleDiameterOuter / 2;
+  const out: Part[] = [...port.map(up), part('Rüssel-Anschluss', 0.5, { kind: 'trunkSocket', j, port: s.port, rPort, rTop, clamp: s.clamp }, () => trunkSocket(j, s.port, rPort, rTop, s.clamp), obj)];
+  if (s.clamp && s.column > 0)
+    for (const side of ['front', 'back'] as const) {
+      const name = side === 'front' ? 'Schelle vorne' : 'Schelle hinten', at = bed.at[side];
+      out.push(part(name, 0.5, { kind: 'trunkClamp', column: s.column, dist: side === 'front' ? s.dist : 0, at }, () => mv(trunkClamp(side, s.column, s.dist), at), { object: name, cut: cut(at, true) }));
+    }
+  const e = bed.at.end;
+  const end: [string, object, () => Shape3D] =
+    s.end === 'funnel' ? ['Trichter', { D: s.funnelD }, () => trunkFunnel(j, s.funnelD)]
+    : s.end === 'flat' ? ['Flachdüse', { W: s.flatW }, () => trunkFlat(j, s.flatW)]
+    : [s.end === 'ring' ? 'Ringhaube' : 'Sichelhaube', { hole: s.hole }, () => trunkHood(j, s.hole, s.end === 'crescent')];
+  out.push(part(end[0], 1, { kind: 'trunkEnd', j, ...end[1], at: e }, () => mv(end[2](), e), { object: end[0], cut: cut(e, s.end === 'ring' || s.end === 'crescent') }));
+  for (let i = 0; i < s.links; i++) {
+    const at = bed.at[`link${i}`], name = `Glied ${i + 1}`;
+    out.push(part(name, 0.1, { kind: 'trunkLink', j, at }, () => mv(trunkLink(j), at), { object: name, cut: cut(at), ...(i === 0 ? { probe: { t: 'R' as const, d, grip: s.grip } } : {}) }));
+  }
+  return out;
+}
+
+export const buildTrunk = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsTrunk(p, o));
 export const buildDrill = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsDrill(p, o));
 export const buildMale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMale(p, o));
 export const buildMxxFyy = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMxxFyy(p, o));
@@ -999,7 +1053,7 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
   const base = { g: p.maleFemaleGapSize, W: p.generalMaterialWidth, lang: getLang() };
   let x = 0;
   items.forEach((r, i) => {
-    const pq = r.t === 'P' || r.t === 'D' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
+    const pq = r.t === 'P' || r.t === 'D' || r.t === 'R' ? p : r.t === 'S' ? deriveParams({ ...inputOf(p), hoseDiameterInner: r.d }) : withDiameter(p, r.t === 'F' ? 'female' : 'male', r.d);
     const rad = probeRadius(pq, r);
     if (i > 0) x += rad;
     const at = x;
@@ -1015,6 +1069,13 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
         part(`${name} oben`, 0.3, k, () => mv(swivelProbe(pq, r.housed, r.orig).top), ex()),
         part(`${name} unten`, 1, k, () => mv(swivelProbe(pq, r.housed, r.orig).bottom), ex()),
       );
+    } else if (r.t === 'R') {
+      // zwei Glieder des Saugrüssels nebeneinander: nach dem Druck zusammendrücken
+      const j = jointDims(r.d, r.grip);
+      [-1, 1].forEach((k, n) => {
+        const xl = at + k * (j.ro + 3);
+        out.push(part(`${name} Glied ${n + 1}`, 0.1, { kind: 'probeR', j, x: xl }, () => trunkLink(j).translate([xl, 0, 0]) as Shape3D, { object: `${name} Glied ${n + 1}`, cut: { p: [xl, 0, 0], n: [0, 1, 0] } }));
+      });
     } else if (r.t === 'D') {
       // Geräteanschluss der Freiform ohne Formstücke: Anfang (Seite zum Adapter) auf dem Bett, Achse senkrecht
       const plan = planFree(r.free);

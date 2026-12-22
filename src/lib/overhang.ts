@@ -21,6 +21,8 @@ export const COUNTED = /^(Formstück|Übergang zu|Geräteanschluss|Anschlagring|
 export const COUNTED_MACHINE = /^(Übergang|Rohr|Klemmrippen)$/;
 // Klappe nicht: die Decke ihres D-Lochs ist eine 4 mm breite Brücke (druckt ohne Stützen, Stützen im Loch wären kaum zu entfernen)
 export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter|Klappen-Gehäuse|Welle mit Hebel|Sicherungsclip)$/;
+/** Saugrüssel: alle eigenen Teile; die Brücke oben im Bohrerloch der Hauben liegt unter der Meldeschwelle */
+export const COUNTED_TRUNK = /^(Rüssel-Anschluss|Schelle vorne|Schelle hinten|Ringhaube|Sichelhaube|Trichter|Flachdüse|Glied \d+)$/;
 const CELL = 3;
 
 type Tri = { a: number[]; b: number[]; c: number[]; n: number[] };

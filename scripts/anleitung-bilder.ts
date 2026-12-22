@@ -340,6 +340,19 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'ruessel',
+    run: async (pg) => {
+      await kind(pg, /^Saugrüssel/);
+      await step(pg, 'Größen');
+      const col = pg.getByRole('textbox', { name: 'Ø der Säule' });
+      await col.fill('65');
+      await col.press('Enter');
+      await col.blur();
+      await shotPanel(pg, 'ruessel');
+      await shotApp(pg, 'ruessel-vorschau');
+    },
+  },
+  {
     name: 'halter',
     run: async (pg) => {
       await kind(pg, /Docks und Halter/);

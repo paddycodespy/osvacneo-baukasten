@@ -8,6 +8,7 @@
  * - Drehring (druckoptimiert oder wie im Original): beide Ringe wie im Adapter, unten ein Sockel statt des Schlauchteils,
  *   oben ein Bund zum Anfassen statt der Kupplung bzw. des Gehäuses.
  * - Rohrteil am Stutzen: das Rohrteil des Stutzen-Adapters ohne Anschluss von osVAC neo.
+ * - Kugelgelenk des Saugrüssels: zwei Glieder.
  * - Geräteanschluss einer Freiform (aufgesteckt oder eingesteckt): Muffe bzw. Zapfen mit Fase, Rippen und Anschlagring,
  *   ohne Übergang und Formstücke; die Seite zum Adapter liegt auf dem Bett.
  * Auf jedem Stück steht das Spiel, damit sich mehrere Versuche unterscheiden lassen.
@@ -24,6 +25,7 @@ import { textOnCylinder, textWidth } from './text';
 import { TEXT } from './grip';
 import type { PipeSpec } from './machine';
 import { planFree, type FreeSpec } from './freeform';
+import { jointDims } from './trunk';
 
 /**
  * Probestück: Kupplung (F) oder Stecker (M) der Größe d, Drehring (S) für Schlauch d (housed: im Gehäuse des Steckers,
@@ -34,6 +36,8 @@ export type ProbeRef =
   | { t: 'M'; d: number }
   | { t: 'S'; d: number; housed: boolean; orig?: boolean }
   | { t: 'P'; pipe: PipeSpec }
+  /** zwei Glieder des Saugrüssels (Kugelgelenk), Durchgang d, Klemmung grip */
+  | { t: 'R'; d: number; grip: number }
   /** Geräteanschluss einer Freiform (Muffe oder Zapfen an Ende B bzw. C) */
   | { t: 'D'; free: FreeSpec; end: 'B' | 'C' };
 
@@ -61,6 +65,7 @@ export function probeKey(r: ProbeRef): string {
     if (!k) dKeys.set(r, (k = `D${r.end}${hash(JSON.stringify(r.free))}`));
     return k;
   }
+  if (r.t === 'R') return `R${r.d}/${r.grip}`;
   if (r.t === 'S') return `S${r.d}${r.housed ? 'g' : ''}${r.orig ? 'o' : ''}`;
   return `${r.t}${r.d}`;
 }
@@ -72,6 +77,7 @@ const nl = (v: number) => String(Math.round(v * 100) / 100);
 /** Kurzname für Dateinamen und Liste */
 export function probeCode(r: ProbeRef): string {
   if (r.t === 'D') return `Geraeteanschluss ${r.end}`;
+  if (r.t === 'R') return `Gelenk ${n(r.d)} Klemmung ${n(r.grip)}`;
   if (r.t === 'P') return `Rohrteil ${n(r.pipe.d1Inner)}-${n(r.pipe.d2Inner)}x${n(r.pipe.length)}`;
   if (r.t === 'S') return `Drehring H${n(r.d)}${r.housed ? ' Gehaeuse' : ''}${r.orig ? ' Original' : ''}`;
   return `${r.t}${n(r.d)}`;
@@ -79,7 +85,7 @@ export function probeCode(r: ProbeRef): string {
 
 /** Reihenfolge in Liste und Datei: Kupplungen, Stecker (je nach Größe), Drehringe, Rohrteile */
 export function sortProbes(list: ProbeRef[]): ProbeRef[] {
-  const order = { F: 0, M: 1, S: 2, P: 3, D: 4 } as const;
+  const order = { R: -1, F: 0, M: 1, S: 2, P: 3, D: 4 } as const;
   return [...list].sort((a, b) => order[a.t] - order[b.t] || ('d' in a && 'd' in b ? a.d - b.d : 0));
 }
 
@@ -187,6 +193,7 @@ export function probeRadius(p: OsvacParams, r: ProbeRef): number {
   if (r.t === 'F') return p.femaleDiameterOuter / 2;
   if (r.t === 'M') return p.maleDiameterOuter / 2 + p.bajonettNaseDicke;
   if (r.t === 'S') return r.d / 2 + p.generalMaterialWidth; // beide Bauarten: nichts reicht weiter als Schlauch + Wand
+  if (r.t === 'R') return 2 * jointDims(r.d, r.grip).ro + 3;
   if (r.t === 'D') return Math.max(10, ...planFree(r.free).bodies.filter((q) => q.device?.end === r.end).map((q) => q.device!.r)) + 1;
   return Math.max(r.pipe.d1Inner, r.pipe.d2Inner) / 2 + Math.max(r.pipe.wall, 2) + 1;
 }

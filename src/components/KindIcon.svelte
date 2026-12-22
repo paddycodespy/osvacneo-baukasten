@@ -64,6 +64,12 @@
       <path d="M2 50 H42 V47.5 H38 L34 41 H10 L6 47.5 H2 Z" class="m" />
       <rect x="9" y="3" width="4" height="47" rx="1" class="h" />
       {#each [8, 14, 20, 26, 32] as y}<line x1="9" x2="13" y1={y + 3} y2={y} class="rib" />{/each}
+    {:else if s === 'trunk'}
+      <!-- Saugrüssel: Säule mit Schelle links, Bogen aus Gliedern, vorne die flache Haube -->
+      <rect x="4" y="3" width="7" height="50" rx="1" class="h" />
+      <rect x="2" y="10" width="11" height="8" rx="1.5" class="m" />
+      {#each [[17, 14], [24, 16], [30, 21.5], [32, 29.5]] as [x, y]}<circle cx={x} cy={y} r="4.8" class="f" />{/each}
+      <path d="M27.5 36 H36.5 L42 46 V50 H22 V46 Z" class="m" />
     {:else if s === 'cap'}
       <!-- Kappe (Kupplung mit Boden, gerippt) und Stopfen (Stecker mit Boden), unten je eine Öse -->
       <rect x="3" y="12" width="17" height="30" rx="2" class="f" />

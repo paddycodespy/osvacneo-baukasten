@@ -51,7 +51,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe), [Bohrstaubfänger](#bohrstaub) und [Docks und Halter](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe), [Bohrstaubfänger](#bohrstaub), [Saugrüssel](#ruessel) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -435,6 +435,33 @@ Fängt den Staub beim Bohren in Wand oder Decke direkt am Bohrloch ab. Der Fuß 
 Der Hals steht 35° zur Wand und neigt sich vom Bohrloch weg, so bleibt das Bohrfutter frei. Der Rand des Fußes hat eine Nut, in die du bei Bedarf eine Dichtung einlegen kannst, z. B. eine Moosgummi-Rundschnur Ø4 mm oder ein schmales Dichtband. Damit dichtet er auch auf rauem Putz. Am Loch ist der Fuß mit Dichtschnur etwa 15 mm dick, so viel Bohrtiefe geht verloren.
 
 Gedruckt wird er mit dem Anschluss unten auf dem Bett, der Stecker steht dabei auf seiner Druckhilfe. Der Fuß liegt oben schräg, so wird die Dichtfläche sauber, und es braucht keine Stützen. Bei F32 ist er im Druck etwa 15 cm hoch.
+
+## Saugrüssel {#ruessel}
+
+Ein beweglicher Rüssel aus Kugelgliedern, zum Beispiel für die Säulenbohrmaschine. Er bleibt stehen, wie du ihn biegst. Eine zweiteilige Schelle hält ihn an der Säule, hinten kommt der Schlauch an, vorne sitzt eine Haube oder Düse.
+
+![Saugrüssel in der Vorschau](anleitung/ruessel-vorschau.webp)
+
+![Einstellungen des Saugrüssels](anleitung/ruessel.webp){klein}
+
+- **Schelle:** Trag den Durchmesser der Säule ein (30–150 mm), ohne ihn ist der Download gesperrt. *Mehr Abstand* rückt den Rüssel weiter von der Säule weg. Ohne Haken bei der Schelle gibt es nur Anschluss, Glieder und Endstück.
+- **Endstück vorne:** *Ringhaube* und *Sichelhaube* liegen flach auf dem Werkstück. Der Bohrer geht durch das Loch, die Sichelhaube ist vorne offen. *Trichter* und *Flachdüse* sind für alles andere.
+- **Loch für den Bohrer:** mindestens 20 mm größer als Bohrer und Bohrfutter. Bei F32 und Loch 60 ist die Haube am Bohrer 14 mm hoch. Passt das Futter durch das Loch, geht praktisch keine Bohrtiefe verloren.
+- **Anzahl der Glieder:** Jedes Gelenk schwenkt bis 20°. Mit 10 Gliedern bei F32 liegt das Loch der Haube rechnerisch etwa 12 bis 34 cm von der Säulenmitte entfernt.
+- **Anschluss:** Kupplung (F) oder Stecker (M), 20 bis 50 mm. Der ganze Rüssel ist innen so weit wie der Anschluss.
+
+**Zuerst zwei Glieder probedrucken.** Im Download gibt es dafür das Probestück *Kugelgelenk*. Die Glieder müssen sich von Hand zusammendrücken lassen und danach die Stellung halten. Hält der Rüssel nicht, stell die Klemmung in *Passung* größer. Gehen die Glieder kaum zusammen, stell sie kleiner.
+
+**Das brauchst du für die Schelle:** 2 Zylinderschrauben M5 × 30, 1 Zylinderschraube M5 × 35, 3 selbstsichernde Muttern M5 (DIN 985), einen Streifen Gummi (1 mm dick, 24 mm breit) und einen 4-mm-Innensechskantschlüssel.
+
+1. Gummi innen in beide Hälften der Schelle legen. Ohne Gummi kann sie auf der glatten Säule rutschen.
+2. Muttern in die Sechskanttaschen drücken, beide Hälften um die Säule legen und die Schrauben abwechselnd anziehen.
+3. Die Gabel des Anschlusses über die Zunge der Schelle schieben und mit der langen Schraube verbinden. Der Rüssel lässt sich dort zur Seite schwenken.
+4. Glieder nacheinander aufdrücken, zuletzt das Endstück.
+
+Gedruckt wird ohne Stützen. Die Hauben stehen hochkant auf einer schmalen Fläche, sie brauchen einen Brim. Für die Schelle sind 4 Wände und 60 % Füllung sinnvoll.
+
+**Beim Benutzen:** Haube und Rüssel nur bei stehender Maschine verstellen und das Futter vor dem Einschalten einmal von Hand durchdrehen. Ein zu kleines Loch kann dazu führen, dass der Bohrer die Haube mitreißt. Keine heißen Metallspäne in einen Sauger mit Holzstaub saugen, das kann brennen.
 
 ## Docks und Halter {#halter}
 

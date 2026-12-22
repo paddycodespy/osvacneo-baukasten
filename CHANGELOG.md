@@ -4,6 +4,7 @@
 
 ## Unveröffentlicht
 
+- **Saugrüssel (neu, Zubehör):** beweglicher Rüssel aus Kugelgliedern, z. B. für die Säulenbohrmaschine. Zweiteilige Schelle für Säulen von Ø30 bis 150 mm (2 × M5 × 30, für den Rüssel 1 × M5 × 35, selbstsichernde Muttern), Kupplung oder Stecker, 2 bis 20 Glieder, vorne Ringhaube, Sichelhaube, Trichter oder Flachdüse. Der Durchgang folgt dem Anschluss. Die Hauben sind am Bohrer ab 14 mm hoch. Klemmung der Gelenke in „Passung“ einstellbar, dazu ein Probestück aus zwei Gliedern. Alle Teile ohne Stützen, noch nicht im Druck erprobt.
 - **Bohrstaubfänger:** mehr Abstand zwischen dem Hinweis unter dem Loch und der Überschrift „Kupplung (F)“ bzw. „Stecker (M)“.
 
 ## 0.14.0

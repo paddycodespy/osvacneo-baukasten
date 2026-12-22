@@ -10,6 +10,7 @@
   import { magnetName } from '../../lib/osvac/magnet';
   import { changes, licenseUrl } from '../../lib/credits';
   import { exportName } from '../../lib/partnames';
+  import { trunkEndName } from '../../lib/osvac/catalog';
   import HelpToggle from '../HelpToggle.svelte';
   import HelpText from '../HelpText.svelte';
   import SealFigure from '../SealFigure.svelte';
@@ -54,6 +55,7 @@
   /** Probestück in der Liste: was es ist und wie hoch */
   const probeText = (r: ProbeRef) => {
     if (r.t === 'F') return t(`Kupplung F${fmt(r.d)}: unterer Teil mit Bajonett und Dichtnut, ${PROBE.femaleH}\u00a0mm hoch`, `Coupling F${fmt(r.d)}: lower part with bayonet and seal groove, ${PROBE.femaleH}\u00a0mm high`);
+    if (r.t === 'R') return t(`Kugelgelenk Ø${fmt(r.d)}: zwei Glieder mit ${fmt(r.grip, 2)}\u00a0mm Klemmung`, `Ball joint Ø${fmt(r.d)}: two links with ${fmt(r.grip, 2)}\u00a0mm grip`);
     if (r.t === 'M') return t(`Stecker M${fmt(r.d)}: vorderer Teil mit den Nasen, ${PROBE.maleH}\u00a0mm hoch, Spitze oben`, `Plug M${fmt(r.d)}: front part with the lugs, ${PROBE.maleH}\u00a0mm high, tip up`);
     if (r.t === 'S')
       return t(
@@ -104,6 +106,13 @@
         `Bohrstaubfänger mit ${app.drill.port === 'female' ? `Kupplung F${fmt(app.input.femaleDiameterInner)}` : `Stecker M${fmt(app.input.maleDiameterInner)}`}, Loch Ø${fmt(app.drill.hole)} mm.`,
         `Drill dust catcher with ${app.drill.port === 'female' ? `coupling F${fmt(app.input.femaleDiameterInner)}` : `plug M${fmt(app.input.maleDiameterInner)}`}, hole Ø${fmt(app.drill.hole)} mm.`,
       );
+    if (k.trunk) {
+      const s = app.trunk, e = trunkEndName(s);
+      return t(
+        `Saugrüssel mit ${s.port === 'female' ? 'Kupplung F' : 'Stecker M'}${fmt(app.trunkD)}, ${s.links} Gliedern und Endstück ${e}${s.clamp ? `, Schelle für Säule Ø${fmt(s.column)} mm` : ', ohne Schelle'}.`,
+        `Suction arm with ${s.port === 'female' ? 'coupling F' : 'plug M'}${fmt(app.trunkD)}, ${s.links} links and front end ${e}${s.clamp ? `, clamp for column Ø${fmt(s.column)} mm` : ', without clamp'}.`,
+      );
+    }
     if (k.cap)
       return t(
         `Verschlusskappe: ${[app.cap.forF ? `Stopfen für die Kupplung F${fmt(app.input.femaleDiameterInner)}` : '', app.cap.forM ? `Kappe für den Stecker M${fmt(app.input.maleDiameterInner)}` : ''].filter(Boolean).join(' und ')}${app.cap.eye ? ', mit Öse' : ''}.`,
@@ -208,6 +217,9 @@
         <button class="ghost sm" disabled={!app.probeSel.length || !!app.probeBusy || !!app.exporting} onclick={() => app.downloadProbe(f.id)}>{app.probeBusy === f.id ? t('Wird erzeugt\u00a0…', 'Generating\u00a0…') : f.label}</button>
       {/each}
     </div>
+    {#if app.kind.trunk}
+      <p class="hint">{t('Kugelgelenk: ein Glied mit der Kugel in den Napf des anderen drücken. Es muss von Hand gehen und danach die Stellung halten. Sonst die Klemmung in „Passung“ ändern.', 'Ball joint: push the ball of one link into the socket of the other. It must go in by hand and then hold its position. Otherwise change the grip in "Fit".')}</p>
+    {/if}
     {#if probeBay}
       <p class="hint">
         {t(`Bajonett: Kupplung und Stecker mit ${fmt(app.input.maleFemaleGapSize, 2)} mm Spiel ineinanderdrehen. Sie sollen ohne Gewalt bis zum Anschlag gehen und dort einrasten.`, `Bayonet: twist the coupling and plug with ${fmt(app.input.maleFemaleGapSize, 2)} mm clearance together. They should go to the stop without force and lock there.`)}
