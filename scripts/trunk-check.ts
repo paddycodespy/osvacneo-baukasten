@@ -14,7 +14,7 @@ import { overhangArea } from '../src/lib/overhang';
 import { cylZ } from '../src/lib/osvac/gate';
 import { deriveParams } from '../src/lib/osvac/params';
 import { partsTrunk, trunkDims } from '../src/lib/osvac/assemblies';
-import { DEFAULT_TRUNK, type TrunkSpec, jointDims, socketDims, clampDims, hoodDims, funnelDims, flatDims, trunkLink, trunkSocket, trunkClamp, trunkHood, trunkFunnel, trunkFlat, TRUNK, type JointDims } from '../src/lib/osvac/trunk';
+import { DEFAULT_TRUNK, TRUNK_LIMITS, type TrunkSpec, jointDims, socketDims, clampDims, hoodDims, funnelDims, flatDims, trunkLink, trunkSocket, trunkClamp, trunkHood, trunkFunnel, trunkFlat, TRUNK, type JointDims } from '../src/lib/osvac/trunk';
 
 const OC = await opencascade({ locateFile: (f: string) => path.join(import.meta.dirname, '../node_modules/replicad-opencascadejs/dist/', f) } as never);
 setOC(OC as never);
@@ -55,16 +55,17 @@ const onBall = (cup: Shape3D, j: JointDims, y: number, z: number, g: number, az:
 
 const quick = process.argv.includes('--kurz');
 for (const d of quick ? [32] : [20, 25, 32, 36, 40, 50]) {
-  const j = jointDims(d, 0.15), rP = d / 2 + 7;
+  const j = jointDims(d, DEFAULT_TRUNK.grip), rP = d / 2 + 7;
   console.log(`Ø${d}: Kugel Ø${(2 * j.rb).toFixed(1)}, außen Ø${(2 * j.ro).toFixed(1)}, Teilung ${j.pitch.toFixed(1)}`);
   if (j.bore < j.r - 0.01) fail(`Durchgang ${2 * j.bore} kleiner als ${d}`);
   const link = trunkLink(j);
   check(`Glied ${d}`, link, 0);
-  for (const grip of [0, 0.4]) check(`Glied ${d} Klemmung ${grip}`, trunkLink(jointDims(d, grip)), 0);
+  for (const grip of TRUNK_LIMITS.grip) check(`Glied ${d} Klemmung ${grip}`, trunkLink(jointDims(d, grip)), 0);
   for (const port of ['female', 'male'] as const)
     for (const clamp of [true, false]) for (const W of quick ? [7] : [7, 9]) check(`Anschluss ${port} ${d} W${W} ${clamp ? 'Gabel' : 'ohne'}`, trunkSocket(j, port, d / 2 + W, port === 'female' ? d / 2 + W : d / 2 + 2.9, clamp), 0);
   // Gelenke: jede Kugel mit einem Glied darauf
-  const loose = trunkLink(jointDims(d, 0));
+  // 0,02 mm Luft statt genau gleicher Kugelflächen: deckungsgleiche Flächen ergeben beim Schneiden Zufallssplitter
+  const loose = trunkLink(jointDims(d, -0.02));
   const balls: [string, Shape3D, number, number][] = [['Glied', link, 0, j.zb]];
   for (const hole of quick ? [60] : [40, 60, 100]) for (const c of [false, true]) {
     const h = trunkHood(j, hole, c), g = hoodDims(j, hole, c);
@@ -96,7 +97,7 @@ for (const col of quick ? [65] : [30, 45, 65, 80, 100, 150]) for (const dist of 
   }
   // Gabel auf der Zunge
   if (col === 65) for (const port of ['female', 'male'] as const) {
-    const j = jointDims(32, 0.15), sd = socketDims(j, port, 23, true), s = trunkSocket(j, port, 23, port === 'female' ? 23 : 18.9, true);
+    const j = jointDims(32, DEFAULT_TRUNK.grip), sd = socketDims(j, port, 23, true), s = trunkSocket(j, port, 23, port === 'female' ? 23 : 18.9, true);
     const j2 = s.clone().fuse(cylZ(24.5, sd.zk, sd.zk + 33) ) as Shape3D;
     for (const g of [-45, 0, 45]) {
       // Gabelachse x → Säulenachse z; das Rohr liegt quer vor der Säule

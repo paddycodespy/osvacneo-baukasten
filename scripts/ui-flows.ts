@@ -668,7 +668,7 @@ await withPreview(4180, async (url, browser) => {
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
     expect(dl.suggestedFilename() === 'osVAC neo Saugruessel M32 3x Ringhaube 60 Saeule 65.3mf', 'Dateiname: ' + dl.suggestedFilename());
     await pg.locator('details.probe summary').click();
-    expect((await pg.locator('details.probe').innerText()).includes('Kugelgelenk Ø32: zwei Glieder mit 0,15'), 'Probestück Kugelgelenk fehlt');
+    expect((await pg.locator('details.probe').innerText()).includes('Kugelgelenk Ø32: zwei Glieder mit 0,05'), 'Probestück Kugelgelenk fehlt');
     await pg.locator('details.probe summary').click();
     // ohne Schelle: keine Säule nötig
     await step(pg, 'Größen');

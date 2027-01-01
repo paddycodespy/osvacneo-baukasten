@@ -7,7 +7,7 @@
  * Nach unten zeigende Flächen stehen mindestens 45° steil; Ausnahme ist eine kurze Brücke oben im Bohrerloch der Hauben.
  *
  * Kugelgelenk: Kugel oben am Glied, Napf unten am nächsten. ±20° je Gelenk, ohne Engstelle beim Knicken; der Napf greift
- * 10° unter den Äquator und ist um `grip` kleiner als die Kugel, dadurch hält die Kette ihre Stellung.
+ * 12° unter den Äquator und ist um `grip` kleiner als die Kugel, dadurch hält die Kette ihre Stellung.
  */
 import { draw, drawCircle, drawRoundedRectangle, type Drawing, type Shape3D } from 'replicad';
 import { drawPath, L, A, type P2, type Seg } from './geom';
@@ -31,15 +31,17 @@ export interface TrunkSpec {
   /** Ø des Trichters, Breite der Flachdüse */
   funnelD: number;
   flatW: number;
-  /** Klemmung: Napf je Seite kleiner als die Kugel */
+  /** Klemmung: Napf je Seite kleiner als die Kugel (negativ: Luft) */
   grip: number;
 }
-export const DEFAULT_TRUNK: TrunkSpec = { port: 'female', clamp: true, column: 0, dist: 0, links: 10, end: 'ring', hole: 60, funnelD: 100, flatW: 80, grip: 0.15 };
-export const TRUNK_LIMITS = { column: [30, 150], dist: [0, 80], links: [2, 20], hole: [40, 100], funnelD: [60, 160], flatW: [45, 120], grip: [0, 0.4] } as const satisfies Partial<Record<keyof TrunkSpec, readonly [number, number]>>;
+export const DEFAULT_TRUNK: TrunkSpec = { port: 'female', clamp: true, column: 0, dist: 0, links: 10, end: 'ring', hole: 60, funnelD: 100, flatW: 80, grip: 0.05 };
+export const TRUNK_LIMITS = { column: [30, 150], dist: [0, 80], links: [2, 20], hole: [40, 100], funnelD: [60, 160], flatW: [45, 120], grip: [-0.15, 0.3] } as const satisfies Partial<Record<keyof TrunkSpec, readonly [number, number]>>;
 /** Größen des Anschlusses, für die der Rüssel ausgelegt ist (Durchgang = Innen-Ø des Anschlusses) */
 export const TRUNK_D: readonly [number, number] = [20, 50];
 
 export const TRUNK = {
+  /** Umgriff: so viele Grad greift der Napf unter die Mitte der Kugel (12: Testdruck 12/2026, mit nutzbar etwa 8 sprang das Glied am Anschlag heraus) */
+  wrap: 12,
   /** Kugelwand, Napfwand, Wand der Hauben und des Trichters */
   ballWall: 1.8,
   cupWall: 2,
@@ -69,18 +71,21 @@ const cos = (g: number) => Math.cos((g * Math.PI) / 180), sin = (g: number) => M
 const K = Math.SQRT1_2;
 
 /** Maße des Kugelgelenks. d: Durchgang, grip: Klemmung. z-Werte in Drucklage des Glieds (Napfrand auf dem Bett). */
-export function jointDims(d: number, grip: number) {
+export function jointDims(d: number, grip: number, wrap = TRUNK.wrap) {
   const r = d / 2;
+  /** Hals der Kugel: 20° Schwenk + Umgriff + 1° Luft */
+  const beta = 21 + wrap;
   // Kugel so klein wie möglich: Wand am Hals, und bei 20° Knick (Napf bis 40° offen) bleibt der volle Durchgang
-  const rb = Math.max((r + TRUNK.ballWall) / cos(30), r / cos(40) + 0.4);
-  const ri = rb - TRUNK.ballWall, rn = rb * cos(30), bore = (rb - 0.15) * cos(40), up = rb * sin(20);
+  const rb = Math.max((r + TRUNK.ballWall) / cos(beta), r / cos(40) + 0.4);
+  const ri = rb - TRUNK.ballWall, rn = rb * cos(beta), low = rb * sin(beta), bore = (rb - 0.15) * cos(40), up = rb * sin(20);
   const inner = Math.sqrt(ri * ri - bore * bore);
-  const rs = rb - grip, ro = rs + TRUNK.cupWall, zs = rs * sin(10);
+  // der Umgriff zählt ab der Kante über der Einführfase (0,8 mm), erst dort hält der Napf
+  const rs = rb - grip, ro = rs + TRUNK.cupWall, zs = rs * sin(wrap) + 0.8;
   const dz = Math.sqrt(ro * ro - rn * rn);
-  const zb = zs + Math.max(dz + 0.2 + rb / 2, Math.sqrt(rs * rs - bore * bore) + inner + 0.5);
+  const zb = zs + Math.max(dz + 0.2 + low, Math.sqrt(rs * rs - bore * bore) + inner + 0.5);
   /** Napfmund innen (über der Einführfase) */
-  const mouth = Math.sqrt(rs * rs - (zs - 0.8) ** 2);
-  return { r, rb, ri, rn, bore, up, inner, rs, ro, zs, neck: zs + dz, zb, mouth, pitch: zb - zs, height: zb + up };
+  const mouth = rs * cos(wrap);
+  return { r, rb, ri, rn, low, bore, up, inner, rs, ro, zs, neck: zs + dz, zb, mouth, pitch: zb - zs, height: zb + up };
 }
 export type JointDims = ReturnType<typeof jointDims>;
 
@@ -101,7 +106,7 @@ const nutHole = (x: number, z: number) => {
 };
 
 /** Kugelzone außen vom Hals bis zur flachen Oberkante; Kugelmitte zb */
-const ballOut = (j: JointDims, zb: number): Seg[] => [L(j.rn, zb - j.rb / 2), A(j.rb * cos(20), zb + j.up, 0, zb)];
+const ballOut = (j: JointDims, zb: number): Seg[] => [L(j.rn, zb - j.low), A(j.rb * cos(20), zb + j.up, 0, zb)];
 const ballTopIn = (j: JointDims) => Math.sqrt(j.ri * j.ri - j.up * j.up);
 
 /** Napf außen vom Bett bis zum Hals */
@@ -244,7 +249,7 @@ export function hoodDims(j: JointDims, hole: number, crescent: boolean) {
   const yb = j.rb + 5;
   const { rise, corner } = loftRise(2 * ra, h, h / 2, j.rn, j.bore, yb, TRUNK.hoodWall);
   const zh = z1 + rise;
-  const zb = zh + 3 + j.rb / 2;
+  const zb = zh + 3 + j.low;
   return { rl, ra, h, zc, z1, yb, zh, zb, corner, height: zb + j.up, depth: yb + j.ro, width: 2 * ra };
 }
 
@@ -271,7 +276,7 @@ export function trunkHood(j: JointDims, hole: number, crescent: boolean): Shape3
 
 export function funnelDims(j: JointDims, D: number) {
   const ru = D / 2, w = TRUNK.funnelWall, zh = 4 + ru - j.rn;
-  const zb = zh + 3 + j.rb / 2 + Math.max(0, j.inner + j.rn - w - j.bore - j.rb / 2 - 2.5);
+  const zb = zh + 3 + j.low + Math.max(0, j.inner + j.rn - w - j.bore - j.low - 2.5);
   return { ru, zh, zb, height: zb + j.up };
 }
 export function trunkFunnel(j: JointDims, D: number): Shape3D {
@@ -280,7 +285,7 @@ export function trunkFunnel(j: JointDims, D: number): Shape3D {
 }
 
 export function flatDims(j: JointDims, W: number) {
-  const z1 = 8, { rise, corner } = loftRise(W, TRUNK.flatH, 0, j.rn, j.bore, 0, TRUNK.hoodWall), zh = z1 + rise, zb = zh + 3 + j.rb / 2;
+  const z1 = 8, { rise, corner } = loftRise(W, TRUNK.flatH, 0, j.rn, j.bore, 0, TRUNK.hoodWall), zh = z1 + rise, zb = zh + 3 + j.low;
   return { z1, zh, zb, corner, height: zb + j.up };
 }
 export function trunkFlat(j: JointDims, W: number): Shape3D {

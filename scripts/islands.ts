@@ -93,9 +93,9 @@ const others: [string, string, object, RegExp, object?][] = [
   ['ruessel-F32-ring-65', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, column: 65, links: 2 } }, COUNTED_TRUNK],
   ['ruessel-M32-sichel-100-W9', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, port: 'male', column: 100, dist: 40, links: 2, end: 'crescent', hole: 100 } }, COUNTED_TRUNK, { generalMaterialWidth: 9 }],
   ['ruessel-F50-trichter-150', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, column: 150, links: 2, end: 'funnel', funnelD: 160 } }, COUNTED_TRUNK, { femaleDiameterInner: 50 }],
-  ['ruessel-M50-ring-40', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, port: 'male', column: 45, links: 2, hole: 40, grip: 0.4 } }, COUNTED_TRUNK, { maleDiameterInner: 50 }],
+  ['ruessel-M50-ring-40', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, port: 'male', column: 45, links: 2, hole: 40, grip: 0.3 } }, COUNTED_TRUNK, { maleDiameterInner: 50 }],
   ['ruessel-F25-duese-ohne', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, clamp: false, links: 3, end: 'flat', flatW: 120 } }, COUNTED_TRUNK, { femaleDiameterInner: 25 }],
-  ['probe-gelenk', 'PROBE', { probe: { items: [{ t: 'R', d: 32, grip: 0.15 }] } }, /Glied/],
+  ['probe-gelenk', 'PROBE', { probe: { items: [{ t: 'R', d: 32, grip: 0.05 }] } }, /Glied/],
   // wie beim ersten Öffnen der App (Nebenluft-Ring 0,35, Drehring 0,35)
   ['nebenluft-F32-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 } }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36, slipRingGapSize: 0.35 }],
   ['nebenluft-M32-H27-W9', 'BLEED', { bleed: { top: 'male', gap: 0.3 } }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 27, generalMaterialWidth: 9 }],

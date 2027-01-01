@@ -451,7 +451,7 @@ Ein beweglicher Rüssel aus Kugelgliedern, zum Beispiel für die Säulenbohrmasc
 - **Anzahl der Glieder:** Jedes Gelenk schwenkt bis 20°. Mit 10 Gliedern bei F32 liegt das Loch der Haube rechnerisch etwa 12 bis 34 cm von der Säulenmitte entfernt.
 - **Anschluss:** Kupplung (F) oder Stecker (M), 20 bis 50 mm. Der ganze Rüssel ist innen so weit wie der Anschluss.
 
-**Zuerst zwei Glieder probedrucken.** Im Download gibt es dafür das Probestück *Kugelgelenk*. Die Glieder müssen sich von Hand zusammendrücken lassen und danach die Stellung halten. Hält der Rüssel nicht, stell die Klemmung in *Passung* größer. Gehen die Glieder kaum zusammen, stell sie kleiner.
+**Zuerst zwei Glieder probedrucken.** Im Download gibt es dafür das Probestück *Kugelgelenk*. Die Glieder müssen sich von Hand zusammendrücken lassen und danach die Stellung halten. Hält der Rüssel nicht, stell die Klemmung in *Passung* größer. Gehen die Glieder kaum zusammen oder lassen sie sich nur schwer bewegen, stell sie kleiner, auch unter 0. Im Testdruck (PETG, Ø32) saß der Standard von 0,05 mm eher stramm.
 
 **Das brauchst du für die Schelle:** 2 Zylinderschrauben M5 × 30, 1 Zylinderschraube M5 × 35, 3 selbstsichernde Muttern M5 (DIN 985), einen Streifen Gummi (1 mm dick, 24 mm breit) und einen 4-mm-Innensechskantschlüssel.
 

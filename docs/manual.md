@@ -450,7 +450,7 @@ A flexible arm made of ball joints, for example for the pillar drill. It stays t
 - **Number of links:** each joint swivels up to 20°. With 10 links at F32, the hole of the hood is calculated to reach about 12 to 34 cm from the centre of the column.
 - **Connection:** coupling (F) or plug (M), 20 to 50 mm. The whole arm is as wide inside as the connection.
 
-**Print two links as a test first.** The download step offers the test piece *Ball joint* for this. You must be able to push the links together by hand, and they must then hold their position. If the arm doesn't hold, increase the grip in *Fit*. If the links hardly go together, decrease it.
+**Print two links as a test first.** The download step offers the test piece *Ball joint* for this. You must be able to push the links together by hand, and they must then hold their position. If the arm doesn't hold, increase the grip in *Fit*. If the links hardly go together or are hard to move, decrease it, even below 0. In the test print (PETG, Ø32) the default of 0.05 mm was rather tight.
 
 **What you need for the clamp:** 2 socket head screws M5 × 30, 1 socket head screw M5 × 35, 3 M5 lock nuts (DIN 985), a strip of rubber (1 mm thick, 24 mm wide) and a 4 mm hex key.
 

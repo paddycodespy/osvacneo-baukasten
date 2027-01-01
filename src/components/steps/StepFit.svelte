@@ -4,6 +4,7 @@
   import { app, fmt, START_INPUT } from '../../lib/app.svelte';
   import { BLEED } from '../../lib/osvac/bleed';
   import { swivelPrintFlankGap, SWIVEL_PRINT } from '../../lib/osvac/hose';
+  import { TRUNK_LIMITS } from '../../lib/osvac/trunk';
   import HelpToggle from '../HelpToggle.svelte';
   import HelpText from '../HelpText.svelte';
   import ResetLink from '../ResetLink.svelte';
@@ -84,10 +85,10 @@
 <fieldset class="opt">
   <legend class="field-label">{t('Klemmung der Kugelgelenke', 'Grip of the ball joints')}</legend>
   <div class="slider">
-    <input type="range" min="0" max="0.4" step="0.05" bind:value={app.trunk.grip} aria-describedby="grip-hint" />
+    <input type="range" min={TRUNK_LIMITS.grip[0]} max={TRUNK_LIMITS.grip[1]} step="0.05" bind:value={app.trunk.grip} aria-describedby="grip-hint" />
     <output>{fmt(app.trunk.grip, 2)} mm</output>
   </div>
-  <p class="hint" id="grip-hint">{t('Hält der Rüssel seine Stellung nicht: größer. Lassen sich die Glieder kaum zusammendrücken: kleiner. Standard: 0,15 mm. Am besten zuerst das Probestück mit zwei Gliedern drucken (im Download).', 'If the arm doesn\'t hold its position: larger. If the links can hardly be pushed together: smaller. Default: 0.15 mm. Best to print the test piece with two links first (in the download step).')}</p>
+  <p class="hint" id="grip-hint">{t('Hält der Rüssel seine Stellung nicht: größer. Lassen sich die Glieder kaum zusammendrücken oder nur schwer bewegen: kleiner, auch unter 0 (dann mit Luft). Standard: 0,05 mm, im Testdruck eher stramm. Am besten zuerst das Probestück mit zwei Gliedern drucken (im Download).', 'If the arm doesn\'t hold its position: larger. If the links can hardly be pushed together or are hard to move: smaller, even below 0 (then with play). Default: 0.05 mm, rather tight in the test print. Best to print the test piece with two links first (in the download step).')}</p>
 </fieldset>
 {/if}
 {#if !app.kind.link}

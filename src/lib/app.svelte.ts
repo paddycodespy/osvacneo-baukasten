@@ -1414,6 +1414,8 @@ class AppState {
       cap: this.cap,
       drill: this.drill,
       trunk: this.trunk,
+      // eigener Schlüssel: Werte von vor dem tieferen Napf (Umgriff 12°) gelten nicht mehr
+      trunkGrip: this.trunk.grip,
       magnet: this.magnet,
       holder: this.holder,
       link: this.link,
@@ -1536,8 +1538,9 @@ class AppState {
         if (z.port === 'female' || z.port === 'male') k.port = z.port;
         if (typeof z.clamp === 'boolean') k.clamp = z.clamp;
         if (['ring', 'crescent', 'funnel', 'flat'].includes(z.end)) k.end = z.end;
-        for (const q of Object.keys(TRUNK_LIMITS) as (keyof typeof TRUNK_LIMITS)[]) if (num(z[q]) && (q !== 'column' || z[q] > 0)) k[q] = Math.min(TRUNK_LIMITS[q][1], Math.max(TRUNK_LIMITS[q][0], z[q]));
+        for (const q of Object.keys(TRUNK_LIMITS) as (keyof typeof TRUNK_LIMITS)[]) if (q !== 'grip' && num(z[q]) && (q !== 'column' || z[q] > 0)) k[q] = Math.min(TRUNK_LIMITS[q][1], Math.max(TRUNK_LIMITS[q][0], z[q]));
         k.links = Math.round(k.links);
+        if (num(s.trunkGrip)) k.grip = Math.min(TRUNK_LIMITS.grip[1], Math.max(TRUNK_LIMITS.grip[0], s.trunkGrip));
       }
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;
