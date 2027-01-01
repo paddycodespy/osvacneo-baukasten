@@ -13,7 +13,7 @@ import { sealRingSolid } from './sealring';
 import { revolveProfile, L, L as L_ } from './geom';
 import { withPitch, threadNetVolumeFactor } from './thread';
 import { DEFAULT_LINK, linkBody, linkLayout, linkParamsB, type LinkSpec } from './link';
-import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
+import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, swivelFixed, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
 import { pipeCone, pipeTransition, pipeRibs, pipeStop, pipeStopHeight, DEFAULT_PIPE, type PipeSpec } from './machine';
 import { deriveParams, type OsvacInput } from './params';
 import { planFree, partPlacements, inPart2, hasSplit, placeShape, isIdentity, placementKey, localPlacement, loosePlacements, DEFAULT_FREE, OSVAC_TRANSITION, type FreeSpec, type Placement, type V3 } from './freeform';
@@ -103,8 +103,8 @@ export interface BuildOptions {
   magnet?: MagnetSpec;
   /** Magnet-Schnellkupplung: osVAC-Anschlüsse statt Schlauch („Gerät ↔ Kupplung/Stecker“) */
   magnetOsvac?: boolean;
-  /** Drehring am Schlauch: 'print' = druckoptimiert (Standard in der App), sonst wie im Original */
-  swivel?: 'print';
+  /** Drehring am Schlauch: 'print' = druckoptimiert (Standard in der App), 'fixed' = fest, dreht sich nicht, sonst wie im Original */
+  swivel?: 'print' | 'fixed';
   /** Schlauchgewinde: 'right' = Rechtsgewinde, sonst links wie im Original */
   hoseHand?: 'right';
   /** Steigung des Schlauchgewindes in mm, nur wenn sie vom Original (5 mm) abweicht (nicht für die Magnetplatte) */
@@ -326,7 +326,7 @@ export function partsHose(p0: OsvacParams, o: BuildOptions = {}): Part[] {
 const SWIVEL = { innerBelowOuter: 1.367, hoseBelowOuter: 6.0, housedHoseBelowInner: 6.634, housingH: 32, outerBelowHousing: 3.006 };
 
 /** Schlauchteil unter der Oberkante des Drehrings an der Kupplung (FxxHyy, Nebenluft-Regler) */
-const swivelHoseBelow = (o: BuildOptions) => (o.swivel === 'print' ? SWIVEL_PRINT.hoseBelow : SWIVEL.hoseBelowOuter);
+const swivelHoseBelow = (o: BuildOptions) => (o.swivel ? SWIVEL_PRINT.hoseBelow : SWIVEL.hoseBelowOuter);
 
 /**
  * Die beiden Ringe des Drehrings, Oberkante bei zO. Original: „Drehring außen“ (an Kupplung bzw. Gehäuse) und
@@ -336,6 +336,7 @@ const swivelHoseBelow = (o: BuildOptions) => (o.swivel === 'print' ? SWIVEL_PRIN
 function swivelParts(p: OsvacParams, o: BuildOptions, zO: number, housed: boolean): Part[] {
   const t = (sh: Shape3D, z: number) => sh.translate([0, 0, z]);
   const v = housed ? { variant: 'housed' } : {};
+  if (o.swivel === 'fixed') return [part('Festes Zwischenstück', 0.1, { ...dH(p), z: zO, ...v, swivel: 'fixed' }, () => t(swivelFixed(p, housed), zO))];
   if (o.swivel === 'print') {
     const k = { ...dH(p), z: zO, ...v, swivel: 'print' };
     return [
@@ -378,7 +379,7 @@ export function partsMxxHyy(p0: OsvacParams, o: BuildOptions = {}): Part[] {
   const t = (sh: Shape3D, z: number) => sh.translate([0, 0, z]);
   const dHM = { ...dH(p), maleDiameterInner: p.maleDiameterInner, maleFemaleGapSize: p.maleFemaleGapSize };
   // druckoptimiert: Gehäuse-Unterkante 45°, Schulter des Schlauchteils folgt (eigene Schlüssel)
-  const pr = o.swivel === 'print';
+  const pr = !!o.swivel;
   const sw = pr ? { swivel: 'print' } : {};
   const hd = hand(o);
   return [

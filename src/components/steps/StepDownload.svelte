@@ -126,8 +126,8 @@
     if (k.bleed) {
       const top = fmt(app.input[app.bleed.top === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner']);
       return t(
-        `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${top}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}${pitchText}, mit Drehring für den Schlauch${app.noSkirt ? ', ohne Knickschutz' : ''}.`,
-        `Air bleed valve: top ${app.bleed.top === 'female' ? 'coupling F' : 'plug M'}${top}, bottom hose H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' with right-hand thread' : ''}${pitchText}, with swivel ring for the hose${app.noSkirt ? ', without kink guard' : ''}.`,
+        `Nebenluft-Regler: oben ${app.bleed.top === 'female' ? 'Kupplung F' : 'Stecker M'}${top}, unten Schlauch H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' mit Rechtsgewinde' : ''}${pitchText}, ${app.swivelFixed ? 'ohne' : 'mit'} Drehring für den Schlauch${app.noSkirt ? ', ohne Knickschutz' : ''}.`,
+        `Air bleed valve: top ${app.bleed.top === 'female' ? 'coupling F' : 'plug M'}${top}, bottom hose H${fmt(app.input.hoseDiameterInner)}${app.hoseHand === 'right' ? ' with right-hand thread' : ''}${pitchText}, ${app.swivelFixed ? 'without' : 'with'} swivel ring for the hose${app.noSkirt ? ', without kink guard' : ''}.`,
       );
     }
     if (k.link) {
@@ -138,7 +138,7 @@
     }
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
     const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep`) : '';
-    return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${pitchText}${app.noSkirt ? t(', ohne Knickschutz', ', without kink guard') : ''}.`;
+    return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${pitchText}${app.swivelFixed ? t(', ohne Drehring', ', without swivel ring') : ''}${app.noSkirt ? t(', ohne Knickschutz', ', without kink guard') : ''}.`;
   });
 </script>
 

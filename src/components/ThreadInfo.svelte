@@ -44,6 +44,12 @@
   </table>
   <p>{t('Der Schlauch passt, wenn sein Außendurchmesser höchstens so groß ist wie der Gewindegrund am Eingang.', 'The hose fits if its outer diameter is no larger than the thread root at the entry.')}</p>
 </div>
+{#if hand && !sideB && app.hasSwivel}
+<label class="inline-check skirt-check"><input type="checkbox" bind:checked={app.swivelTurns} /> {t('Schlauch drehbar (Drehring)', 'Hose can turn (swivel ring)')}</label>
+<p class="hint">{app.swivelTurns
+  ? t('Der Schlauch dreht sich im Adapter mit und verdrillt sich nicht so leicht.', 'The hose turns inside the adapter and does not twist so easily.')
+  : t('Fest: Statt des Drehrings sitzt ein massives Stück ohne Spalt im Adapter. Der Schlauch kann sich darin nicht drehen.', 'Fixed: a solid piece without a gap replaces the swivel ring. The hose cannot turn in the adapter.')}</p>
+{/if}
 {#if hand && !sideB && app.hasSkirt}
 <label class="inline-check skirt-check"><input type="checkbox" bind:checked={app.skirt} /> {t('Knickschutz am Schlauchende', 'Kink guard at the hose end')}</label>
 <p class="hint">{app.skirt

@@ -45,7 +45,7 @@
   <div class="chips">{#each LABELS.hoseDiameterInner.presets as v}<button type="button" class="chip" class:sel={app.input.hoseDiameterInner === v} onclick={() => app.setDia('hoseDiameterInner', v)}>{v}</button>{/each}</div>
   <NumberField value={app.input.hoseDiameterInner} min={15} max={60} step={0.1} label={LABELS.hoseDiameterInner.hint} oncommit={(v) => app.setDia('hoseDiameterInner', v)} />
 </div>
-<p class="hint">{t('Wie beim Schlauchadapter: Der Schlauch wird unten eingedreht und kann sich mit dem Drehring drehen.', 'As with the hose adapter: the hose is screwed in at the bottom and can turn with the swivel ring.')}</p>
+<p class="hint">{t('Wie beim Schlauchadapter: Der Schlauch wird unten eingedreht.', 'As with the hose adapter: the hose is screwed in at the bottom.')}</p>
 <ThreadInfo hose={app.input.hoseDiameterInner} />
 
 <p class="hint sum">

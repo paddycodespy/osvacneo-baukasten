@@ -28,6 +28,7 @@ const WORDS: [string, string][] = [
   ['Schlauchhaken', 'Hose hook'],
   ['Kabelclip', 'Cable clip'],
   ['Schlauchkopf', 'Hose head'],
+  ['Festes Zwischenstück', 'Fixed joint'],
   ['Schlauchteil', 'Hose part'],
   ['Verbinder', 'Connector'],
   ['Lippendichtung', 'Lip seal'],

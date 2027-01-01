@@ -112,6 +112,10 @@ const others: [string, string, object, RegExp, object?][] = [
   ['ohne-knickschutz-F32-H36', 'FH', { swivel: 'print', skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
   ['ohne-knickschutz-steigung-12.8-F32-H40', 'FH', { swivel: 'print', hoseHand: 'right', hosePitch: 12.8, skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 40 }],
   ['ohne-knickschutz-nebenluft-H36', 'BLEED', { bleed: { top: 'female', gap: 0.35 }, swivel: 'print', skirt: false }, /^$/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  // Drehring fest: nichts schwebt (beim Stecker greift das Zwischenstück in die Nachbarn, seine Unterseite zählt deshalb nicht)
+  ['drehring-fest-F32-H36', 'FH', { swivel: 'fixed' }, /^Festes/, { femaleDiameterInner: 32, hoseDiameterInner: 36 }],
+  ['drehring-fest-M32-H27-W9', 'MH', { swivel: 'fixed' }, /^$/, { maleDiameterInner: 32, hoseDiameterInner: 27, generalMaterialWidth: 9 }],
+  ['drehring-fest-M50-H50', 'MH', { swivel: 'fixed' }, /^$/, { maleDiameterInner: 50, hoseDiameterInner: 50 }],
   // Schlauchverbinder: gleiche und sehr verschiedene Schläuche, mit und ohne Kabelausgang
   ['verbinder-36-27-kabel', 'HH', {}, /^Verbinder$/, { hoseDiameterInner: 36 }],
   ['verbinder-27-50-kabel10-W9', 'HH', { link: { ...DEFAULT_LINK, hoseB: 50, cableD: 10 } }, /^Verbinder$/, { hoseDiameterInner: 27, generalMaterialWidth: 9 }],

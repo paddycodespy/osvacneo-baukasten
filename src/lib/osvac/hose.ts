@@ -438,6 +438,35 @@ export function maleHousing(p: OsvacParams, opt: HoseOptions & { print?: boolean
   ]));
 }
 
+/**
+ * Statt des Drehrings: ein festes, massives Zwischenstück ohne Spalt, System und Höhe wie der druckoptimierte Drehring
+ * (Oberkante z = 0). Im Gehäuse (MxxHyy) füllt es auch den Spalt zwischen Gehäuse und Schlauchteil bis nach außen; an den
+ * senkrechten Flächen greift es 0,2 mm in die Nachbarn, damit im Slicer kein Haarspalt bleibt.
+ */
+export function swivelFixed(p: OsvacParams, housed: boolean): Shape3D {
+  const rH = p.hoseDiameterInner / 2, W = p.generalMaterialWidth, rO = rH + W;
+  if (!housed) {
+    const below = SWIVEL_PRINT.hoseBelow;
+    return revolveProfile(...poly([[rH, 0], [rO, 0], [rO, hoseTopAt(below, W)], [rH + 1.743, -below], [rH, -below]]));
+  }
+  const e = 0.2, below = SWIVEL_HOUSED_HOSE_BELOW_OUTER;
+  const rB = rO - 1.2, rN = housedHeadRadius(rH, W) - e;
+  /** Gehäuse-Unterkante (maleHousing, Oberkante des Rings 3,006 unter der des Gehäuses) */
+  const edge = (r: number) => -19.166 + HOUSING_PRINT_RAISE + 3.006 - (r - rB) * ((-19.166 + HOUSING_PRINT_RAISE + 20.006) / 1.2);
+  const shoulder = housedFlank(p, true);
+  return revolveProfile(...poly([
+    [rH, 0],
+    [rB + e, 0],
+    [rB + e, edge(rB + e) + e],
+    [rO, edge(rO)],
+    [rO, shoulder(rO) - below],
+    [rN, shoulder(rN) - below - e],
+    [rN, hoseTopAt(below, rN - rH)],
+    [rH + 1.743, -below],
+    [rH, -below],
+  ]));
+}
+
 /** Rändelung des Gehäuses (eigener Körper). */
 export const housingKnurl = (p: OsvacParams) => gripKnurl(p.hoseDiameterInner / 2 + p.generalMaterialWidth, -4.006, -19.006, 'housing');
 export const housingKnurlOverlap = (p: OsvacParams) => gripKnurlOverlap(p.hoseDiameterInner / 2 + p.generalMaterialWidth, -4.006, -19.006, 'housing');

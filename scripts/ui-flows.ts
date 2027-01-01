@@ -991,6 +991,36 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
   });
 
+  await test('Drehring je Adapter fest einstellbar', pg, async () => {
+    const box = pg.getByLabel('Schlauch drehbar (Drehring)');
+    for (const [name, other] of [[/Stecker ↔ Schlauch/, /Nebenluft-Regler/], [/Kupplung ↔ Schlauch/, /Stecker ↔ Schlauch/]]) {
+      await step(pg, 'Verbindung');
+      await pg.getByRole('radio', { name }).click();
+      await step(pg, 'Größen');
+      expect(await box.isChecked(), 'Drehring ist nicht Standard');
+      await box.uncheck();
+      await ready(pg);
+      await step(pg, 'Passung');
+      expect((await pg.getByRole('radiogroup', { name: 'Bauart des Drehrings' }).count()) === 0, 'Bauart trotz festem Schlauchteil');
+      await step(pg, 'Download');
+      expect((await pg.locator('.lead').first().innerText()).includes('ohne Drehring'), 'Download-Text ohne Hinweis');
+      const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+      expect(dl.suggestedFilename().includes('ohne Drehring'), 'Dateiname: ' + dl.suggestedFilename());
+      await step(pg, 'Größen');
+      await box.check();
+      await box.uncheck();
+      await step(pg, 'Verbindung');
+      await pg.getByRole('radio', { name: other }).click();
+      await step(pg, 'Größen');
+      expect(await box.isChecked(), 'anderer Adapter mit umgeschaltet');
+      await step(pg, 'Verbindung');
+      await pg.getByRole('radio', { name }).click();
+      await step(pg, 'Größen');
+      await box.check();
+      await ready(pg);
+    }
+  });
+
   await test('Schlauch ↔ Schlauch: zwei Gewinde, Kabelausgang abschaltbar', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /Schlauch ↔ Schlauch/ }).click();

@@ -103,7 +103,7 @@
 </fieldset>
 {/if}
 
-{#if app.hasSwivel}
+{#if app.turns}
   <fieldset class="opt">
     <legend class="field-label"><HelpToggle id="swivelStyle" text={t('Drehring', 'Swivel ring')} /></legend>
     <div class="seg wide tight" role="radiogroup" aria-label={t('Bauart des Drehrings', 'Swivel ring design')}>
@@ -116,7 +116,7 @@
   </fieldset>
 {/if}
 
-{#if app.hasSwivel}
+{#if app.turns}
   <fieldset class="opt">
     <legend class="field-label"><HelpToggle id="swivel" text={t('Spiel am Drehring', 'Clearance at the swivel ring')} /></legend>
     <div class="slider">
