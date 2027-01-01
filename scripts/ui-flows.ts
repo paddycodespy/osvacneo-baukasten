@@ -1086,6 +1086,25 @@ await withPreview(4180, async (url, browser) => {
     expect((await tool.getAttribute('aria-pressed')) === 'false', 'Schnitt lässt sich nicht ausschalten');
   });
 
+  await test('Stutzen in die Öffnung: Rand außen als Anschlag', pg, async () => {
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /Stecker → Stutzen/ }).click();
+    await step(pg, 'Größen');
+    const rim = pg.getByLabel('Rand außen, damit der Adapter nicht zu tief rutscht');
+    expect((await rim.count()) === 0, 'Rand außen auch bei „über den Stutzen“');
+    await pg.getByRole('radio', { name: 'Adapter kommt in die Öffnung' }).click();
+    await ready(pg);
+    await rim.check();
+    await ready(pg);
+    await step(pg, 'Download');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dl.suggestedFilename().endsWith(' Anschlag.3mf'), 'Dateiname: ' + dl.suggestedFilename());
+    await step(pg, 'Größen');
+    await rim.uncheck();
+    await pg.getByRole('radio', { name: 'Adapter kommt über den Stutzen' }).click();
+    await ready(pg);
+  });
+
   await test('Druckhilfe gilt je Verbindung', pg, async () => {
     const tool = pg.locator('button.tool', { hasText: 'Druckhilfe' });
     const on = async () => (await tool.getAttribute('aria-pressed')) === 'true';

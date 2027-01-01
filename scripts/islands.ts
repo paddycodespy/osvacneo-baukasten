@@ -72,6 +72,8 @@ const cases: [string, FreeSpec][] = [
 /** Stutzen-Adapter und Schieber einzeln (keine Freiform): Teile und die Überhang-Regel der App */
 const others: [string, string, object, RegExp, object?][] = [
   ['stutzen-F-auf', 'MACHINE_F', { pipe: { ...DEFAULT_PIPE, d1Inner: 32.2, d2Inner: 33.2, mode: 'over', screwHoles: true, slots: true, ribs: true } as PipeSpec }, COUNTED_MACHINE],
+  ['stutzen-M-ein-anschlag', 'MACHINE_M', { pipe: { ...DEFAULT_PIPE, d1Inner: 40, d2Inner: 40, mode: 'into', screwHoles: true, stop: true } as PipeSpec }, COUNTED_MACHINE],
+  ['stutzen-F-ein-anschlag', 'MACHINE_F', { pipe: { ...DEFAULT_PIPE, d1Inner: 26.8, d2Inner: 25.8, mode: 'into', screwHoles: true, ribs: true, stop: true } as PipeSpec }, COUNTED_MACHINE],
   ['stutzen-M-ein', 'MACHINE_M', { pipe: { ...DEFAULT_PIPE, d1Inner: 26.8, d2Inner: 25.8, mode: 'into', screwHoles: true, ribs: true } as PipeSpec }, COUNTED_MACHINE],
   ['schieber-50-wandplatte', 'GATE', { gate: { ...DEFAULT_GATE, d: 50, mount: 'plate' } as GateSpec }, COUNTED_GATE],
   ['schieber-32-wandhalter', 'GATE', { gate: { ...DEFAULT_GATE, d: 32, mount: 'clip' } as GateSpec }, COUNTED_GATE],

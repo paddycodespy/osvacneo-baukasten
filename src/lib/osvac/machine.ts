@@ -40,7 +40,14 @@ export interface PipeSpec {
   ribs?: boolean;
   /** nur aufgesteckt: 2 Schlitze vom offenen Ende her für eine Schlauchschelle */
   slots?: boolean;
+  /** nur eingesteckt: Anschlagring über dem Rohrteil, damit der Adapter nicht ganz in die Öffnung rutscht */
+  stop?: boolean;
 }
+
+/** Anschlagring: so weit steht er über das Rohrteil hinaus (w), senkrechter Rand über der 45°-Schräge (band) */
+export const PIPE_STOP = { w: 3, band: 2 };
+/** Höhe des Anschlagrings (0 = keiner): um so viel wird der Adapter länger, die Stecktiefe bleibt */
+export const pipeStopHeight = (s: PipeSpec) => (s.stop && s.mode === 'into' ? PIPE_STOP.w + PIPE_STOP.band : 0);
 
 /** Klemmrippen: so weit ragen sie über die Gerätefläche hinaus (wie bei Freiform) */
 const RIB_CRUSH = 0.3;
@@ -138,6 +145,15 @@ export function pipeTransition(rIn: number, rOut: number, s: PipeSpec): Shape3D 
   const r1i = s.d1Inner / 2;
   const r1o = r1i + w;
   return revolveProfile([rIn, 0], [L(rOut, 0), L(r1o, -s.transition), L(r1i, -s.transition)]);
+}
+
+/**
+ * Anschlagring zwischen Übergang und Rohrteil (eigener Körper, Unterkante bei z = 0 = Oberkante des Rohrteils).
+ * Unten 45°, weil das offene Ende beim Druck unten liegt (ohne Stützen); die Schräge setzt auf der Kante der Öffnung auf.
+ */
+export function pipeStop(s: PipeSpec): Shape3D {
+  const r1i = s.d1Inner / 2, r1o = r1i + pipeWall(s), h = PIPE_STOP.w + PIPE_STOP.band;
+  return revolveProfile([r1i, h], [L(r1o + PIPE_STOP.w, h), L(r1o + PIPE_STOP.w, PIPE_STOP.w), L(r1o, 0), L(r1i, 0)]);
 }
 
 /** Rohrkonus mit gerundetem Ende, Schraubenlöchern und Maßbeschriftung. Oberkante z = 0. */

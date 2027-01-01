@@ -285,6 +285,10 @@
       <NumberField bind:value={app.machine.length} step={1} min={5} max={100} label={t('Tiefe (Steckweg)', 'Depth (insertion)')} />
     </Field>
   </div>
+  {#if m.mode === 'into'}
+    <label class="inline-check"><input type="checkbox" bind:checked={app.machine.stop} /> {t('Rand außen, damit der Adapter nicht zu tief rutscht', 'Outer rim so the adapter doesn\'t slip in too far')}</label>
+    {#if m.stop}<p class="hint">{t('Der Rand steht rundum 3 mm über und ist unten schräg, damit er ohne Stützen druckt. Der Adapter wird 5 mm länger, die Stecktiefe bleibt gleich.', 'The rim sticks out 3 mm all round and is sloped underneath so it prints without supports. The adapter gets 5 mm longer, the insertion depth stays the same.')}</p>{/if}
+  {/if}
   {#if app.machineWarnings.length}
     <ul class="warn">
       {#each app.machineWarnings as w}

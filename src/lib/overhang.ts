@@ -18,7 +18,7 @@ export interface OverhangMesh {
 // zählt, wenn das Düsenende nach einem Bogen so schräg steht, dass sie steiler als 45° überhängt. Waagerechte Flächen (Grund der Bürstennut) zählen nicht.
 export const COUNTED = /^(Formstück|Übergang zu|Geräteanschluss|Anschlagring|Düsenrand)/;
 /** Stutzen-Adapter und Schieber einzeln: eigene Teile (die Teile von osVAC neo sind für den Druck ohne Stützen gebaut) */
-export const COUNTED_MACHINE = /^(Übergang|Rohr|Klemmrippen)$/;
+export const COUNTED_MACHINE = /^(Übergang|Anschlagring|Rohr|Klemmrippen)$/;
 // Klappe nicht: die Decke ihres D-Lochs ist eine 4 mm breite Brücke (druckt ohne Stützen, Stützen im Loch wären kaum zu entfernen)
 export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter|Klappen-Gehäuse|Welle mit Hebel|Sicherungsclip)$/;
 /** Saugrüssel: alle eigenen Teile; die Brücke oben im Bohrerloch der Hauben liegt unter der Meldeschwelle */

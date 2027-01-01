@@ -146,6 +146,7 @@ In *Fit* there is only the wall thickness. The connector has no swivel ring and 
    - **Ø at front:** diameter at the front edge.
    - **Ø at depth:** diameter where the adapter should end. Many ports are slightly conical. If it is the same thickness all along, enter the same value twice.
    - **Depth:** how far the adapter goes over the port or reaches into the opening. 20 to 30 mm hold well.
+4. Only for “into the opening”: with **Outer rim so the adapter doesn't slip in too far** the adapter gets a stop that rests on the edge of the opening. Handy for pipes (e.g. drain pipe) in which the adapter could otherwise disappear completely.
 
 If something doesn't match (e.g. the port is smaller than the connection), a yellow note appears with buttons that fix the problem with one click.
 

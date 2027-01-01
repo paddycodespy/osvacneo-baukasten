@@ -147,6 +147,7 @@ In *Passung* gibt es nur die Materialstärke. Drehring und Knickschutz hat der V
    - **Ø vorne:** Durchmesser an der vorderen Kante.
    - **Ø in der Tiefe:** Durchmesser dort, wo der Adapter enden soll. Viele Stutzen sind leicht kegelförmig. Ist er überall gleich dick, trägst du zweimal denselben Wert ein.
    - **Tiefe:** wie weit der Adapter über den Stutzen geht bzw. in die Öffnung reicht. 20 bis 30 mm halten gut.
+4. Nur bei „in die Öffnung“: Mit **Rand außen, damit der Adapter nicht zu tief rutscht** bekommt der Adapter einen Anschlag, der auf der Kante der Öffnung aufsitzt. Praktisch bei Rohren (z. B. HT-Rohr), in denen der Adapter sonst ganz verschwinden könnte.
 
 Passt etwas nicht zusammen (z. B. der Stutzen ist kleiner als der Anschluss), erscheint ein gelber Hinweis mit Knöpfen, die das Problem mit einem Klick beheben.
 

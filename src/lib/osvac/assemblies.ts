@@ -14,7 +14,7 @@ import { revolveProfile, L, L as L_ } from './geom';
 import { withPitch, threadNetVolumeFactor } from './thread';
 import { DEFAULT_LINK, linkBody, linkLayout, linkParamsB, type LinkSpec } from './link';
 import { hoseBody, hoseFields, hoseFieldsOverlap, hoseKnurl, hoseKnurlOverlap, hoseCupGrip, housingKnurl, housingKnurlOverlap, hoseThreadBody, hoseSkirt, swivelOuter, swivelInner, swivelPrintTop, swivelPrintBottom, swivelPrintProfile, SWIVEL_PRINT, maleHousing, housingFields, housingFieldsOverlap, transitionConeFH } from './hose';
-import { pipeCone, pipeTransition, pipeRibs, DEFAULT_PIPE, type PipeSpec } from './machine';
+import { pipeCone, pipeTransition, pipeRibs, pipeStop, pipeStopHeight, DEFAULT_PIPE, type PipeSpec } from './machine';
 import { deriveParams, type OsvacInput } from './params';
 import { planFree, partPlacements, inPart2, hasSplit, placeShape, isIdentity, placementKey, localPlacement, loosePlacements, DEFAULT_FREE, OSVAC_TRANSITION, type FreeSpec, type Placement, type V3 } from './freeform';
 import { DEFAULT_GATE, gateLayout, gateLower, gateUpper, gateSlider, gateClip, gateBed, upperOnBed, type GateSpec } from './gate';
@@ -256,15 +256,23 @@ export function partsMxxFyy(p: OsvacParams, o: BuildOptions = {}): Part[] {
 
 /** Maschinenadapter mit Kupplung: Female oben, Übergang, Rohrkonus. */
 export function partsMachineF(p: OsvacParams, o: BuildOptions = {}): Part[] {
-  const s = o.pipe ?? DEFAULT_PIPE;
+  const { stop: _, ...s } = o.pipe ?? DEFAULT_PIPE;
   const zT = -p.femaleHeight;
+  const zR = zT - s.transition - pipeStopHeight(o.pipe ?? DEFAULT_PIPE);
   const rFi = p.femaleDiameterInner / 2;
   return [
     ...female(p, o),
     part('Übergang', 0.1, { ...dAll(p, o), pipe: s, kind: 'pipeF' }, () => pipeTransition(rFi, rFi + p.generalMaterialWidth, s).translate([0, 0, zT])),
-    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
-    ...pipeRibPart(s, o, zT - s.transition),
+    part('Rohr', 12, { pipe: s, text: o.text, z: zR }, () => pipeCone(s, o).translate([0, 0, zR]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
+    ...pipeStopPart(o.pipe, zR),
+    ...pipeRibPart(s, o, zR),
   ];
+}
+
+/** Anschlagring über dem Rohrteil, falls gewählt (nur eingesteckt, eigener Körper) */
+function pipeStopPart(s: PipeSpec | undefined, z: number): Part[] {
+  if (!s || !pipeStopHeight(s)) return [];
+  return [part('Anschlagring', 0.1, { d: s.d1Inner, w: s.wall, z, kind: 'pipeStop' }, () => pipeStop(s).translate([0, 0, z]))];
 }
 
 /** Klemmrippen am Rohr, falls gewählt (eigener Körper) */
@@ -275,13 +283,15 @@ function pipeRibPart(s: PipeSpec, o: BuildOptions, z: number): Part[] {
 
 /** Maschinenadapter mit Stecker: Male (Spitze oben), Übergang, Rohrkonus. */
 export function partsMachineM(p: OsvacParams, o: BuildOptions = {}): Part[] {
-  const s = o.pipe ?? DEFAULT_PIPE;
+  const { stop: _, ...s } = o.pipe ?? DEFAULT_PIPE;
   const zT = -p.maleHeight;
+  const zR = zT - s.transition - pipeStopHeight(o.pipe ?? DEFAULT_PIPE);
   return [
     part('Male', 9, { ...dM(p, o), rot: 'flip' }, () => flippedMale(p, o), mP(p)),
     part('Übergang', 0.1, { ...dAll(p, o), pipe: s, kind: 'pipeM' }, () => pipeTransition(p.maleDiameterInner / 2, p.maleDiameterOuter / 2, s).translate([0, 0, zT])),
-    part('Rohr', 12, { pipe: s, text: o.text, z: zT - s.transition }, () => pipeCone(s, o).translate([0, 0, zT - s.transition]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
-    ...pipeRibPart(s, o, zT - s.transition),
+    part('Rohr', 12, { pipe: s, text: o.text, z: zR }, () => pipeCone(s, o).translate([0, 0, zR]), { probe: { t: 'P', pipe: s }, src: SRC_PIPE }),
+    ...pipeStopPart(o.pipe, zR),
+    ...pipeRibPart(s, o, zR),
   ];
 }
 

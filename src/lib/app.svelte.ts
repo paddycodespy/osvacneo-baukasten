@@ -65,10 +65,10 @@ const INPUT_LIMITS: Record<keyof OsvacInput, [number, number]> = {
 };
 
 export type MachineMode = 'over' | 'into';
-export const MACHINE_DEFAULT = { mode: 'over' as MachineMode, dOpen: 32, dDepth: 33, length: 30, wall: 3, allowance: 0.2, holes: true, transition: 8, ribs: false, slots: false };
+export const MACHINE_DEFAULT = { mode: 'over' as MachineMode, dOpen: 32, dDepth: 33, length: 30, wall: 3, allowance: 0.2, holes: true, transition: 8, ribs: false, slots: false, stop: false };
 export type Machine = typeof MACHINE_DEFAULT;
-const MACHINE_KEYS = ['dOpen', 'dDepth', 'length', 'wall', 'allowance', 'holes', 'transition', 'ribs', 'slots'] as const;
-const MACHINE_FLAGS: readonly string[] = ['holes', 'ribs', 'slots'];
+const MACHINE_KEYS = ['dOpen', 'dDepth', 'length', 'wall', 'allowance', 'holes', 'transition', 'ribs', 'slots', 'stop'] as const;
+const MACHINE_FLAGS: readonly string[] = ['holes', 'ribs', 'slots', 'stop'];
 
 export const LABELS: Record<DiameterKey, { readonly name: string; readonly word: string; letter: 'F' | 'M' | 'H'; readonly hint: string; presets: number[] }> = {
   femaleDiameterInner: { get name() { return t('Kupplung (F)', 'Coupling (F)'); }, get word() { return t('Kupplung', 'Coupling'); }, letter: 'F', get hint() { return t('Innendurchmesser der Bajonett-Kupplung', 'Inner diameter of the bayonet coupling'); }, presets: [25, 32, 36, 40, 50] },
@@ -493,6 +493,7 @@ class AppState {
       screwHoles: m.holes,
       // Extras nur, wenn gewählt (sonst bleiben die Cache-Schlüssel wie bisher)
       ...(m.ribs || m.slots ? { mode: m.mode, allowance: m.allowance, ribs: m.ribs, slots: m.slots && m.mode === 'over' } : {}),
+      ...(m.stop && m.mode === 'into' ? { mode: m.mode, stop: true } : {}),
     };
   });
   pipeRows = $derived([
@@ -548,6 +549,7 @@ class AppState {
     if (this.noSkirt) extra.push(t('ohne Knickschutz', 'without kink guard'));
     if (this.hasSwivel && i.slipRingGapSize !== this.swivelDefault) extra.push(`${t('Drehring', 'Swivel')} ${fmt(i.slipRingGapSize, 2)}`);
     if (i.generalMaterialWidth !== START_INPUT.generalMaterialWidth) extra.push(`${t('Wand', 'Wall')} ${fmt(i.generalMaterialWidth)} mm`);
+    if (this.kind.machine && this.machine.stop && this.machine.mode === 'into') extra.push(t('Anschlag', 'Stop'));
     if (this.kind.machine && this.machine.ribs) extra.push(t('Rippen', 'Ribs'));
     if (this.kind.machine && this.machine.slots && this.machine.mode === 'over') extra.push(t('Schlitze', 'Slots'));
     // Freiform: Spiel der Schieberplatte und am Nebenluft-Ring, wenn nicht Standard
