@@ -2,6 +2,10 @@
 
 Änderungen je Version (in der App nicht mehr angezeigt).
 
+## Unveröffentlicht
+
+- **Anleitung:** Das Inhaltsverzeichnis links springt nicht mehr zurück, wenn man darin am Ende weiterscrollt, und die Seite rechts bewegt sich dabei nicht mehr mit.
+
 ## 0.15.0
 
 - **Saugrüssel (neu, Zubehör):** beweglicher Rüssel aus Kugelgliedern, z. B. für die Säulenbohrmaschine. Zweiteilige Schelle für Säulen von Ø30 bis 150 mm (2 × M5 × 30, für den Rüssel 1 × M5 × 35, selbstsichernde Muttern), Kupplung oder Stecker, 2 bis 20 Glieder, vorne Ringhaube, Sichelhaube, Trichter oder Flachdüse. Der Durchgang folgt dem Anschluss. Die Hauben sind am Bohrer ab 14 mm hoch. Klemmung der Gelenke in „Passung“ einstellbar, dazu ein Probestück aus zwei Gliedern, auf denen Durchgang und Klemmung stehen. Alle Teile ohne Stützen. Die Gelenke sind an einzelnen Gliedern (PETG, Ø32) probegedruckt: Der Napf greift 12° unter die Kugel, der Standard von 0,05 mm Klemmung sitzt eher stramm. Der ganze Rüssel ist noch nicht gedruckt.

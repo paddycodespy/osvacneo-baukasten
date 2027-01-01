@@ -209,7 +209,7 @@ html[data-theme=dark] header{background:#0c0f11;border-bottom:1px solid var(--li
 .wordmark .os,.wordmark .neo{color:#ef453b} .wordmark .vac{color:#28a3e5}
 .wm-sub{font-weight:600;font-size:19px;letter-spacing:0.09em;margin-top:3px}
 .wrap{max-width:1180px;margin:0 auto;padding:24px 28px 80px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;align-items:start}
-.toc{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.toc{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .toc-title{margin:0 0 6px;font-weight:700}
 .toc ol{list-style:none;margin:0;padding:0} .toc ol ol{padding-left:14px;margin:2px 0 6px}
 .toc li{margin:3px 0} .toc a{font-weight:500;color:var(--fg)} .toc ol ol a{color:var(--grey);font-weight:400}
@@ -264,7 +264,7 @@ ${out.join('\n').replace('\u0001TOC\u0001', '')}
 (function(){
   var links={};document.querySelectorAll('.toc a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
   var heads=[].slice.call(document.querySelectorAll('main h2[id], main h3[id]'));
-  var toc=document.querySelector('.toc');
+  var toc=document.querySelector('.toc'),last=null;
   function update(){
     var y=window.innerHeight*0.3,cur=null;
     for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<=y)cur=heads[i];else break}
@@ -273,7 +273,8 @@ ${out.join('\n').replace('\u0001TOC\u0001', '')}
     if(!cur)return;
     var a=links[cur.id];if(!a)return;a.classList.add('on');
     var li=a.parentElement.parentElement.closest('li');if(li)li.classList.add('on');
-    // im Verzeichnis sichtbar halten, ohne die Seite zu bewegen
+    // nur bei neuem Abschnitt im Verzeichnis sichtbar halten, sonst springt es beim Blättern darin zurück
+    if(cur===last)return;last=cur;
     if(toc.scrollHeight>toc.clientHeight){var r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();if(r.top<t.top+30||r.bottom>t.bottom-30)toc.scrollTop+=r.top-t.top-t.height/2}
   }
   var busy=false;window.addEventListener('scroll',function(){if(!busy){busy=true;requestAnimationFrame(function(){busy=false;update()})}},{passive:true});
