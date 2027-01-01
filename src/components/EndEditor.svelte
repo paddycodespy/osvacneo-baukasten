@@ -255,7 +255,7 @@
     </div>
   </details>
   {:else}
-  <MeasureFigure mode={end.device.mode} round={end.device.section.shape === 'circle'} />
+  <MeasureFigure mode={end.device.mode} round={end.device.section.shape === 'circle'} stop={end.device.collar} />
   <SectionEditor
     bind:section={end.device.section}
     bind:depth={end.device.dDepth}

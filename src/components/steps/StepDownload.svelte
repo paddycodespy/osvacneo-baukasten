@@ -137,7 +137,8 @@
       return t(`Schlauchverbinder: unten (A) ${a}; oben (B) ${b}; ${c}.`, `Hose connector: bottom (A) ${a}; top (B) ${b}; ${c}.`);
     }
     const sizes = k.diameters.map((d) => `${LABELS[d].name} ${fmt(app.input[d])} mm`).join(', ');
-    const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep`) : '';
+    const stop = app.machine.stop && app.machine.mode === 'into';
+    const stutzen = k.machine ? t(`, Stutzen Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm tief${stop ? ', mit Anschlag' : ''}`, `, port Ø${fmt(app.machine.dOpen)} / ${fmt(app.machine.dDepth)} mm, ${app.machine.length} mm deep${stop ? ', with stop' : ''}`) : '';
     return `${k.title}, ${sizes}${stutzen}${app.hasSwivel && app.hoseHand === 'right' ? t(', Rechtsgewinde', ', right-hand thread') : ''}${pitchText}${app.swivelFixed ? t(', ohne Drehring', ', without swivel ring') : ''}${app.noSkirt ? t(', ohne Knickschutz', ', without kink guard') : ''}.`;
   });
 </script>
@@ -218,7 +219,7 @@
       {/each}
     </div>
     {#if app.kind.trunk}
-      <p class="hint">{t('Kugelgelenk: ein Glied mit der Kugel in den Napf des anderen drücken. Es muss von Hand gehen und danach die Stellung halten. Sonst die Klemmung in „Passung“ ändern.', 'Ball joint: push the ball of one link into the socket of the other. It must go in by hand and then hold its position. Otherwise change the grip in "Fit".')}</p>
+      <p class="hint">{t('Kugelgelenk: ein Glied mit der Kugel in den Napf des anderen drücken. Es muss von Hand gehen und danach die Stellung halten. Sonst die Klemmung in „Passung“ ändern. Außen stehen Durchgang und Klemmung in mm.', 'Ball joint: push the ball of one link into the socket of the other. It must go in by hand and then hold its position. Otherwise change the grip in "Fit". The outside shows the bore and the grip in mm.')}</p>
     {/if}
     {#if probeBay}
       <p class="hint">

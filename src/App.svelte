@@ -307,7 +307,7 @@
     {/if}
 
     <header class="stage-head">
-      <h1 class="code" class:free={app.kind.freeform || app.kind.gate || app.kind.magnet || app.kind.holder} aria-live="polite">{app.code}</h1>
+      <h1 class="code" class:free={app.kind.freeform || app.kind.gate || app.kind.magnet || app.kind.holder || app.kind.trunk} aria-live="polite">{app.code}</h1>
       <p class="kind-line">{app.kind.magnet ? `${t('Magnet-Schnellkupplung', 'Magnetic quick coupling')} Ø100 · ${app.kind.title}` : app.kind.bleed ? app.kind.title : app.kind.nozzle ? freeSummary(app.free).sub.replace(/^(Freiform|Freeform)/, t('Saugdüse', 'Nozzle')) : app.kind.freeform ? freeSummary(app.free).sub : app.kind.title}</p>
       {#if app.status !== 'ready'}<p class="status status-m" data-s={app.status} aria-hidden="true">{app.status === 'todo' ? t('Kontur fehlt noch', 'Contour still missing') : app.status === 'error' ? t('Fehler beim Berechnen', 'Calculation error') : app.status === 'start' ? t('CAD-Kern wird geladen\u00a0…', 'Loading CAD kernel\u00a0…') : busyText}</p>{/if}
     </header>

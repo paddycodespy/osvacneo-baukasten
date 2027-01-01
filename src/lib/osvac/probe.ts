@@ -25,7 +25,7 @@ import { textOnCylinder, textWidth } from './text';
 import { TEXT } from './grip';
 import type { PipeSpec } from './machine';
 import { planFree, type FreeSpec } from './freeform';
-import { jointDims } from './trunk';
+import { jointDims, trunkLink } from './trunk';
 
 /**
  * Probestück: Kupplung (F) oder Stecker (M) der Größe d, Drehring (S) für Schlauch d (housed: im Gehäuse des Steckers,
@@ -186,6 +186,16 @@ export function swivelProbe(p: OsvacParams, housed: boolean, orig = false): { to
   let bottom = swivelPrintBottom(p, housed).fuse(baseUnder(under, z0)) as Shape3D;
   bottom = label(bottom, rH + outer, z0 + 1, [`H${nl(p.hoseDiameterInner)}`, tr(`Drehring ${nl(g)}`, `Swivel ${nl(g)}`)], Math.PI * (rH + outer));
   return { top: top.translate([0, 0, -z0]) as Shape3D, bottom: bottom.translate([0, 0, -z0]) as Shape3D };
+}
+
+/**
+ * Glied des Saugrüssels mit Durchgang und Klemmung außen am Napf. Erhaben (0,4 mm) statt graviert: Der Napfrand dehnt sich
+ * beim Aufdrücken, eine Gravur würde ihn dort schwächen.
+ */
+export function linkProbe(d: number, grip: number): Shape3D {
+  const j = jointDims(d, grip), body = trunkLink(j);
+  const tool = textOnCylinder(j.ro + 0.2, { text: `Ø${nl(d)} ${nl(grip)}`, size: TEXT.small, centerDeg: 270, baselineZ: 0.8 }, 0.5);
+  return tool ? (body.fuse(tool) as Shape3D) : body;
 }
 
 /** Außenradius eines Probestücks (Abstand auf dem Druckbett) */

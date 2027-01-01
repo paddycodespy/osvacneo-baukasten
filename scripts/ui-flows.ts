@@ -670,6 +670,16 @@ await withPreview(4180, async (url, browser) => {
     await pg.locator('details.probe summary').click();
     expect((await pg.locator('details.probe').innerText()).includes('Kugelgelenk Ø32: zwei Glieder mit 0,05'), 'Probestück Kugelgelenk fehlt');
     await pg.locator('details.probe summary').click();
+    // Klemmung: im Dateinamen und mit „zurücksetzen“
+    await step(pg, 'Passung');
+    await pg.locator('input[aria-describedby=grip-hint]').fill('-0.05');
+    await ready(pg);
+    await step(pg, 'Download');
+    const [dg] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect(dg.suggestedFilename().includes('Klemmung -0,05'), 'Dateiname ohne Klemmung: ' + dg.suggestedFilename());
+    await step(pg, 'Passung');
+    await pg.getByText('Passung auf Standard zurücksetzen').click();
+    expect((await pg.locator('input[aria-describedby=grip-hint]').inputValue()) === '0.05', 'Klemmung nicht zurückgesetzt');
     // ohne Schelle: keine Säule nötig
     await step(pg, 'Größen');
     await pg.getByRole('radio', { name: 'Kupplung (F)' }).click();
@@ -1128,6 +1138,7 @@ await withPreview(4180, async (url, browser) => {
     await ready(pg);
     await step(pg, 'Download');
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+    expect((await pg.locator('.lead').first().innerText()).includes('mit Anschlag'), 'Download-Text ohne Anschlag');
     expect(dl.suggestedFilename().endsWith(' Anschlag.3mf'), 'Dateiname: ' + dl.suggestedFilename());
     await step(pg, 'Größen');
     await rim.uncheck();

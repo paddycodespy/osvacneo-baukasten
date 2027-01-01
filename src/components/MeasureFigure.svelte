@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t } from '../lib/i18n';
   /** round = false: nicht runder Querschnitt (Freiform) – ein Maß über die ganze Tiefe, Form siehe Querschnittsskizze */
-  let { mode, round = true }: { mode: 'over' | 'into'; round?: boolean } = $props();
+  /** stop: Rand außen (Anschlag) einzeichnen, nur eingesteckt */
+  let { mode, round = true, stop = false }: { mode: 'over' | 'into'; round?: boolean; stop?: boolean } = $props();
   const front = $derived(round ? t('Ø vorne', 'Ø at front') : t('Maß', 'Size'));
 </script>
 
@@ -24,6 +25,10 @@
     <rect x="8" y="30" width="210" height="88" rx="4" class="machine" />
     <path d="M218 44 L78 52 L78 98 L218 106 Z" class="hole2" />
     <path d="M98 50.9 L218 44 L352 44 L352 106 L218 106 L98 99.1 Z M98 58.9 L218 52 L352 52 L352 98 L218 98 L98 91.1 Z" class="adapter" />
+    {#if stop}
+      <path d="M219 44 L229 33 L238 33 L238 44 Z M219 106 L229 117 L238 117 L238 106 Z" class="rim" />
+      <text x="246" y="36" class="lbl">{t('Rand', 'Rim')}</text>
+    {/if}
     <line x1="208" y1="40" x2="208" y2="114" class="dim" />
     {#if round}<line x1="98" y1="46" x2="98" y2="104" class="dim" />{/if}
     <text x="208" y="130" class="lbl" text-anchor="middle">{front}</text>
@@ -44,6 +49,7 @@
   .dim { stroke: var(--cobalt); stroke-width: 2; marker-start: none; }
   .dim.thin { stroke-width: 1; stroke-dasharray: 3 3; }
   .adapter { fill: var(--red); fill-opacity: 0.35; fill-rule: evenodd; stroke: var(--red); stroke-width: 1.2; }
+  .rim { fill: var(--red); fill-opacity: 0.7; stroke: var(--red); stroke-width: 1.2; }
   .lbl { font-family: var(--body); font-size: 13px; fill: var(--slate); font-weight: 600; }
   .key { font-weight: 500; }
 </style>

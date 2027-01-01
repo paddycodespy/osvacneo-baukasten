@@ -567,6 +567,7 @@ class AppState {
     if (this.kind.machine && this.machine.stop && this.machine.mode === 'into') extra.push(t('Anschlag', 'Stop'));
     if (this.kind.machine && this.machine.ribs) extra.push(t('Rippen', 'Ribs'));
     if (this.kind.machine && this.machine.slots && this.machine.mode === 'over') extra.push(t('Schlitze', 'Slots'));
+    if (this.kind.trunk && this.trunk.grip !== DEFAULT_TRUNK.grip) extra.push(`${t('Klemmung', 'Grip')} ${fmt(this.trunk.grip, 2)}`);
     // Freiform: Spiel der Schieberplatte und am Nebenluft-Ring, wenn nicht Standard
     if (this.freeHasGate && (this.free.gateGap ?? GATE_GAP) !== GATE_GAP) extra.push(`${t('Platte', 'Plate')} ${fmt(this.free.gateGap ?? GATE_GAP, 2)}`);
     if (this.hasBleed && this.bleedGap !== BLEED.gap) extra.push(`Ring ${fmt(this.bleedGap, 2)}`);
@@ -1110,7 +1111,7 @@ class AppState {
     else if (!this.femaleOnBed) tips.push(t('Stützen werden nicht gebraucht, im Slicer ausschalten.', 'No supports needed; turn them off in the slicer.'));
     if (this.femaleOnBed) tips.push(this.femaleOnBedText);
     if (this.swivelFixed)
-      tips.push(t('Der Schlauchteil ist fest und dreht sich nicht. Beim Eindrehen des Schlauchs und beim Verriegeln am Gerät muss sich deshalb der Schlauch mitdrehen.', 'The hose part is fixed and does not turn. When screwing in the hose and when locking the adapter on the machine, the hose therefore has to turn along.'));
+      tips.push(t('Der Schlauchteil ist fest und dreht sich nicht. Zum Verriegeln und Lösen am Adapter anfassen, nicht am Schlauch: Sonst kann sich der Schlauch je nach Drehrichtung aus dem Gewinde drehen. Der Schlauch dreht sich dabei mit.', 'The hose part is fixed and does not turn. To lock and release it, hold the adapter, not the hose: otherwise the hose can unscrew from the thread, depending on the direction. The hose turns along.'));
     if (this.turns) {
       const against = this.kind.id === 'FH' ? t('die Kupplung', 'the coupling') : this.kind.id === 'BLEED' ? t('das Rohr des Reglers', 'the valve body') : t('das Gehäuse', 'the housing');
       tips.push(
@@ -1234,7 +1235,8 @@ class AppState {
       this.input.generalMaterialWidth === START_INPUT.generalMaterialWidth &&
       (!this.hasSupport || this.supports) &&
       (!this.freeHasGate || (this.free.gateGap ?? GATE_GAP) === GATE_GAP) &&
-      (!this.hasBleed || this.bleedGap === BLEED.gap),
+      (!this.hasBleed || this.bleedGap === BLEED.gap) &&
+      (!this.kind.trunk || this.trunk.grip === DEFAULT_TRUNK.grip),
   );
   resetFit() {
     if (this.kind.magnet) {
@@ -1264,6 +1266,7 @@ class AppState {
     if (this.hasSupport) this.supports = true;
     if (this.freeHasGate) delete this.free.gateGap;
     if (this.hasBleed) this.bleedGap = BLEED.gap;
+    if (this.kind.trunk) this.trunk.grip = DEFAULT_TRUNK.grip;
   }
   setDia(k: DiameterKey, v: number) {
     this.input[k] = Math.round(v * 10) / 10;

@@ -270,7 +270,7 @@
     <button role="radio" aria-checked={m.mode === 'over'} class:sel={m.mode === 'over'} onclick={() => app.setMode('over')}>{t('Adapter kommt über den Stutzen', 'Adapter goes over the port')}</button>
     <button role="radio" aria-checked={m.mode === 'into'} class:sel={m.mode === 'into'} onclick={() => app.setMode('into')}>{t('Adapter kommt in die Öffnung', 'Adapter goes into the opening')}</button>
   </div>
-  <MeasureFigure mode={m.mode} />
+  <MeasureFigure mode={m.mode} stop={m.stop} />
   <p class="hint">
     {m.mode === 'over'
       ? t('Mit dem Messschieber außen messen: einmal vorne und einmal dort, wo der Adapter enden soll.', 'Measure the outside with calipers: once at the front and once where the adapter should end.')

@@ -29,7 +29,7 @@ import { makeBox } from 'replicad';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
 import { UserError } from '../errors';
 import { DEFAULT_HOLDER, dockLayout, dockPlate, quiver, quiverLayout, hook, cableClip, clipPlaces, type HolderSpec } from './holder';
-import { femaleProbe, maleProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
+import { femaleProbe, maleProbe, linkProbe, swivelProbe, probeRadius, probeCode, type ProbeRef, type ProbeSpec } from './probe';
 
 export interface Body {
   name: string;
@@ -1085,7 +1085,7 @@ export function partsProbe(p: OsvacParams, o: BuildOptions = {}): Part[] {
       const j = jointDims(r.d, r.grip);
       [-1, 1].forEach((k, n) => {
         const xl = at + k * (j.ro + 3);
-        out.push(part(`${name} Glied ${n + 1}`, 0.1, { kind: 'probeR', j, x: xl }, () => trunkLink(j).translate([xl, 0, 0]) as Shape3D, { object: `${name} Glied ${n + 1}`, cut: { p: [xl, 0, 0], n: [0, 1, 0] } }));
+        out.push(part(`${name} Glied ${n + 1}`, 0.1, { kind: 'probeR', j, d: r.d, x: xl, label: 1 }, () => linkProbe(r.d, r.grip).translate([xl, 0, 0]) as Shape3D, { object: `${name} Glied ${n + 1}`, cut: { p: [xl, 0, 0], n: [0, 1, 0] } }));
       });
     } else if (r.t === 'D') {
       // Geräteanschluss der Freiform ohne Formstücke: Anfang (Seite zum Adapter) auf dem Bett, Achse senkrecht
