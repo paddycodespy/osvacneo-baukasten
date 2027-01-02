@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sweepName } from '../../lib/osvac/sweep';
   import { THREAD } from '../../lib/osvac/thread';
   import { t } from '../../lib/i18n';
   import { isDesktop } from '../../lib/desktop';
@@ -113,6 +114,7 @@
         `Suction arm with ${s.port === 'female' ? 'coupling F' : 'plug M'}${fmt(app.trunkD)}, ${s.links} links and front end ${e}${s.clamp ? `, clamp for column Ø${fmt(s.column)} mm` : ', without clamp'}.`,
       );
     }
+    if (k.sweep) return `${sweepName(app.sweep).long}.`;
     if (k.cap)
       return t(
         `Verschlusskappe: ${[app.cap.forF ? `Stopfen für die Kupplung F${fmt(app.input.femaleDiameterInner)}` : '', app.cap.forM ? `Kappe für den Stecker M${fmt(app.input.maleDiameterInner)}` : ''].filter(Boolean).join(' und ')}${app.cap.eye ? ', mit Öse' : ''}.`,

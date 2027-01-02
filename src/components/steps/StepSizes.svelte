@@ -14,6 +14,8 @@
   import { MOUNT_LABELS, ORIENT_LABELS, STYLE_LABELS, FLAP_D_MIN, type GateMount, type GateOrient, type GateStyle } from '../../lib/osvac/gate';
   import { HOLDER_LABELS, HOLDER_LIMITS, type HolderType } from '../../lib/osvac/holder';
   import { DRILL } from '../../lib/osvac/drill';
+  import { SWEEP, SWEEP_LIMITS, type SweepGrid } from '../../lib/osvac/sweep';
+  import SweepFigure from '../SweepFigure.svelte';
   import { TRUNK_LIMITS, type TrunkEnd } from '../../lib/osvac/trunk';
 
   const TRUNK_ENDS = $derived<[TrunkEnd, string][]>([['ring', t('Ringhaube', 'Ring hood')], ['crescent', t('Sichelhaube', 'Crescent hood')], ['funnel', t('Trichter', 'Funnel')], ['flat', t('Flachdüse', 'Flat nozzle')]]);
@@ -22,6 +24,13 @@
     crescent: () => t('Wie die Ringhaube, aber vorne offen: Bohrer und Bohrstelle bleiben gut sichtbar.', 'Like the ring hood but open at the front: bit and drilling spot stay visible.'),
     funnel: () => t('Für alles, was von oben oder von der Seite abgesaugt wird.', 'For anything drawn off from above or from the side.'),
     flat: () => t('Breit und flach, für Ecken und zum Aufsaugen auf dem Tisch.', 'Wide and flat, for corners and for cleaning the table.'),
+  };
+
+  const SWEEP_GRIDS = $derived<[SweepGrid, string][]>([['off', t('Ohne Gitter', 'No grille')], ['with', t('Mit Gitter', 'With grille')], ['only', t('Nur Gitter', 'Grille only')]]);
+  const SWEEP_HINTS: Record<SweepGrid, () => string> = {
+    off: () => t('Späne und kleine Abschnitte gehen direkt durch. Ein Gitter kannst du später nachrüsten, die Führungen dafür sind immer dabei.', 'Chips and small offcuts go straight through. You can add a grille later; the guides for it are always included.'),
+    with: () => t(`Loser Kamm vor der Öffnung, ${fmt(app.sweepLay.gridGap, 0)} mm zwischen den Zinken. Hält Holzstücke zurück, die das Rohr verstopfen könnten. Zum Reinigen nach oben herausziehen.`, `Loose comb in front of the opening, ${fmt(app.sweepLay.gridGap, 0)} mm between the teeth. Holds back pieces of wood that could clog the pipe. Pull it up to clean.`),
+    only: () => t('Nur das Gitter zum Nachrüsten oder als Ersatz. Die Breite muss zu deiner Kehrdüse passen.', 'Only the grille, to add later or as a spare. The width must match your floor sweep.'),
   };
 
   /** Erklärung je Halter */
@@ -236,6 +245,26 @@
     </div>
   </Field></div>
   <p class="hint drill-sum">{t('Die Größe unten ist der Innendurchmesser und zugleich der Durchgang im ganzen Rüssel.', 'The size below is the inner diameter and also the bore of the whole arm.')}</p>
+{:else if app.kind.sweep}
+  <p class="lead">{t('Die Kehrdüse steht an der Wand auf dem Boden. Du kehrst die Späne davor, öffnest den Schieber mit dem Fuß, und der Sauger holt sie weg. Oben kommt ein senkrechtes HT50-Rohr hinein (außen Ø50 mm).', 'The floor sweep stands on the floor against the wall. You sweep the chips in front of it, open the gate with your foot, and the vacuum takes them away. A vertical HT50 pipe (outside Ø50 mm) goes in at the top.')}</p>
+  <SweepFigure grid={app.sweep.grid !== 'off'} />
+  <div class="grid2">
+    <Field label={t('Breite der Öffnung', 'Opening width')} help={t(`Die Öffnung ist ${SWEEP.mouth} mm hoch. Schmaler saugt kräftiger und passt auf kleinere Druckbetten, breiter kehrt sich bequemer. Außen ist die Düse 8 mm breiter: 236 mm passen auf ein Druckbett mit 256 mm, 200 mm auf eines mit 220 mm.`, `The opening is ${SWEEP.mouth} mm high. Narrower draws more strongly and fits smaller print beds; wider is easier to sweep into. Outside, the nozzle is 8 mm wider: 236 mm fits a 256 mm print bed, 200 mm one with 220 mm.`)}>
+      <NumberField bind:value={app.sweep.width} min={SWEEP_LIMITS.width[0]} max={SWEEP_LIMITS.width[1]} step={1} label={t('Breite der Öffnung', 'Opening width')} />
+    </Field>
+  </div>
+  <Field label={t('Gitter', 'Grille')}>
+    <div class="seg wide" role="radiogroup" aria-label={t('Gitter', 'Grille')}>
+      {#each SWEEP_GRIDS as [v, label]}
+        <button type="button" role="radio" aria-checked={app.sweep.grid === v} class:sel={app.sweep.grid === v} onclick={() => (app.sweep.grid = v)}>{label}</button>
+      {/each}
+    </div>
+  </Field>
+  <p class="hint">{SWEEP_HINTS[app.sweep.grid]()}</p>
+  {#if app.sweep.grid !== 'only'}
+    <p class="hint">{t(`Die Düse ist ${fmt(app.sweepLay.outer, 0)} mm breit, die Trittflächen reichen bis ${fmt(app.sweepLay.treadTop, 0)} mm über den Boden. Gedacht für einen Werkstattsauger. In der Vorschau steht die Düse kopfüber, so wird sie gedruckt.`, `The nozzle is ${fmt(app.sweepLay.outer, 0)} mm wide; the treads reach ${fmt(app.sweepLay.treadTop, 0)} mm above the floor. Intended for a workshop vacuum. In the preview the nozzle stands upside down, as it is printed.`)}</p>
+  {/if}
+  <ResetLink show={!app.sweepIsDefault} label={t('Kehrdüse auf Standard zurücksetzen', 'Reset floor sweep to default')} onclick={() => app.resetSweep()} />
 {:else if app.kind.cap}
   <p class="lead">{t('Der Stopfen verschließt eine Kupplung, die Kappe einen Stecker. Die Zahl ist der Innendurchmesser in Millimetern.', 'The stopper closes a coupling, the cap closes a plug. The number is the inner diameter in millimetres.')}</p>
   <div class="checks helper-parts">

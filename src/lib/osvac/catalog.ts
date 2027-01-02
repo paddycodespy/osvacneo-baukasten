@@ -13,6 +13,7 @@ import { probeCode, probeSwivelGap } from './probe';
 import { DEFAULT_HOLDER, holderName } from './holder';
 import { DEFAULT_LINK } from './link';
 import { DEFAULT_DRILL } from './drill';
+import { DEFAULT_SWEEP, sweepName } from './sweep';
 import { DEFAULT_TRUNK, type TrunkSpec } from './trunk';
 
 export type DiameterKey = 'maleDiameterInner' | 'femaleDiameterInner' | 'hoseDiameterInner';
@@ -50,6 +51,8 @@ export interface AdapterKind {
   drill?: boolean;
   /** Saugrüssel aus Kugelgliedern mit Schelle für eine Säule */
   trunk?: boolean;
+  /** Boden-Kehrdüse für HT50 mit Fußschieber */
+  sweep?: boolean;
   /** Magnet-Schnellkupplung Ø100: eigenes System mit eingedruckten Neodym-Magneten */
   magnet?: boolean;
   /** Magnet-Schnellkupplung mit Anschlüssen von osVAC neo („Gerät ↔ Kupplung/Stecker“) */
@@ -72,7 +75,7 @@ export const KIND_GROUPS: { id: KindGroup; readonly title: string }[] = [
   { id: 'magnet', get title() { return t('Magnet-Schnellkupplung Ø100', 'Magnetic quick coupling Ø100'); } },
 ];
 
-export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'drill' | 'trunk' | 'magnet' | 'magnet-plate' | 'holder';
+export type EndType = 'female' | 'male' | 'hose' | 'hose-up' | 'machine' | 'free' | 'gate' | 'nozzle' | 'bleed' | 'helper' | 'cap' | 'drill' | 'trunk' | 'sweep' | 'magnet' | 'magnet-plate' | 'holder';
 
 /** Endstück des Saugrüssels mit Maß, z. B. „Ringhaube 60“ */
 export function trunkEndName(s: TrunkSpec): string {
@@ -347,6 +350,20 @@ export const KINDS: AdapterKind[] = [
       const s = { ...DEFAULT_TRUNK, ...o?.trunk };
       return `osVAC neo ${t('Saugruessel', 'Suction arm')} ${s.port === 'female' ? `F${n(p.femaleDiameterInner)}` : `M${n(p.maleDiameterInner)}`} ${s.links}x ${exportName(trunkEndName(s))}${s.clamp && s.column > 0 ? ` ${t('Saeule', 'column')} ${n(s.column)}` : ''}`;
     },
+  },
+  {
+    id: 'SWEEP',
+    group: 'accessory',
+    get code() { return t('Kehren', 'Sweep'); },
+    get title() { return t('Kehrdüse', 'Floor sweep'); },
+    get description() { return t('Steht an der Wand auf dem Boden: Späne davorkehren, mit dem Fuß öffnen, absaugen. Für ein senkrechtes HT50-Rohr, wahlweise mit Gitter.', 'Stands on the floor against the wall: sweep chips in front of it, open it with your foot, and they are drawn off. For a vertical HT50 pipe, optionally with a grille.'); },
+    ends: { top: 'sweep', bottom: null },
+    diameters: [],
+    sweep: true,
+    available: true,
+    build: asm.buildSweep,
+    parts: asm.partsSweep,
+    fileName: (_p, o) => `osVAC neo ${sweepName({ ...DEFAULT_SWEEP, ...o?.sweep }).file}`,
   },
   {
     id: 'HOLDER',

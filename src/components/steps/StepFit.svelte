@@ -4,6 +4,7 @@
   import { app, fmt, START_INPUT } from '../../lib/app.svelte';
   import { BLEED } from '../../lib/osvac/bleed';
   import { swivelPrintFlankGap, SWIVEL_PRINT } from '../../lib/osvac/hose';
+  import { SWEEP_LIMITS } from '../../lib/osvac/sweep';
   import { TRUNK_LIMITS } from '../../lib/osvac/trunk';
   import HelpToggle from '../HelpToggle.svelte';
   import HelpText from '../HelpText.svelte';
@@ -55,6 +56,20 @@
     <output>{fmt(app.input.slipRingGapSize, 2)} mm</output>
   </div>
   <p class="hint" id="mswivel-hint">{t(`Druckoptimierter Drehring wie bei den Schlauchadaptern: an den Dichtflächen dieses Spiel, an den Schrägen ${fmt(swivelPrintFlankGap(app.input.slipRingGapSize), 2)} mm. Dreht er schwer: größer. Wackelt er stark: kleiner. Standard: ${fmt(START_INPUT.slipRingGapSize, 2)} mm.`, `Print-optimised swivel ring as on the hose adapters: this clearance at the sealing faces, ${fmt(swivelPrintFlankGap(app.input.slipRingGapSize), 2)} mm at the slopes. If it turns stiffly: larger. If it wobbles a lot: smaller. Default: ${fmt(START_INPUT.slipRingGapSize, 2)} mm.`)}</p>
+</fieldset>
+{/if}
+{:else if app.kind.sweep}
+{#if app.sweep.grid === 'only'}
+<p class="hint">{t('Beim Gitter gibt es keine Passung einzustellen. Weiter zum Download.', 'The grille has no fit to set. Continue to the download.')}</p>
+{:else}
+<fieldset class="opt">
+  <legend class="field-label"><HelpToggle id="pipeGap" text={t('Spiel am Rohr', 'Clearance at the pipe')} /></legend>
+  <div class="slider">
+    <input type="range" min={SWEEP_LIMITS.pipeGap[0]} max={SWEEP_LIMITS.pipeGap[1]} step="0.05" bind:value={app.sweep.pipeGap} aria-describedby="sweep-hint" />
+    <output>{fmt(app.sweep.pipeGap, 2)} mm</output>
+  </div>
+  <HelpText id="pipeGap" />
+  <p class="hint" id="sweep-hint">{t('Geht das Rohr auch ohne Dichtschnur schwer hinein: größer. Dicht wird die Muffe durch die Moosgummi-Rundschnur Ø4 mm in der Nut, nicht durch ein enges Spiel. Standard: 0,4 mm.', 'If the pipe is hard to push in even without the sealing cord: larger. The socket is sealed by the Ø4 mm foam rubber cord in the groove, not by a tight clearance. Default: 0.4 mm.')}</p>
 </fieldset>
 {/if}
 {:else if app.kind.gate}

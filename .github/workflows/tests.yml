@@ -128,6 +128,9 @@ jobs:
       - name: Saugrüssel (Teile, Gelenke, Schelle)
         run: npm run test:ruessel
 
+      - name: Kehrdüse (Zusammenbau, Platte, Gitter)
+        run: npm run test:kehrduese
+
   # Anleitungsbilder: Sind sie noch aktuell? Chrome zeichnet auf GitHub minimal anders als lokal (Kantenglättung, Schrift),
   # ein Vergleich mit public/anleitung/ meldet deshalb fast jedes Bild. Stattdessen werden auf GitHub zwei Stände
   # aufgenommen: der aktuelle und der, bei dem public/anleitung/ zuletzt geändert wurde. Unterscheiden sich die beiden,

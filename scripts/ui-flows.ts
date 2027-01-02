@@ -689,6 +689,51 @@ await withPreview(4180, async (url, browser) => {
     await pg.getByLabel('Mit Schelle für eine runde Säule').check();
   });
 
+  await test('Kehrdüse: Breite, Gitter, Spiel, Dateiname', pg, async () => {
+    const code = async () => (await pg.locator('.stage-head .code').innerText()).trim();
+    const fileName = async () => {
+      const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.getByRole('button', { name: /3MF herunterladen/ }).click()]);
+      return dl.suggestedFilename();
+    };
+    await step(pg, 'Verbindung');
+    await pg.getByRole('radio', { name: /^Kehrdüse/ }).click();
+    await step(pg, 'Größen');
+    await ready(pg);
+    expect((await pg.locator('fieldset.dia').count()) === 0, 'keine osVAC-Größe erwartet');
+    expect((await code()) === 'HT50 · 236 mm', 'Kopfzeile: ' + (await code()));
+    expect((await pg.getByRole('radio', { name: 'Ohne Gitter' }).getAttribute('aria-checked')) === 'true', 'Standard ist nicht „Ohne Gitter“');
+    await step(pg, 'Download');
+    expect((await fileName()) === 'osVAC neo Kehrduese HT50 236.3mf', 'Dateiname ohne Gitter');
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Mit Gitter' }).click();
+    await fill(pg, 'Breite der Öffnung', '200');
+    await ready(pg);
+    expect((await code()) === 'HT50 · 200 mm', 'Kopfzeile: ' + (await code()));
+    expect(!(await pg.locator('.status').innerText()).includes('nicht'), 'Status: ' + (await pg.locator('.status').innerText()));
+    await step(pg, 'Passung');
+    await pg.locator('input[aria-describedby=sweep-hint]').fill('0.3');
+    await ready(pg);
+    await step(pg, 'Download');
+    expect((await pg.locator('.lead').first().innerText()).includes('Öffnung 200 × 25 mm, mit Gitter'), 'Download-Text: ' + (await pg.locator('.lead').first().innerText()));
+    expect((await pg.locator('.tips').innerText()).includes('Stützen werden nicht gebraucht'), 'Hinweis „ohne Stützen“ fehlt');
+    const f1 = await fileName();
+    expect(f1 === 'osVAC neo Kehrduese HT50 200 mit Gitter Spiel 0,3.3mf', 'Dateiname: ' + f1);
+    await step(pg, 'Passung');
+    await pg.getByText('Passung auf Standard zurücksetzen').click();
+    expect((await pg.locator('input[aria-describedby=sweep-hint]').inputValue()) === '0.4', 'Spiel nicht zurückgesetzt');
+    await step(pg, 'Größen');
+    await pg.getByRole('radio', { name: 'Nur Gitter' }).click();
+    await ready(pg);
+    expect((await code()) === 'Gitter · 200 mm', 'Kopfzeile: ' + (await code()));
+    await step(pg, 'Download');
+    const f2 = await fileName();
+    expect(f2 === 'osVAC neo Kehrduese Gitter 200.3mf', 'Dateiname: ' + f2);
+    await step(pg, 'Größen');
+    await pg.getByText('Kehrdüse auf Standard zurücksetzen').click();
+    await ready(pg);
+    expect((await code()) === 'HT50 · 236 mm', 'nicht zurückgesetzt: ' + (await code()));
+  });
+
   await test('Magnetkupplung: Öse an der Verschlusskappe', pg, async () => {
     await step(pg, 'Verbindung');
     await pg.getByRole('radio', { name: /^Gerät ↔ Kupplung/ }).click();

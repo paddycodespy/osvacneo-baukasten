@@ -22,6 +22,7 @@ import { TEMPLATES, planFree, freeSummary, withFreshIds, specKey, flangeExtent, 
 import { clipperReady, clipperLoaded } from './osvac/contour';
 import { freeMaleOnBed, magnetPlateInfo, DEFAULT_HELPER, DEFAULT_CAP, drillDims, trunkDims, type HelperSpec, type CapSpec } from './osvac/assemblies';
 import { DEFAULT_TRUNK, TRUNK_D, TRUNK_LIMITS, type TrunkSpec } from './osvac/trunk';
+import { DEFAULT_SWEEP, SWEEP_LIMITS, SWEEP_SCREW, sweepBed, sweepLayout, sweepName, type SweepSpec } from './osvac/sweep';
 import { DEFAULT_DRILL, DRILL, type DrillSpec } from './osvac/drill';
 import { BLEED } from './osvac/bleed';
 import { DEFAULT_LINK, LINK_LIMITS, linkLayout, linkParamsB, type LinkSpec } from './osvac/link';
@@ -280,6 +281,33 @@ class AppState {
     ];
   }
 
+  /** Boden-Kehrdüse: Breite, Gitter, Spiel am Rohr */
+  sweep = $state<SweepSpec>({ ...DEFAULT_SWEEP });
+  sweepLay = $derived(sweepLayout($state.snapshot(this.sweep)));
+  sweepIsDefault = $derived(this.sweep.width === DEFAULT_SWEEP.width && this.sweep.grid === DEFAULT_SWEEP.grid);
+  /** Breite und Gitter auf Standard (Passung bleibt) */
+  resetSweep() {
+    this.sweep = { ...DEFAULT_SWEEP, pipeGap: this.sweep.pipeGap };
+  }
+  get sweepTips(): string[] {
+    const l = this.sweepLay, g = this.sweep.grid;
+    const grid = [
+      t(`Das Gitter liegt flach auf dem Bett. Es kommt lose von oben in die zwei kurzen Führungen an den Seiten der Düse, zum Reinigen an der Griffleiste nach oben herausziehen. Abstand der Zinken ${fmt(l.gridGap, 0)} mm. Es hält quer liegende Holzstücke zurück; lange, dünne Stücke können längs durchrutschen, lange Hobelspäne an den Zinken hängen bleiben.`, `The grille lies flat on the bed. It drops loosely from above into the two short guides at the sides of the nozzle; to clean it, pull it up by the grip. Tooth spacing ${fmt(l.gridGap, 0)} mm. It holds back pieces of wood lying crosswise; long, thin pieces can slip through lengthwise, and long shavings can catch on the teeth.`),
+    ];
+    if (g === 'only') return [...grid, t('Passt nur zu einer Kehrdüse mit derselben Breite der Öffnung.', 'Only fits a floor sweep with the same opening width.')];
+    const [u, lo] = l.holes;
+    return [
+      t('Noch nicht probegedruckt. Am besten zuerst nur die Rohrmuffe drucken und mit Dichtschnur am HT50-Rohr probieren.', 'Not test-printed yet. Best to print only the pipe socket first and try it on the HT50 pipe with the sealing cord.'),
+      t('Die Düse steht kopfüber auf dem Bett, so braucht die breite Öffnung keine Stützen. Für sie einen Brim einschalten. PETG, 3 Wände, 0,2 mm Schichthöhe (auch die erste Schicht): Kanal und Dichtlippe liegen auf diesem Raster.', 'The nozzle stands upside down on the bed, so the wide opening needs no supports. Turn on a brim for it. PETG, 3 walls, 0.2 mm layer height (including the first layer): the channel and sealing lip are designed for this grid.'),
+      t(`Du brauchst 4 Zylinderschrauben M3 × ${SWEEP_SCREW} mit Muttern, 4 Senkkopfschrauben Ø4 mm für die Wand und etwa 17 cm Moosgummi-Rundschnur Ø4 mm.`, `You need 4 socket head screws M3 × ${SWEEP_SCREW} with nuts, 4 countersunk screws Ø4 mm for the wall and about 17 cm of Ø4 mm foam rubber cord.`),
+      t('Zusammenbau: Dichtschnur in die Nut der Rohrmuffe legen. Muttern seitlich in die Schlitze der Düse schieben (die hinteren sind nach der Montage nicht mehr erreichbar). Platte mit den Trittflächen nach oben einlegen, Rohrmuffe aufsetzen und über Kreuz verschrauben, nur so fest, dass die Platte noch gleitet.', 'Assembly: put the sealing cord into the groove of the pipe socket. Push the nuts into the slots of the nozzle from the side (the rear ones cannot be reached once mounted). Insert the plate with the treads facing up, put on the pipe socket and tighten crosswise, only so tight that the plate still slides.'),
+      t(`An der Wand: Die Düse steht auf dem Boden, eine Fußleiste muss dort ausgespart sein. Löcher ${fmt(2 * u[0])} mm auseinander in ${fmt(u[1])} mm Höhe und ${fmt(2 * lo[0])} mm auseinander in ${fmt(lo[1])} mm Höhe. Die Rohrmitte liegt ${fmt(l.A)} mm vor der Wand. Das HT50-Rohr bis zum Anschlag einstecken und mit einer eigenen Schelle halten. Links und rechts je etwa 20 cm Platz für den Fuß lassen.`, `On the wall: the nozzle stands on the floor; a skirting board has to be cut out there. Holes ${fmt(2 * u[0])} mm apart at ${fmt(u[1])} mm height and ${fmt(2 * lo[0])} mm apart at ${fmt(lo[1])} mm height. The pipe centre is ${fmt(l.A)} mm in front of the wall. Push the HT50 pipe in up to the stop and hold it with its own clamp. Leave about 20 cm on each side for your foot.`),
+      t('Bedienen: immer gegen die Trittfläche treten, die seitlich heraussteht. Von vorne gesehen öffnet die rechte nach links, die linke schließt nach rechts; Schloss und Pfeil oben zeigen es an.', 'Use: always push the tread that sticks out at the side. Seen from the front, the right one opens towards the left and the left one closes towards the right; the lock and arrow on top show it.'),
+      ...(g === 'with' ? grid : [t('Das Gitter lässt sich nachrüsten: Die Führungen sind immer an der Düse. Dafür in „Größen“ „Nur Gitter“ wählen.', 'The grille can be added later: the guides are always on the nozzle. To do so, choose "Grille only" in "Sizes".')]),
+      t('Keine heißen Metallspäne oder Glut einsaugen, zusammen mit Holzstaub kann das brennen.', 'Don\'t draw in hot metal chips or embers; together with wood dust they can catch fire.'),
+    ];
+  }
+
   /** Verschlusskappe: Stopfen oder Kappe an- oder abwählen (eins bleibt immer) */
   toggleCap(k: 'forF' | 'forM') {
     const o = k === 'forF' ? 'forM' : 'forF';
@@ -515,7 +543,7 @@ class AppState {
     { label: t('außen', 'outside'), a: this.pipe.d1Inner + 2 * this.pipe.wall, b: this.pipe.d2Inner + 2 * this.pipe.wall },
   ]);
   buildOpts = $derived({
-    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.drill ? { drill: $state.snapshot(this.drill) } : this.kind.trunk ? { trunk: $state.snapshot(this.trunk) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
+    ...(this.kind.freeform ? { free: $state.snapshot(this.free) } : this.kind.machine ? { pipe: this.pipe } : this.kind.gate ? { gate: $state.snapshot(this.gate) } : this.kind.helper ? { helper: $state.snapshot(this.helper) } : this.kind.cap ? { cap: $state.snapshot(this.cap) } : this.kind.drill ? { drill: $state.snapshot(this.drill) } : this.kind.trunk ? { trunk: $state.snapshot(this.trunk) } : this.kind.sweep ? { sweep: $state.snapshot(this.sweep) } : this.kind.holder ? { holder: $state.snapshot(this.holder) } : this.kind.bleed ? { bleed: { top: this.bleed.top, gap: this.bleed.bleedGap } } : this.kind.magnet ? { magnet: $state.snapshot(this.magnet) } : this.kind.link ? { link: $state.snapshot(this.link) } : {}),
     ...(this.swivelFixed ? { swivel: 'fixed' as const } : this.swivelPrint ? { swivel: 'print' as const } : {}),
     ...(this.hasHoseThread && this.hoseHand === 'right' ? { hoseHand: 'right' as const } : {}),
     ...(this.ownPitch ? { hosePitch: this.hosePitch } : {}),
@@ -536,6 +564,10 @@ class AppState {
     if (this.kind.gate) {
       if (this.gate.pipeGap !== DEFAULT_GATE.pipeGap) extra.push(`${t('Spiel', 'Clearance')} ${fmt(this.gate.pipeGap, 2)}`);
       if (!this.gateFlap && this.gate.plateGap !== DEFAULT_GATE.plateGap) extra.push(`${t('Platte', 'Plate')} ${fmt(this.gate.plateGap, 2)}`);
+      return [this.baseName, ...extra].join(' ');
+    }
+    if (this.kind.sweep) {
+      if (this.sweep.grid !== 'only' && this.sweep.pipeGap !== DEFAULT_SWEEP.pipeGap) extra.push(`${t('Spiel', 'Clearance')} ${fmt(this.sweep.pipeGap, 2)}`);
       return [this.baseName, ...extra].join(' ');
     }
     if (this.kind.holder && !this.holderDock) return this.baseName;
@@ -585,6 +617,7 @@ class AppState {
     if (k.helper) return [this.helper.forF ? `M${fmt(this.input.femaleDiameterInner)}` : '', this.helper.forM ? `F${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.drill) return `${this.drill.port === 'female' ? 'F' : 'M'}${fmt(this.input[this.drill.port === 'female' ? 'femaleDiameterInner' : 'maleDiameterInner'])} · ${t('Loch', 'hole')} ${fmt(this.drill.hole)}`;
     if (k.trunk) return `${this.trunk.port === 'female' ? 'F' : 'M'}${fmt(this.trunkD)} · ${this.trunk.end === 'funnel' ? `Ø${fmt(this.trunk.funnelD)}` : this.trunk.end === 'flat' ? `${fmt(this.trunk.flatW)} mm` : `${t('Loch', 'hole')} ${fmt(this.trunk.hole)}`}`;
+    if (k.sweep) return sweepName(this.sweep).code;
     if (k.cap) return [this.cap.forF ? `F${fmt(this.input.femaleDiameterInner)}` : '', this.cap.forM ? `M${fmt(this.input.maleDiameterInner)}` : ''].filter(Boolean).join(' · ');
     if (k.machine) return `${k.ends.top === 'female' ? 'F' : 'M'}${fmt(k.ends.top === 'female' ? this.input.femaleDiameterInner : this.input.maleDiameterInner)}/${fmt(this.machine.dOpen)}`;
     return this.baseName.replace(/^osVAC neo (Kit )?/, '');
@@ -694,13 +727,23 @@ class AppState {
           ),
         );
     }
-    if (this.dims && !clips && !this.kind.trunk && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
+    if (this.dims && !clips && !this.kind.trunk && !this.kind.sweep && (this.dims.width > 220 || this.dims.height > 250) && !(this.kind.magnet && this.magnet.adapter && this.magnet.coupling))
       sizes(
         t(
           `${this.kind.holder ? 'Das Teil' : 'Der Adapter'} ist ${fmt(this.dims.width, 0)} mm breit und ${fmt(this.dims.height, 0)} mm hoch. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Bitte mit deinem Druckbett vergleichen.`,
           `${this.kind.holder ? 'The part' : 'The adapter'} is ${fmt(this.dims.width, 0)} mm wide and ${fmt(this.dims.height, 0)} mm high. That doesn't fit every printer (many have 220 to 256 mm). Please compare with your print bed.`,
         ),
       );
+    if (this.kind.sweep) {
+      const b = sweepBed(this.sweepLay), W = fmt(b.width, 0), D = fmt(b.depth, 0);
+      if (b.width > 220 || b.depth > 220)
+        sizes(
+          this.sweep.grid === 'only'
+            ? t(`Das Gitter ist ${W} mm breit. Das passt nicht auf jeden Drucker (viele haben 220 bis 256 mm). Es muss so breit sein wie die Düse.`, `The grille is ${W} mm wide. That doesn't fit every printer (many have 220 to 256 mm). It has to be as wide as the nozzle.`)
+            : t(`Alle Teile zusammen brauchen ${W} × ${D} mm, die Düse allein ist ${fmt(this.sweepLay.outer, 0)} mm breit. Viele Drucker haben 220 bis 256 mm. Passt sie nicht auf dein Druckbett, in „Größen“ die Öffnung schmaler machen; jedes Teil ist ein eigenes Objekt und lässt sich im Slicer auf mehrere Platten verteilen.`, `All parts together need ${W} × ${D} mm; the nozzle alone is ${fmt(this.sweepLay.outer, 0)} mm wide. Many printers have 220 to 256 mm. If it doesn't fit your print bed, make the opening narrower in "Sizes"; every part is its own object and can be spread over several plates in the slicer.`),
+        );
+      return w;
+    }
     if (this.kind.gate) {
       const lo = this.gateFlap ? FLAP_D_MIN : 15;
       if (!(this.gate.d >= lo && this.gate.d <= 60))
@@ -1030,7 +1073,7 @@ class AppState {
   });
 
   /** Stützen nötig? (nur nach fertiger Berechnung bekannt; die Teile von osVAC neo sind ohne Stützen druckbar) */
-  needsSupportMaterial = $derived((!!this.kind.freeform || !!this.kind.machine || !!this.kind.gate) && this.overhang > 40);
+  needsSupportMaterial = $derived((!!this.kind.freeform || !!this.kind.machine || !!this.kind.gate || !!this.kind.sweep) && this.overhang > 40);
   /**
    * Freiform: Kupplung steht auf ihrer Öffnung (Ende auf dem Bett, mit Schieber beide Enden). Die Decke der Bajonett-Nut
    * hängt dann waagerecht in der Luft (etwa 2 mm breit); die Stützen-Prüfung zählt die Teile von osVAC neo nicht mit.
@@ -1140,6 +1183,7 @@ class AppState {
     if (this.kind.magnet) tips.push(...this.magnetTips);
     if (this.kind.drill) tips.push(...this.drillTips);
     if (this.kind.trunk) tips.push(...this.trunkTips);
+    if (this.kind.sweep) tips.push(...this.sweepTips);
     if (this.kind.cap)
       tips.push(
         t('Der Stopfen wird wie ein Stecker in die Kupplung gesteckt und gedreht, die Kappe wie eine Kupplung auf den Stecker. Gedruckt stehen beide auf ihrem Boden, ohne Stützen.', 'The stopper goes into the coupling like a plug and is turned; the cap goes onto the plug like a coupling. Both are printed standing on their base, without supports.'),
@@ -1228,6 +1272,8 @@ class AppState {
         (!this.magnetPlate || !this.magnet.coupling || (this.kind.magnetOsvac ? this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize : this.input.slipRingGapSize === START_INPUT.slipRingGapSize))
       : this.kind.gate
       ? this.gate.pipeGap === DEFAULT_GATE.pipeGap && (this.gateFlap || this.gate.plateGap === DEFAULT_GATE.plateGap)
+      : this.kind.sweep
+      ? this.sweep.grid === 'only' || this.sweep.pipeGap === DEFAULT_SWEEP.pipeGap
       : this.kind.link
       ? this.input.generalMaterialWidth === START_INPUT.generalMaterialWidth
       : this.input.maleFemaleGapSize === START_INPUT.maleFemaleGapSize &&
@@ -1251,6 +1297,10 @@ class AppState {
     if (this.kind.gate) {
       this.gate.pipeGap = DEFAULT_GATE.pipeGap;
       this.gate.plateGap = DEFAULT_GATE.plateGap;
+      return;
+    }
+    if (this.kind.sweep) {
+      this.sweep.pipeGap = DEFAULT_SWEEP.pipeGap;
       return;
     }
     if (this.kind.link) {
@@ -1295,7 +1345,7 @@ class AppState {
   }
   /** alles, was eine neue Berechnung auslöst */
   buildKey = $derived(
-    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.drill ? this.drill : null, this.kind.trunk ? this.trunk : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt, this.swivelFixed]),
+    JSON.stringify([this.kindId, this.input, true, this.kind.machine ? this.pipe : null, this.kind.freeform ? this.free : null, this.kind.gate ? this.gate : null, this.kind.helper ? this.helper : null, this.kind.cap ? this.cap : null, this.kind.drill ? this.drill : null, this.kind.trunk ? this.trunk : null, this.kind.sweep ? this.sweep : null, this.kind.bleed ? this.bleed : null, this.kind.magnet ? this.magnet : null, this.swivelPrint, this.hasHoseThread ? [this.hoseHand, this.hosePitch] : null, this.kind.holder ? this.holder : null, this.kind.link ? this.link : null, this.noSkirt, this.swivelFixed]),
   );
 
   // ---------------------------------------------------------------- Export und Druckbett
@@ -1323,7 +1373,7 @@ class AppState {
   }
   /** Erkennt, ob genau dieser Adapter schon auf dem Druckbett liegt. Gewinde nur, wenn es vom Standard abweicht (ältere Einträge behalten ihren Schlüssel). */
   plateKey() {
-    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), ...(this.kind.drill ? [$state.snapshot(this.drill)] : []), ...(this.kind.trunk ? [$state.snapshot(this.trunk)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : []), ...(this.swivelFixed ? ['fixed'] : [])]);
+    return JSON.stringify([this.kindId, $state.snapshot(this.input), true, this.supports && this.hasSupport, this.kind.machine ? $state.snapshot(this.machine) : null, this.kind.freeform ? $state.snapshot(this.free) : null, this.kind.gate ? $state.snapshot(this.gate) : null, this.kind.helper ? $state.snapshot(this.helper) : null, ...(this.kind.cap ? [$state.snapshot(this.cap)] : []), ...(this.kind.drill ? [$state.snapshot(this.drill)] : []), ...(this.kind.trunk ? [$state.snapshot(this.trunk)] : []), ...(this.kind.sweep ? [$state.snapshot(this.sweep)] : []), this.kind.bleed ? $state.snapshot(this.bleed) : null, this.kind.magnet ? $state.snapshot(this.magnet) : null, this.swivelPrint, this.kind.holder ? $state.snapshot(this.holder) : null, ...(this.kind.link ? [$state.snapshot(this.link)] : []), ...(this.hasHoseThread && (this.hoseHand !== 'left' || this.hosePitch !== THREAD.pitch) ? [this.hoseHand, this.hosePitch] : []), ...(this.noSkirt ? ['noSkirt'] : []), ...(this.swivelFixed ? ['fixed'] : [])]);
   }
   onPlate = $derived(this.plate.some((p) => p.key === this.plateKey()));
   addToPlate() {
@@ -1435,6 +1485,7 @@ class AppState {
       cap: this.cap,
       drill: this.drill,
       trunk: this.trunk,
+      sweep: this.sweep,
       // eigener Schlüssel: Werte von vor dem tieferen Napf (Umgriff 12°) gelten nicht mehr
       trunkGrip: this.trunk.grip,
       magnet: this.magnet,
@@ -1474,6 +1525,7 @@ class AppState {
     this.cap = { ...DEFAULT_CAP };
     this.drill = { ...DEFAULT_DRILL };
     this.trunk = { ...DEFAULT_TRUNK };
+    this.sweep = { ...DEFAULT_SWEEP };
     this.holder = { ...DEFAULT_HOLDER };
     this.link = { ...DEFAULT_LINK };
     this.magnet = freshMagnet();
@@ -1563,6 +1615,11 @@ class AppState {
         for (const q of Object.keys(TRUNK_LIMITS) as (keyof typeof TRUNK_LIMITS)[]) if (q !== 'grip' && num(z[q]) && (q !== 'column' || z[q] > 0)) k[q] = Math.min(TRUNK_LIMITS[q][1], Math.max(TRUNK_LIMITS[q][0], z[q]));
         k.links = Math.round(k.links);
         if (num(s.trunkGrip)) k.grip = Math.min(TRUNK_LIMITS.grip[1], Math.max(TRUNK_LIMITS.grip[0], s.trunkGrip));
+      }
+      if (s.sweep && typeof s.sweep === 'object') {
+        const z = s.sweep, k = this.sweep;
+        for (const q of ['width', 'pipeGap'] as const) if (num(z[q])) k[q] = Math.min(SWEEP_LIMITS[q][1], Math.max(SWEEP_LIMITS[q][0], z[q]));
+        if (['off', 'with', 'only'].includes(z.grid)) k.grid = z.grid;
       }
       if (s.holder && typeof s.holder === 'object') {
         const z = s.holder, h = this.holder;

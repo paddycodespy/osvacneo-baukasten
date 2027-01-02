@@ -51,7 +51,7 @@ Im ersten Schritt wählst du, was für einen Adapter du brauchst. Die Arten sind
 - **An den Schlauch:** [Kupplung ↔ Schlauch und Stecker ↔ Schlauch](#schlauch) – zum Aufdrehen auf den Saugschlauch. [Schlauch ↔ Schlauch](#verbinder) verbindet zwei Schläuche, auf Wunsch mit Ausgang für ein Netzkabel.
 - **An ein Gerät:** [Kupplung → Stutzen und Stecker → Stutzen](#stutzen) – für ein Gerät mit rundem Stutzen, den du selbst ausmisst.
 - **Eigener Aufbau:** [Freiform](#freiform) – ein Adapter aus Bausteinen, z. B. für eckige Auslässe, Bögen, Abzweige oder Geräte mit ungewöhnlicher Form.
-- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe), [Bohrstaubfänger](#bohrstaub), [Saugrüssel](#ruessel) und [Docks und Halter](#halter).
+- **Zubehör:** [Saugdüse](#duese), [Nebenluft-Regler](#nebenluft), [Schieber einzeln](#schieber), [Drehring-Lösehilfe](#loesehilfe), [Verschlusskappe](#kappe), [Bohrstaubfänger](#bohrstaub), [Saugrüssel](#ruessel), [Kehrdüse](#kehrduese) und [Docks und Halter](#halter).
 - **Magnet-Schnellkupplung Ø100:** [Adapter und Kupplung für 100-mm-Schläuche](#magnet), die mit eingedruckten Magneten zusammenhalten, auch mit [kleineren Schläuchen](#magnet-schlauch) oder [Kupplung/Stecker](#magnet-osvac). Ein eigenes System für Geräte mit 100-mm-Stutzen.
 
 Rechts auf vielen Karten steht ein Kurzname, z. B. *MxxFyy* bei *Stecker ↔ Kupplung*. Die Buchstaben sagen, was an den Enden ist (siehe [Was die Zeichen bedeuten](#begriffe)), *xx* und *yy* stehen für die Durchmesser, die du im nächsten Schritt wählst. Nach diesem Kurznamen heißt später die Datei, z. B. *osVAC neo M32F36*.
@@ -464,6 +464,32 @@ Ein beweglicher Rüssel aus Kugelgliedern, zum Beispiel für die Säulenbohrmasc
 Gedruckt wird ohne Stützen. Die Hauben stehen hochkant auf einer schmalen Fläche, sie brauchen einen Brim. Für die Schelle sind 4 Wände und 60 % Füllung sinnvoll.
 
 **Beim Benutzen:** Haube und Rüssel nur bei stehender Maschine verstellen und das Futter vor dem Einschalten einmal von Hand durchdrehen. Ein zu kleines Loch kann dazu führen, dass der Bohrer die Haube mitreißt. Keine heißen Metallspäne in einen Sauger mit Holzstaub saugen, das kann brennen.
+
+## Kehrdüse {#kehrduese}
+
+Steht an der Wand auf dem Werkstattboden. Du kehrst die Späne davor, öffnest den Schieber mit dem Fuß, und der Sauger holt sie weg. Die Düse ist unten offen, der Boden ist ihre Unterseite; es gibt also keine Kante, über die du kehren musst. Oben kommt ein senkrechtes HT50-Rohr hinein. Gedacht ist sie für einen Werkstattsauger.
+
+![Kehrdüse in der Vorschau, kopfüber wie im Druck](anleitung/kehrduese-vorschau.webp)
+
+![Einstellungen der Kehrdüse](anleitung/kehrduese.webp){klein}
+
+- **Breite der Öffnung:** 150–300 mm, Standard 236. Die Düse ist außen 8 mm breiter: 236 mm passen auf ein Druckbett mit 256 mm, 200 mm auf eines mit 220 mm. Schmaler saugt kräftiger.
+- **Gitter:** *Ohne Gitter*, *Mit Gitter* oder *Nur Gitter* zum Nachrüsten. Der Kamm steht lose in zwei kurzen Führungen vor der Öffnung, die immer an der Düse sind. Er hält quer liegende Holzstücke zurück. Lange, dünne Stücke können längs durchrutschen, lange Hobelspäne an den Zinken hängen bleiben. Zum Reinigen ziehst du ihn nach oben heraus.
+- **Spiel am Rohr** (in *Passung*): 0,4 mm passen meistens. Dicht wird die Muffe durch die Dichtschnur, nicht durch ein enges Spiel.
+
+> Hinweis: Die Kehrdüse ist noch nicht probegedruckt. Druck zuerst nur die Rohrmuffe und probiere sie mit Dichtschnur am Rohr.
+
+**Das brauchst du:** 4 Zylinderschrauben M3 × 14 mit Muttern, 4 Senkkopfschrauben Ø4 mm für die Wand, etwa 17 cm Moosgummi-Rundschnur Ø4 mm und eine Rohrschelle für das HT50-Rohr.
+
+1. Dichtschnur in die Nut der Rohrmuffe legen.
+2. Die vier Muttern seitlich in die Schlitze der Düse schieben. Die hinteren erreichst du nach der Montage nicht mehr.
+3. Schieberplatte mit den Trittflächen nach oben einlegen, Rohrmuffe aufsetzen und über Kreuz verschrauben, nur so fest, dass die Platte noch gleitet.
+4. Düse auf den Boden stellen und an die Wand schrauben. Eine Fußleiste muss dort ausgespart sein. Die Rohrmitte liegt 38,5 mm vor der Wand, die Lochabstände stehen in den Druckhinweisen.
+5. Rohr bis zum Anschlag einstecken und mit der Schelle halten.
+
+**Bedienen:** Immer gegen die Trittfläche treten, die seitlich heraussteht. Von vorne gesehen öffnet die rechte nach links, die linke schließt nach rechts. Lass auf beiden Seiten etwa 20 cm Platz für den Fuß.
+
+Gedruckt wird ohne Stützen. Die Düse steht dabei kopfüber und braucht einen Brim. Keine heißen Metallspäne oder Glut einsaugen, zusammen mit Holzstaub kann das brennen.
 
 ## Docks und Halter {#halter}
 

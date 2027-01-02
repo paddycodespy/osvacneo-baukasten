@@ -70,6 +70,14 @@
       <rect x="2" y="10" width="11" height="8" rx="1.5" class="m" />
       {#each [[17, 14], [24, 16], [30, 21.5], [32, 29.5]] as [x, y]}<circle cx={x} cy={y} r="4.8" class="f" />{/each}
       <path d="M27.5 36 H36.5 L42 46 V50 H22 V46 Z" class="m" />
+    {:else if s === 'sweep'}
+      <!-- Kehrdüse von vorne: Rohr, Schieberplatte mit Trittflächen, Trichter, Öffnung am Boden -->
+      <rect x="17" y="2" width="10" height="20" class="h" />
+      <rect x="6" y="22" width="32" height="3.5" rx="1" class="m" />
+      <rect x="5" y="13" width="3.5" height="12.5" rx="1" class="m" />
+      <rect x="35.5" y="13" width="3.5" height="12.5" rx="1" class="m" />
+      <path d="M16 25.5 H28 L42 42 V52 H38.5 V46 H5.5 V52 H2 V42 Z" class="h" />
+      <line x1="1" x2="43" y1="53" y2="53" class="rib" />
     {:else if s === 'cap'}
       <!-- Kappe (Kupplung mit Boden, gerippt) und Stopfen (Stecker mit Boden), unten je eine Öse -->
       <rect x="3" y="12" width="17" height="30" rx="2" class="f" />

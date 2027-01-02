@@ -161,6 +161,7 @@ await test('Teilenamen im Export englisch', async () => {
         { magnet: { ...DEFAULT_MAGNET, hoseMode: 'small', hoses: [{ d: 32, hand: 'left' }, { d: 32, hand: 'right' }] } },
         { magnet: { ...DEFAULT_MAGNET, ports: [{ t: 'F', d: 32, cap: true }, { t: 'M', d: 32, cap: true }] } },
       );
+    if (k.sweep) for (const grid of ['with', 'only'] as const) v.push({ sweep: { width: 236, grid, pipeGap: 0.4 } });
     if (k.trunk) for (const end of ['ring', 'crescent', 'funnel', 'flat'] as TrunkEnd[]) v.push({ trunk: { ...DEFAULT_TRUNK, column: 65, links: 2, end } });
     if (k === PROBE_KIND)
       v.push({ probe: { items: [{ t: 'F', d: 32 }, { t: 'M', d: 32 }, { t: 'S', d: 36 }, { t: 'S', d: 36, orig: true }, { t: 'P', pipe: { ...DEFAULT_PIPE, ribs: true } }, { t: 'R', d: 32, grip: 0.15 }] } } as Opts);

@@ -17,13 +17,14 @@ import { DEFAULT_NOZZLE, NOZZLE_KINDS, nozzleLayout, nozzleToFree, type NozzleSp
 import { bleedTransition } from '../src/lib/osvac/bleed';
 import { prepare as prepareContour, bbox as contourBox, clipperReady } from '../src/lib/osvac/contour';
 import { weld, meshTolerance } from '../src/lib/worker/threemf';
-import { overhangArea, COUNTED, COUNTED_MACHINE, COUNTED_GATE, COUNTED_TRUNK } from '../src/lib/overhang';
+import { overhangArea, COUNTED, COUNTED_MACHINE, COUNTED_GATE, COUNTED_TRUNK, COUNTED_SWEEP } from '../src/lib/overhang';
 import { kindById } from '../src/lib/osvac/catalog';
 import { DEFAULT_PIPE, type PipeSpec } from '../src/lib/osvac/machine';
 import { DEFAULT_GATE, type GateSpec } from '../src/lib/osvac/gate';
 import { DEFAULT_MAGNET, type MagnetSpec } from '../src/lib/osvac/magnet';
 import { DEFAULT_HOLDER } from '../src/lib/osvac/holder';
 import { DEFAULT_TRUNK } from '../src/lib/osvac/trunk';
+import { DEFAULT_SWEEP } from '../src/lib/osvac/sweep';
 import { DEFAULT_LINK } from '../src/lib/osvac/link';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -90,6 +91,10 @@ const others: [string, string, object, RegExp, object?][] = [
   ['bohrstaub-M32-loch30', 'DRILL', { drill: { port: 'male', hole: 30 } }, /^Fuß$/],
   ['bohrstaub-F50-loch8-W9', 'DRILL', { drill: { port: 'female', hole: 8 } }, /^Fuß$/, { femaleDiameterInner: 50, generalMaterialWidth: 9 }],
   ['bohrstaub-M25', 'DRILL', { drill: { port: 'male', hole: 16 } }, /^Fuß$/, { maleDiameterInner: 25 }],
+  ['kehrduese-236-gitter', 'SWEEP', { sweep: { ...DEFAULT_SWEEP, grid: 'with' } }, COUNTED_SWEEP],
+  ['kehrduese-150-spiel', 'SWEEP', { sweep: { ...DEFAULT_SWEEP, width: 150, pipeGap: 0.8 } }, COUNTED_SWEEP],
+  ['kehrduese-300-eng', 'SWEEP', { sweep: { width: 300, grid: 'with', pipeGap: 0.1 } }, COUNTED_SWEEP],
+  ['kehrduese-200-nur-gitter', 'SWEEP', { sweep: { ...DEFAULT_SWEEP, width: 200, grid: 'only' } }, COUNTED_SWEEP],
   ['ruessel-F32-ring-65', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, column: 65, links: 2 } }, COUNTED_TRUNK],
   ['ruessel-M32-sichel-100-W9', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, port: 'male', column: 100, dist: 40, links: 2, end: 'crescent', hole: 100 } }, COUNTED_TRUNK, { generalMaterialWidth: 9 }],
   ['ruessel-F50-trichter-150', 'TRUNK', { trunk: { ...DEFAULT_TRUNK, column: 150, links: 2, end: 'funnel', funnelD: 160 } }, COUNTED_TRUNK, { femaleDiameterInner: 50 }],

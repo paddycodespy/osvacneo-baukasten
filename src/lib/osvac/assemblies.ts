@@ -24,6 +24,7 @@ import { helperForFemale, helperForMale, helperSide } from './helper';
 import { BLEED, bleedLayout, bleedBody, bleedRing } from './bleed';
 import { cylZ } from './gate';
 import { DEFAULT_DRILL, DRILL, drillFoot, drillLayout, type DrillSpec } from './drill';
+import { sweepBed, sweepBody, sweepGrid, sweepLayout, sweepPlate, sweepSocket, type SweepSpec } from './sweep';
 import { DEFAULT_TRUNK, TRUNK_D, TRUNK_LIMITS, jointDims, socketDims, trunkBed, trunkClamp, trunkFlat, trunkFunnel, trunkHood, trunkLink, trunkSocket, hoodDims, type TrunkSpec } from './trunk';
 import { makeBox } from 'replicad';
 import { DEFAULT_MAGNET, MAG, PLATE, magnetAdapter, magnetCoupling, magnetThread, magnetThreadOverlap, magnetBed, magnetLayout, magnetPlate, plateTubeTop, portLayout, capFloor, type MagnetSpec, type PlatePort } from './magnet';
@@ -97,6 +98,8 @@ export interface BuildOptions {
   drill?: DrillSpec;
   /** Saugrüssel */
   trunk?: TrunkSpec;
+  /** Boden-Kehrdüse */
+  sweep?: SweepSpec;
   /** Nebenluft-Regler: Anschluss oben, Spiel am Drehring */
   bleed?: BleedSpec;
   /** Magnet-Schnellkupplung Ø100 */
@@ -1018,6 +1021,23 @@ export function partsTrunk(p: OsvacParams, o: BuildOptions = {}): Part[] {
   return out;
 }
 
+// ---------------------------------------------------------------- Kehrdüse
+
+/** Boden-Kehrdüse mit Fußschieber (sweep.ts), je Teil ein Objekt; mit grid „only“ nur das Gitter zum Nachrüsten */
+export function partsSweep(_p: OsvacParams, o: BuildOptions = {}): Part[] {
+  const l = sweepLayout(o.sweep), bed = sweepBed(l), { width, pipeGap, grid } = l.s;
+  const cut = (x: number, y: number, n: V3 = [0, 1, 0]) => ({ p: [x, y, 0] as V3, n });
+  const comb = part('Kehrdüse-Gitter', 0.3, { kind: 'sweepGrid', width, at: bed.grid }, () => bed.gridFlat(sweepGrid(l)), { object: 'Kehrdüse-Gitter', cut: cut(0, 0, [1, 0, 0]) });
+  if (grid === 'only') return [comb];
+  return [
+    part('Kehrdüse', 3, { kind: 'sweepBody', width, gap: pipeGap }, () => bed.body(sweepBody(l)), { object: 'Kehrdüse', cut: cut(0, 0, [1, 0, 0]) }),
+    part('Kehrdüse-Rohrmuffe', 2, { kind: 'sweepSocket', gap: pipeGap, at: bed.socket }, () => sweepSocket(l).translate(bed.socket) as Shape3D, { object: 'Kehrdüse-Rohrmuffe', cut: cut(bed.socket[0], bed.socket[1]) }),
+    part('Kehrdüse-Schieberplatte', 1, { kind: 'sweepPlate', gap: pipeGap, at: bed.plate }, () => sweepPlate(l).translate(bed.plate) as Shape3D, { object: 'Kehrdüse-Schieberplatte', cut: cut(bed.plate[0], bed.plate[1]) }),
+    ...(grid === 'with' ? [comb] : []),
+  ];
+}
+
+export const buildSweep = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsSweep(p, o));
 export const buildTrunk = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsTrunk(p, o));
 export const buildDrill = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsDrill(p, o));
 export const buildMale = (p: OsvacParams, o: BuildOptions = {}) => buildAll(partsMale(p, o));

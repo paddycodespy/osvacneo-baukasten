@@ -4,6 +4,7 @@
 
 ## Unveröffentlicht
 
+- **Kehrdüse (neu, Zubehör):** steht an der Wand auf dem Boden, Späne davorkehren und absaugen. Für ein senkrechtes HT50-Rohr. Fußschieber mit zwei Trittflächen, die man nur drücken muss (Schloss und Pfeil oben zeigen die Richtung), Öffnung 150 bis 300 mm breit (Standard 236), 25 mm hoch, unten offen ohne Kante. *Gitter* wahlweise: ohne, mit oder nur das Gitter zum Nachrüsten; die Führungen sind immer an der Düse. Die Rohrmuffe hat eine Nut für eine Moosgummi-Rundschnur Ø4 mm. Alle Teile ohne Stützen, die Düse steht beim Druck kopfüber. Noch nicht probegedruckt.
 - **Anleitung:** Das Inhaltsverzeichnis links springt nicht mehr zurück, wenn man darin am Ende weiterscrollt, und die Seite rechts bewegt sich dabei nicht mehr mit.
 
 ## 0.15.0

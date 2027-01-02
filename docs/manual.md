@@ -50,7 +50,7 @@ In the first step you choose what kind of adapter you need. The types are sorted
 - **To the hose:** [Coupling ↔ hose and Plug ↔ hose](#hose) – to screw onto the suction hose. [Hose ↔ hose](#connector) connects two hoses, optionally with an outlet for a power cable.
 - **To a machine:** [Coupling → port and Plug → port](#port) – for a machine with a round port that you measure yourself.
 - **Custom layout:** [Freeform](#freeform) – an adapter made of blocks, e.g. for rectangular outlets, bends, branches or machines with an unusual shape.
-- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap), [Drill dust catcher](#drill-dust), [Suction arm](#suction-arm) and [Docks and holders](#holders).
+- **Accessories:** [Nozzle](#nozzle), [Air bleed valve](#air-bleed), [Blast gate](#blast-gate), [Swivel release tool](#release-tool), [Closing cap](#cap), [Drill dust catcher](#drill-dust), [Suction arm](#suction-arm), [Floor sweep](#floor-sweep) and [Docks and holders](#holders).
 - **Magnetic quick coupling Ø100:** [adapter and coupling for 100 mm hoses](#magnet) held together by printed-in magnets, also with [smaller hoses](#magnet-hose) or [coupling/plug](#magnet-osvac). A system of its own for machines with 100 mm ports.
 
 Many cards show a short name on the right, e.g. *MxxFyy* for *Plug ↔ coupling*. The letters say what is at the ends (see [What the letters mean](#terms)); *xx* and *yy* stand for the diameters you choose in the next step. The file is later named after this short name, e.g. *osVAC neo M32F36*.
@@ -463,6 +463,32 @@ A flexible arm made of ball joints, for example for the pillar drill. It stays t
 Everything prints without supports. The hoods stand upright on a narrow face and need a brim. For the clamp, 4 walls and 60 % infill make sense.
 
 **In use:** only move the hood and arm while the machine is stopped, and turn the chuck once by hand before switching on. If the hole is too small, the bit can catch the hood. Don't draw hot metal chips into a vacuum containing wood dust; it can catch fire.
+
+## Floor sweep {#floor-sweep}
+
+Stands on the workshop floor against the wall. You sweep the chips in front of it, open the gate with your foot, and the vacuum takes them away. The nozzle is open at the bottom and the floor is its underside, so there is no edge to sweep over. A vertical HT50 pipe (outside Ø50 mm) goes in at the top. It is intended for a workshop vacuum.
+
+![Floor sweep in the preview, upside down as printed](anleitung/en/kehrduese-vorschau.webp)
+
+![Settings of the floor sweep](anleitung/en/kehrduese.webp){klein}
+
+- **Opening width:** 150–300 mm, default 236. Outside, the nozzle is 8 mm wider: 236 mm fits a 256 mm print bed, 200 mm one with 220 mm. Narrower draws more strongly.
+- **Grille:** *No grille*, *With grille* or *Grille only* to add it later. The comb stands loosely in two short guides in front of the opening; the guides are always on the nozzle. It holds back pieces of wood lying crosswise. Long, thin pieces can slip through lengthwise, and long shavings can catch on the teeth. To clean it, pull it out upwards.
+- **Clearance at the pipe** (in *Fit*): 0.4 mm usually fits. The socket is sealed by the cord, not by a tight clearance.
+
+> Note: The floor sweep has not been test-printed yet. Print only the pipe socket first and try it on the pipe with the sealing cord.
+
+**What you need:** 4 socket head screws M3 × 14 with nuts, 4 countersunk screws Ø4 mm for the wall, about 17 cm of Ø4 mm foam rubber cord and a pipe clamp for the HT50 pipe.
+
+1. Put the sealing cord into the groove of the pipe socket.
+2. Push the four nuts into the slots of the nozzle from the side. The rear ones cannot be reached once it is mounted.
+3. Insert the gate plate with the treads facing up, put on the pipe socket and tighten crosswise, only so tight that the plate still slides.
+4. Stand the nozzle on the floor and screw it to the wall. A skirting board has to be cut out there. The pipe centre is 38.5 mm in front of the wall; the hole spacing is given in the printing notes.
+5. Push the pipe in up to the stop and hold it with the clamp.
+
+**Use:** always push the tread that sticks out at the side. Seen from the front, the right one opens towards the left and the left one closes towards the right. Leave about 20 cm on each side for your foot.
+
+It prints without supports. The nozzle stands upside down and needs a brim. Don't draw in hot metal chips or embers; together with wood dust they can catch fire.
 
 ## Docks and holders {#holders}
 

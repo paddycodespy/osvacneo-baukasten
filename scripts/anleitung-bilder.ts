@@ -353,6 +353,17 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: 'kehrduese',
+    run: async (pg) => {
+      await kind(pg, /^Kehrdüse/);
+      await step(pg, 'Größen');
+      await pg.getByRole('radio', { name: 'Mit Gitter' }).click();
+      await ready(pg);
+      await shotPanel(pg, 'kehrduese');
+      await shotApp(pg, 'kehrduese-vorschau');
+    },
+  },
+  {
     name: 'halter',
     run: async (pg) => {
       await kind(pg, /Docks und Halter/);

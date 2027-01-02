@@ -23,6 +23,8 @@ export const COUNTED_MACHINE = /^(Übergang|Anschlagring|Rohr|Klemmrippen)$/;
 export const COUNTED_GATE = /^(Schieber-Unterteil|Schieber-Oberteil|Wandhalter|Klappen-Gehäuse|Welle mit Hebel|Sicherungsclip)$/;
 /** Saugrüssel: alle eigenen Teile; die Brücke oben im Bohrerloch der Hauben liegt unter der Meldeschwelle */
 export const COUNTED_TRUNK = /^(Rüssel-Anschluss|Schelle vorne|Schelle hinten|Ringhaube|Sichelhaube|Trichter|Flachdüse|Glied \d+)$/;
+/** Kehrdüse; waagerecht hängen nur schmale Brücken (Rillen 4 mm, Mutternschlitze 5,8 mm) */
+export const COUNTED_SWEEP = /^Kehrdüse(-|$)/;
 const CELL = 3;
 
 type Tri = { a: number[]; b: number[]; c: number[]; n: number[] };
@@ -106,7 +108,7 @@ export function overhangArea(bodies: OverhangMesh[], counted: RegExp | ((name: s
   bodies.forEach((b, bi) => {
     if (b.helper || !isCounted(b.name)) return;
     // waagerechte Flächen: Brücken (Geräteanschluss, Schieber, Oberkante der Nebenluft-Fenster über 50°)
-    const bridges = b.name.startsWith('Geräteanschluss') || /· Schieber( unten| oben)?$/.test(b.name) || b.name.startsWith('Schieber-') || /· Nebenluft( · Drehring)?$/.test(b.name) || b.name === 'Düsenrand';
+    const bridges = b.name.startsWith('Geräteanschluss') || /· Schieber( unten| oben)?$/.test(b.name) || b.name.startsWith('Schieber-') || COUNTED_SWEEP.test(b.name) || /· Nebenluft( · Drehring)?$/.test(b.name) || b.name === 'Düsenrand';
     const nr = b.normals, ix = b.indices;
     for (let t = 0; t < ix.length; t += 3) {
       const nz = (nr[ix[t] * 3 + 2] + nr[ix[t + 1] * 3 + 2] + nr[ix[t + 2] * 3 + 2]) / 3;
